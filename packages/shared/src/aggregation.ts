@@ -149,6 +149,51 @@ function bandOrder(): readonly TimeBand[] {
   return TIME_BANDS;
 }
 
+function eligibleFor(
+  observations: readonly EligibleObservation[],
+  source: Source,
+  today: string,
+  windowDays: number,
+): EligibleObservation[] {
+  return observations.filter(
+    (o) =>
+      o.source === source &&
+      o.status === 'approved' &&
+      o.framework_version === FRAMEWORK_VERSION &&
+      isInWindow(o.visit_date, today, windowDays),
+  );
+}
+
+export interface BandDistribution {
+  /** Observations (including partial ones) in the band. */
+  total: number;
+  dimensions: Record<CategoryId, Distribution>;
+}
+
+/** Per-band rating distributions for the profile page (counts only; never individual records). */
+export function summarizeBandDistributions(
+  observations: readonly EligibleObservation[],
+  source: Source,
+  today: string,
+  windowDays: number = WINDOW_DAYS,
+): Record<TimeBand, BandDistribution> {
+  const out = {} as Record<TimeBand, BandDistribution>;
+  for (const b of bandOrder()) {
+    const dimensions = {} as Record<CategoryId, Distribution>;
+    for (const c of CATEGORY_IDS) dimensions[c] = emptyDistribution();
+    out[b] = { total: 0, dimensions };
+  }
+  for (const o of eligibleFor(observations, source, today, windowDays)) {
+    const band = out[o.time_band];
+    band.total += 1;
+    for (const c of CATEGORY_IDS) {
+      const r = o.ratings[c];
+      if (r !== null) band.dimensions[c][r - 1] = (band.dimensions[c][r - 1] as number) + 1;
+    }
+  }
+  return out;
+}
+
 /** Summarise one evidence set. `source` selects which observations are used. */
 export function summarizeEvidence(
   observations: readonly EligibleObservation[],
@@ -156,13 +201,7 @@ export function summarizeEvidence(
   today: string,
   windowDays: number = WINDOW_DAYS,
 ): EvidenceSummary {
-  const eligible = observations.filter(
-    (o) =>
-      o.source === source &&
-      o.status === 'approved' &&
-      o.framework_version === FRAMEWORK_VERSION &&
-      isInWindow(o.visit_date, today, windowDays),
-  );
+  const eligible = eligibleFor(observations, source, today, windowDays);
 
   const dists = {} as Record<CategoryId, Distribution>;
   const unknowns = {} as Record<CategoryId, number>;
