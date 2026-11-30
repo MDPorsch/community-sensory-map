@@ -1,0 +1,6 @@
+# Copy to .dev.vars for LOCAL development only. Never commit real values; .dev.vars is git-ignored.
+# Local tests use a mock Turnstile/Access harness (test-only), never real provider keys.
+TURNSTILE_SECRET=local-only-placeholder
+RATE_HMAC_SECRET=local-only-placeholder-at-least-32-random-bytes-needed
+# Admin Worker (local test mode only; production refuses it):
+STAFF_ALLOWLIST_JSON={}

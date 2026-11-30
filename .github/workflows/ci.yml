@@ -1,0 +1,38 @@
+# Pull-request / main CI. Uses NO secrets and NO Cloudflare credentials; it can only read the repository.
+# Deployment is a separate, manual, owner-run process (see docs/decisions/ADR-0004).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # Install scripts are not needed (verified: esbuild, workerd and wrangler run without them).
+      - run: npm ci --ignore-scripts
+      - name: Dependency audit (fails on high/critical)
+        run: npm audit --audit-level=high
+      - name: Local database and fixtures from scratch
+        run: |
+          npm run db:migrate:local
+          npm run db:seed:local
+      - name: All gates (config, lint, typecheck, unit, integration)
+        run: npm run check

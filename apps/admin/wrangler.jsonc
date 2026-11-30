@@ -1,0 +1,80 @@
+// Admin Worker: a separate trust boundary on its own hostname, protected by Cloudflare Access AND
+// server-side JWT verification. Worker-first for EVERY request so no asset is served unauthenticated.
+// Secrets (STAFF_ALLOWLIST_JSON) are set with `wrangler secret put`, never in this file.
+// OWNER_SUPPLIED values must be replaced before deploy (verify-config --deploy refuses placeholders).
+{
+  "name": "sensory-map-admin-local",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../../dist/admin", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sensory-map-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../migrations" }
+  ],
+  "vars": {
+    "APP_ENV": "local",
+    "ADMIN_ORIGIN": "http://localhost:8788",
+    "PUBLIC_ORIGIN": "http://localhost:8787",
+    "CITY_NAME": "Example City",
+    "CITY_COUNTRY": "Exampleland",
+    "CITY_TIME_ZONE": "Europe/London",
+    "CITY_BOUNDS_JSON": "[-30.0,10.0,-29.0,11.0]",
+    "ACCESS_ISSUER": "",
+    "ACCESS_AUD": "",
+    "ENABLE_CONTRIBUTIONS": "false",
+    "ENABLE_SUGGESTIONS": "false",
+    "ENABLE_CORRECTIONS": "false",
+    "ENABLE_COMMUNITY_LOCATIONS": "false"
+  },
+  "env": {
+    "staging": {
+      "name": "sensory-map-admin-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": { "directory": "../../dist/admin", "binding": "ASSETS", "run_worker_first": true },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sensory-map-staging", "database_id": "OWNER_SUPPLIED", "migrations_dir": "../../migrations" }
+      ],
+      "vars": {
+        "APP_ENV": "staging",
+        "ADMIN_ORIGIN": "OWNER_SUPPLIED",
+        "PUBLIC_ORIGIN": "OWNER_SUPPLIED",
+        "CITY_NAME": "OWNER_SUPPLIED",
+        "CITY_COUNTRY": "OWNER_SUPPLIED",
+        "CITY_TIME_ZONE": "OWNER_SUPPLIED",
+        "CITY_BOUNDS_JSON": "OWNER_SUPPLIED",
+        "ACCESS_ISSUER": "OWNER_SUPPLIED",
+        "ACCESS_AUD": "OWNER_SUPPLIED",
+        "ENABLE_CONTRIBUTIONS": "false",
+        "ENABLE_SUGGESTIONS": "false",
+        "ENABLE_CORRECTIONS": "false",
+        "ENABLE_COMMUNITY_LOCATIONS": "false"
+      }
+    },
+    "production": {
+      "name": "sensory-map-admin",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": { "directory": "../../dist/admin", "binding": "ASSETS", "run_worker_first": true },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sensory-map-prod", "database_id": "OWNER_SUPPLIED", "migrations_dir": "../../migrations" }
+      ],
+      "vars": {
+        "APP_ENV": "production",
+        "ADMIN_ORIGIN": "OWNER_SUPPLIED",
+        "PUBLIC_ORIGIN": "OWNER_SUPPLIED",
+        "CITY_NAME": "OWNER_SUPPLIED",
+        "CITY_COUNTRY": "OWNER_SUPPLIED",
+        "CITY_TIME_ZONE": "OWNER_SUPPLIED",
+        "CITY_BOUNDS_JSON": "OWNER_SUPPLIED",
+        "ACCESS_ISSUER": "OWNER_SUPPLIED",
+        "ACCESS_AUD": "OWNER_SUPPLIED",
+        "ENABLE_CONTRIBUTIONS": "false",
+        "ENABLE_SUGGESTIONS": "false",
+        "ENABLE_CORRECTIONS": "false",
+        "ENABLE_COMMUNITY_LOCATIONS": "false"
+      }
+    }
+  }
+}
