@@ -1,0 +1,14 @@
+# References and decisions
+Source: user-provided `sensory map pmp.pdf` (43 pages), sections 4, 8, 12–16, 20 and appendices D–I. Original static/no public submissions scope is superseded only after approval of revised community proposal. Appendix D rating categories/time bands/9 facilities retained; neutralized wording in proposed framework must be co-designed, not treated as signed off. Appendix E/F accessibility and design retained with reflow and accessible authentication improvements. Appendix G/I replaced with managed D1 and two Workers. Handover maintained, spreadsheet no longer required for operational data entry. Prior chat suggested Cloudflare Pages; this package deliberately selects Workers Static Assets based on official documentation, and uses separate admin hostname to make Access protection straightforward.
+
+Official documentation checked 30 November 2026 (provider terms and UI may change; recheck at provisioning):
+- Cloudflare Workers recommended approach: https://developers.cloudflare.com/workers/best-practices/
+- Static assets: https://developers.cloudflare.com/workers/static-assets/ ; routing/config https://developers.cloudflare.com/workers/wrangler/configuration/ ; limits https://developers.cloudflare.com/workers/platform/limits/
+- Access for Workers: https://developers.cloudflare.com/workers/configuration/cloudflare-access/ ; default domains https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ ; token validation https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+- D1 pricing: https://developers.cloudflare.com/d1/platform/pricing/ ; verify batch/export/migrations from D1 docs https://developers.cloudflare.com/d1/
+- Turnstile: https://developers.cloudflare.com/turnstile/get-started/ ; validation https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
+- MapTiler pricing https://www.maptiler.com/cloud/pricing/ ; terms https://www.maptiler.com/terms/cloud/ ; origin-restricted keys https://docs.maptiler.com/guides/developer/credentials/api-key/ ; Leaflet raster example https://docs.maptiler.com/leaflet/examples/raster-tiles-in-leaflet-js/
+- WCAG 2.2 https://www.w3.org/TR/WCAG22/ ; reflow https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
+- Leaflet https://leafletjs.com/ ; OpenStreetMap attribution https://www.openstreetmap.org/copyright
+
+Design decisions and thresholds (caps, 365-day current window, contribution limits, retention, estimated effort, provisional labels, colors, roles, community-only publication) are engineering proposals, not established scientific/clinical evidence, partner approval, verified conformance or guaranteed cost. Actual cloud accounts, keys, URL, city, partner contacts, real venue data and approval are missing. No application was deployed by this package. SQL was checked for local SQLite syntax only, not D1 integration; agent must execute full tests.
