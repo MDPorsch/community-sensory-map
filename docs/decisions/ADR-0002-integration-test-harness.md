@@ -1,0 +1,6 @@
+# ADR-0002: Integration tests use Wrangler's `getPlatformProxy` and a spawned `wrangler dev`
+
+- **Status:** accepted · 30 Nov 2026
+- **Context:** The package asks for "D1 Wrangler/Miniflare integration tests". `@cloudflare/vitest-pool-workers@0.23.0` needs Vitest 4 and bundles an alpha Miniflare; current Wrangler depends on Miniflare `5.20261127.1-beta` whose constructor is undocumented (`workers[0].config`). Building on either invites churn. A scratch run showed `getPlatformProxy({ configPath, persist: false })` gives a real emulated D1 (workerd 2026-11-27) through a documented API; the supplied migration applied with 0 failures.
+- **Decision:** (1) DB-level tests (constraints, CAS batches, atomicity, concurrency) call repository code against `env.DB` from `getPlatformProxy` with an ephemeral store. (2) Route-level tests (headers, routing, `run_worker_first`, Access middleware) spawn `wrangler dev --local` on a random port with an isolated persist directory. No added runtime test dependency.
+- **Consequences:** Slower than an in-process pool; mitigated by running DB tests in one process and keeping route tests few and focused. Revisit if `vitest-pool-workers` stabilises against a stable Miniflare.
