@@ -5,20 +5,26 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, ids, test } from './support.ts';
 
-const search = (page: Page) => page.getByRole('searchbox', { name: 'Search by name, area or place type' });
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search by name or type of place' });
 const count = (page: Page) => page.locator('#result-count');
 const group = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
+const chip = (page: Page, g: string, label: string) => group(page, g).getByLabel(label, { exact: true });
 const card = (page: Page, key: string) => page.locator(`#results > li[data-id="${ids[key]}"]`);
 const visibleNames = async (page: Page) => (await page.locator('#results > li:not([hidden]) h2').allTextContents()).map((n) => n.replace('Fictional ', ''));
 const allTexts = (page: Page) => page.locator('#results > li').evaluateAll((els) => els.map((e) => e.textContent ?? ''));
 const allIds = (page: Page) => page.locator('#results > li').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset['id'] ?? ''));
+const openPrefs = async (page: Page) => {
+  if ((await page.locator('#prefs-toggle').getAttribute('aria-expanded')) !== 'true') await page.locator('#prefs-toggle').click();
+};
 const openMore = async (page: Page) => {
-  if ((await page.locator('.more-filters').getAttribute('open')) === null) await page.locator('.more-filters summary').click();
+  await openPrefs(page);
+  if ((await page.locator('#more-prefs').getAttribute('open')) === null) await page.locator('#more-prefs > summary').click();
 };
 const useSource = async (page: Page, label: string) => {
   await openMore(page);
-  await group(page, 'Which information to use').getByLabel(label).check();
+  await chip(page, 'Where the information comes from', label).check();
 };
+const line = (page: Page, key: string, id = 'sound_level') => card(page, key).locator(`[data-line="${id}"] .t`);
 
 // A route handler that is still running when a test ends would be reported against an unrelated test; stop them cleanly.
 test.afterEach(async ({ page }) => {
@@ -67,7 +73,7 @@ async function expectOriginalListRestored(page: Page, before: Awaited<ReturnType
   await expect(page.locator('#insufficient')).toBeHidden();
   await expect(page.locator('#stale-notice')).toBeHidden();
   expect(await page.locator('#results > li[data-filtered="true"]').count()).toBe(0);
-  expect(await page.locator('#filters input:not([disabled]), #filters select:not([disabled])').count()).toBe(0); // filtering is off
+  expect(await page.locator('#finder input:not([disabled]), #finder select:not([disabled])').count()).toBe(0); // filtering is off
 }
 
 test.describe('SM-001: the card shows the evidence the filter used', () => {
@@ -75,64 +81,59 @@ test.describe('SM-001: the card shows the evidence the filter used', () => {
     await open(page);
   });
 
-  test('a verified place with conflicting community evidence: official by default, community on request, never mixed', async ({ page }) => {
+  test('a verified place with conflicting community evidence: ours by default, visitors on request, never mixed', async ({ page }) => {
     const hall = card(page, 'hall');
-    const dd = hall.locator('[data-dim="sound_level"]');
     await expect(hall).toHaveAttribute('data-source', 'official');
     await expect(hall).toHaveAttribute('data-filtered', 'false');
-    await expect(hall.locator('[data-role="basis"]')).toHaveText(/^Official assessment: 2 visits\./);
-    await expect(dd).toContainText('4 of 5');
+    await expect(hall.locator('[data-role="basis"]')).toHaveText('Based on 2 visits by our team');
+    await expect(line(page, 'hall')).toHaveText('Recorded as loud');
 
-    await useSource(page, 'Community contributions only');
+    await useSource(page, 'Visitor reports');
     await expect(hall).toHaveAttribute('data-source', 'community');
     await expect(hall).toHaveAttribute('data-filtered', 'true');
-    await expect(hall.locator('[data-role="basis"]')).toHaveText(/^Showing community contributions: 2 contributions\./);
-    await expect(dd).toContainText('1 to 2 of 5');
-    await expect(dd).not.toContainText('4 of 5');
-    await expect(hall.locator('[data-role="basis"]')).not.toContainText(/official/i);
+    await expect(hall.locator('[data-role="basis"]')).toHaveText('Showing visitor reports (2)');
+    await expect(line(page, 'hall')).toHaveText('Reported as quiet');
+    await expect(hall.locator('[data-role="basis"]')).not.toContainText(/team/i);
   });
 
-  test('a match is displayed with the values it was matched on (quiet community evidence, not the loud official summary)', async ({ page }) => {
-    await useSource(page, 'Community contributions only');
-    await group(page, 'Sound level').getByLabel(/^1:/).check();
-    await group(page, 'Sound level').getByLabel(/^2:/).check();
+  test('a match is displayed with the words it was matched on (quiet visitor reports, not the loud team record)', async ({ page }) => {
+    await useSource(page, 'Visitor reports');
+    await chip(page, 'Sound', 'Quiet').check();
     await expect.poll(() => visibleNames(page)).toContain('Market Hall');
-    const hall = card(page, 'hall');
-    await expect(hall.locator('[data-dim="sound_level"]')).toContainText('1 to 2 of 5');
-    await expect(hall).toHaveAttribute('data-source', 'community');
-    // Back to automatic: the same quiet choice no longer matches the official (loud) evidence, so the place is not shown at all.
-    await openMore(page);
-    await group(page, 'Which information to use').getByLabel(/^Automatic/).check();
+    await expect(line(page, 'hall')).toHaveText('Reported as quiet');
+    await expect(card(page, 'hall')).toHaveAttribute('data-source', 'community');
+    // Back to automatic: the same quiet choice no longer matches the team's (loud) record, so the place is not shown.
+    await chip(page, 'Where the information comes from', 'Automatic').check();
     await expect.poll(() => visibleNames(page)).not.toContain('Market Hall');
   });
 
   test('a time of day is shown as such, per source', async ({ page }) => {
     const hall = card(page, 'hall');
     await openMore(page);
-    await group(page, 'Time of day (from recorded visits)').getByLabel('Morning (before 11:00)').check();
-    await group(page, 'Sound level').getByLabel(/^4:/).check();
+    await chip(page, 'Time of day', 'Morning').check();
+    await chip(page, 'Sound', 'Loud').check();
     await expect.poll(() => visibleNames(page)).toContain('Market Hall');
     await expect(hall).toHaveAttribute('data-band', 'morning');
     await expect(hall).toHaveAttribute('data-source', 'official');
-    await expect(hall.locator('[data-role="basis"]')).toHaveText(/^Showing official assessments from morning \(before 11:00\) visits: 1 visit\./);
-    await expect(hall.locator('[data-dim="sound_level"]')).toContainText('(4 of 5)');
+    await expect(hall.locator('[data-role="basis"]')).toHaveText("Showing our team's visits (1), morning only");
+    await expect(line(page, 'hall')).toHaveText('Recorded as loud');
 
-    await group(page, 'Which information to use').getByLabel('Community contributions only').check();
-    await expect.poll(() => visibleNames(page)).not.toContain('Market Hall'); // community mornings were quiet, not loud
-    await group(page, 'Sound level').getByLabel(/^4:/).uncheck();
-    await group(page, 'Sound level').getByLabel(/^1:/).check();
+    await chip(page, 'Where the information comes from', 'Visitor reports').check();
+    await expect.poll(() => visibleNames(page)).not.toContain('Market Hall'); // visitors' mornings were quiet, not loud
+    await chip(page, 'Sound', 'Loud').uncheck();
+    await chip(page, 'Sound', 'Quiet').check();
     await expect.poll(() => visibleNames(page)).toContain('Market Hall');
     await expect(hall).toHaveAttribute('data-source', 'community');
-    await expect(hall.locator('[data-role="basis"]')).toHaveText(/^Showing community contributions from morning \(before 11:00\) visits: 1 contribution\./);
-    await expect(hall.locator('[data-dim="sound_level"]')).toContainText('(1 of 5)');
+    await expect(hall.locator('[data-role="basis"]')).toHaveText('Showing visitor reports (1), morning only');
+    await expect(line(page, 'hall')).toHaveText('Reported as quiet');
   });
 
-  test('clearing the filters puts back exactly the text the server rendered, for every card', async ({ page }) => {
+  test('clearing puts back exactly the text the server rendered, for every card', async ({ page }) => {
     const before = await original(page);
-    await useSource(page, 'Community contributions only');
-    await group(page, 'Sound level').getByLabel(/^2:/).check();
+    await useSource(page, 'Visitor reports');
+    await chip(page, 'Sound', 'Quiet').check();
     await expect.poll(async () => (await allTexts(page)).join()).not.toBe(before.texts.join());
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await page.getByRole('button', { name: 'Clear preferences' }).click();
     await expect(count(page)).toHaveText(before.count);
     expect(await allTexts(page)).toEqual(before.texts);
     expect(await page.locator('#results > li[data-filtered="true"]').count()).toBe(0);
@@ -209,12 +210,14 @@ test.describe('SM-002: the page can be older than the API', () => {
 });
 
 test.describe('SM-003: failure recovery restores the complete server-rendered list', () => {
+  const lib = (b: Body) => b.data.locations.find((l) => l['id'] === ids['library']) as Record<string, any>;
   const malformed: [string, (b: Body) => void][] = [
-    ['community.bands missing on a card', (b) => delete b.data.locations[0]!['community'].bands],
-    ['facilities null on a card', (b) => (b.data.locations[2]!['facilities'] = null)],
-    ['a dimension mask is a string', (b) => (b.data.locations[1]!['official'].overall.sound_level.mask = 'x')],
-    ['a distribution that does not add up', (b) => (b.data.locations[3]!['community'].overall.crowd_level.distribution[0] += 7)],
-    ['a band lost its dimensions', (b) => delete b.data.locations[4]!['official'].bands.morning.dimensions],
+    ['official masks missing on a place', (b) => delete lib(b)['official'].m],
+    ['masks too short', (b) => (lib(b)['official'].m = [1, 2])],
+    ['a mask that disagrees with the unknown count', (b) => (lib(b)['official'].m[0] = 0)],
+    ['a band count above the total', (b) => (lib(b)['official'].b[1][0] = 99)],
+    ['facilities malformed', (b) => (lib(b)['facilities'] = 'pau')],
+    ['community evidence missing', (b) => delete lib(b)['community']],
     ['a location is null', (b) => (b.data.locations[1] = null as never)],
     ['locations is not a list', (b) => ((b.data as Record<string, unknown>)['locations'] = {})],
     ['an unknown place type', (b) => (b.data.locations[0]!['category'] = 'casino')],
@@ -260,10 +263,9 @@ test.describe('SM-003: failure recovery restores the complete server-rendered li
       await open(page);
       const before = await original(page);
 
-      // Establish a real, visibly filtered and reordered state first (community evidence, Z to A, a sensory choice).
-      await useSource(page, 'Community contributions only');
-      await page.selectOption('#sort', 'za');
-      await group(page, 'Sound level').getByLabel(/^2:/).check();
+      // Establish a real, visibly filtered and re-described state first (visitor reports, a sensory choice).
+      await useSource(page, 'Visitor reports');
+      await chip(page, 'Sound', 'Quiet').check();
       await expect(count(page)).toContainText('places match.');
       expect(await allIds(page)).not.toEqual(before.order);
       expect((await allTexts(page)).join()).not.toBe(before.texts.join());

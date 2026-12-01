@@ -20,6 +20,7 @@ function envFor(appEnv: 'local' | 'staging' | 'production' | string, over: Recor
   return {
     ...localVars,
     APP_ENV: appEnv,
+    LIST_CACHE_SECONDS: '0', // no list cache here: the database-down probes must reach the database
     ...(https ? { PUBLIC_ORIGIN: 'https://sensory-map.example.test', ADMIN_ORIGIN: 'https://admin.example.test' } : {}),
     DB: db,
     ...over,
@@ -55,6 +56,9 @@ const PROBES: Probe[] = [
   { name: 'JSON unknown API 404', path: '/api/v1/nothing', status: 404, type: /^application\/json/ },
   { name: 'JSON 503 (database down)', path: '/api/v1/locations', status: 503, type: /^application\/json/, env: (e) => envFor(e, {}, brokenDb) },
   { name: '405 on a write method', method: 'POST', path: '/', status: 405, type: /^application\/json/ },
+  { name: 'contribution endpoint, sharing switched off (503)', method: 'POST', path: `/api/v1/locations/${UUID}/contributions`, status: 503, type: /^application\/json/ },
+  { name: 'contribution endpoint, wrong method (405)', method: 'GET', path: `/api/v1/locations/${UUID}/contributions`, status: 405, type: /^application\/json/ },
+  { name: 'share page, sharing switched off (404)', path: '/contribute', status: 404, type: /^text\/html/ },
   { name: '405 on DELETE of an API path', method: 'DELETE', path: '/api/v1/locations', status: 405, type: /^application\/json/ },
   { name: 'trailing-slash redirect', path: '/about/', status: 308, type: /^$/ },
   { name: 'HEAD of a page', method: 'HEAD', path: '/guide', status: 200, type: /^text\/html/ },

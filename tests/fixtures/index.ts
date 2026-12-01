@@ -66,14 +66,18 @@ export function buildFixtures(): FixtureSet {
   const corrections: Row[] = [];
   const names: Record<string, string> = {};
   let lon = -29.95;
+  let placed = 0;
+  const LAT_OFFSETS = [0.06, -0.08, 0.1, -0.03, 0.01, 0.08, -0.1, 0.04, -0.05, 0.09];
 
   function addLocation(key: string, name: string, address: string, category: string, extra: Row = {}): string {
     const locId = id();
     names[key] = locId;
     lon += 0.04;
+    const lat = Number((10.5 + (LAT_OFFSETS[placed % LAT_OFFSETS.length] as number)).toFixed(4));
+    placed += 1;
     const base: Row = {
       id: locId, name, address, category,
-      longitude: Number(lon.toFixed(4)), latitude: 10.5,
+      longitude: Number(lon.toFixed(4)), latitude: lat,
       status: 'published', verification: 'community', operational_status: 'open',
       public_summary: '', refuge_status: 'unknown', refuge_note: '', refuge_verified_on: null,
       official_approval_by: null, official_approval_at: null, official_approval_note: null,

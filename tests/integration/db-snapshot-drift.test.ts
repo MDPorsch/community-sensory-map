@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildPublicCards } from '../../packages/shared/src/aggregation.ts';
 import { loadPublicSnapshot } from '../../packages/shared/src/db.ts';
 import { applyFilters, EMPTY_FILTER } from '../../packages/shared/src/filtering.ts';
-import { cardRevision, reconcile, validateLocationsPayload } from '../../packages/shared/src/snapshot.ts';
+import { cardRevision, hydrate, reconcile, toListCard, validateListPayload } from '../../packages/shared/src/list-model.ts';
+import type { ListCard } from '../../packages/shared/src/list-model.ts';
 import { buildFixtures, fixtureInserts, TEST_TODAY } from '../fixtures/index.ts';
 import { applyMigrations, openTestDb } from './harness.ts';
 import type { TestDb } from './harness.ts';
@@ -31,8 +32,8 @@ const asApi = (cards: unknown) => JSON.parse(JSON.stringify({ data: { locations:
 describe('SM-002: publication, archival and new evidence between the page render and the API read', () => {
   it('detects all three changes, hides the archived place, and never reports a match for a card that is not on the page', async () => {
     const first = await read(); // request 1: what the server rendered into the page
-    const rendered = first.map((c) => ({ id: c.id, rev: cardRevision(c) }));
-    expect(reconcile(rendered, (validateLocationsPayload(asApi(first)) as { cards: typeof first }).cards).inSync).toBe(true);
+    const rendered = first.map((c) => ({ id: c.id, rev: cardRevision(toListCard(c)) }));
+    expect(reconcile(rendered, (validateListPayload(asApi(first.map(toListCard))) as { cards: ListCard[] }).cards).inSync).toBe(true);
 
     // ...time passes...
     await t.db.prepare("UPDATE locations SET status = 'archived' WHERE id = ?").bind(id('park')).run(); // archived
@@ -43,7 +44,7 @@ describe('SM-002: publication, archival and new evidence between the page render
       .run(); // new evidence
 
     const second = await read(); // request 2: what /api/v1/locations now returns
-    const checked = validateLocationsPayload(asApi(second));
+    const checked = validateListPayload(asApi(second.map(toListCard)));
     if (!checked.ok) throw new Error(`the API payload must stay valid: ${checked.reason}`);
     const r = reconcile(rendered, checked.cards);
 
@@ -53,7 +54,7 @@ describe('SM-002: publication, archival and new evidence between the page render
     expect(r.changed).toEqual([id('cafe')]);
 
     const onPage = new Set(first.map((c) => c.id));
-    const all = applyFilters(r.usable, EMPTY_FILTER);
+    const all = applyFilters(r.usable.map(hydrate), EMPTY_FILTER);
     expect(all.matches.every((c) => onPage.has(c.id))).toBe(true);
     expect(all.matches.map((c) => c.id)).not.toContain(id('park'));
     expect(all.matches.map((c) => c.id)).not.toContain(id('draft'));
@@ -61,9 +62,9 @@ describe('SM-002: publication, archival and new evidence between the page render
 
     // A search that only the newly published place satisfies finds nothing on this page, although the API knows it.
     expect(checked.cards.some((c) => c.name.includes('Draft Venue'))).toBe(true);
-    expect(applyFilters(r.usable, { ...EMPTY_FILTER, query: 'Draft Venue' }).matches).toHaveLength(0);
+    expect(applyFilters(r.usable.map(hydrate), { ...EMPTY_FILTER, query: 'Draft Venue' }).matches).toHaveLength(0);
     // The place with new evidence is evaluated on the FRESH data (a late-evening visit now exists).
-    const fresh = r.usable.find((c) => c.id === id('cafe'))!;
+    const fresh = hydrate(r.usable.find((c) => c.id === id('cafe'))!);
     expect(fresh.community.bands.late.count).toBe(1);
   });
 });

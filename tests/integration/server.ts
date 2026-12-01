@@ -28,6 +28,8 @@ process.on('exit', () => {
 export interface Server {
   base: string;
   stop: () => Promise<void>;
+  /** Run one SQL statement against THIS server's throw-away local database and return its rows (tests only). */
+  query: (sql: string) => Record<string, unknown>[];
 }
 
 export interface StartOptions {
@@ -39,6 +41,15 @@ export interface StartOptions {
   seed?: boolean;
   /** Extra SQL run after seeding (e.g. hostile-looking data for escaping tests). */
   extraSql?: string;
+  /**
+   * Switch public sharing ON for this throw-away server only: ENABLE_CONTRIBUTIONS=true, PUBLIC_ORIGIN set to the
+   * server's own address, and intake un-paused. The committed configuration keeps every flag "false".
+   */
+  sharing?: boolean;
+  /** A fixed port (the preview); tests use a free one. */
+  port?: number;
+  /** Move every fixture visit date forward by this many days (the preview wants "recent" data on any day). */
+  shiftDays?: number;
 }
 
 function wrangler(args: string[], cwd = root): void {
@@ -66,19 +77,22 @@ export function buildAssets(): void {
 export async function startServer(opts: StartOptions = {}): Promise<Server> {
   const dir = mkdtempSync(join(tmpdir(), 'sensory-map-test-'));
   const persist = join(dir, 'state');
+  const port = opts.port ?? (await freePort());
   if (opts.migrate !== false) {
     wrangler(['d1', 'migrations', 'apply', 'DB', '--local', '--config', CONFIG, '--persist-to', persist]);
     if (opts.seed !== false) {
-      const sql = `${renderSeedSql(fixtureInserts())}\n${opts.extraSql ?? ''}\n`;
+      const shift = opts.shiftDays ? `UPDATE observations SET visit_date = date(visit_date, '+${Math.trunc(opts.shiftDays)} days');\n` : '';
+      const open = opts.sharing ? "UPDATE intake_settings SET paused = 0, updated_at = '2026-12-01T00:00:00Z', updated_by = 'local-preview' WHERE id = 1;\n" : '';
+      const sql = `${renderSeedSql(fixtureInserts())}\n${opts.extraSql ?? ''}\n${shift}${open}`;
       const file = join(dir, 'seed.sql');
       writeFileSync(file, sql);
       wrangler(['d1', 'execute', 'DB', '--local', '--config', CONFIG, '--persist-to', persist, '--file', file]);
     }
   }
-  const port = await freePort();
   const inspectorPort = await freePort(); // each instance needs its own (the default is shared)
   const args = ['wrangler', 'dev', '--config', CONFIG, '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort), '--persist-to', persist];
-  for (const [k, v] of Object.entries(opts.vars ?? {})) args.push('--var', `${k}:${v}`);
+  const vars = { ...(opts.sharing ? { ENABLE_CONTRIBUTIONS: 'true', PUBLIC_ORIGIN: `http://127.0.0.1:${port}` } : {}), ...(opts.vars ?? {}) };
+  for (const [k, v] of Object.entries(vars)) args.push('--var', `${k}:${v}`);
   const child: ChildProcess = spawn('npx', args, {
     cwd: root,
     detached: true,
@@ -119,5 +133,11 @@ export async function startServer(opts: StartOptions = {}): Promise<Server> {
     }
   }
 
-  return { base, stop: cleanup };
+  const query = (sql: string): Record<string, unknown>[] => {
+    const r = spawnSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--config', CONFIG, '--persist-to', persist, '--json', '--command', sql], { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', NO_COLOR: '1' } });
+    if (r.status !== 0) throw new Error(`query failed:\n${r.stdout}\n${r.stderr}`);
+    const out = JSON.parse(r.stdout) as { results?: Record<string, unknown>[] }[];
+    return out[0]?.results ?? [];
+  };
+  return { base, stop: cleanup, query };
 }
