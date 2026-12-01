@@ -290,6 +290,12 @@ export interface LocationRow {
   operational_status: OperationalStatus;
   refuge_status: FacilityStatus;
   official_approval_at: string | null;
+  /**
+   * All-time latest approved current-framework visit per source, supplied by the database read so "last observed" does
+   * not depend on how much history was loaded (SM-005). Optional: the pure path derives it from the observations.
+   */
+  last_official_visit?: string | null;
+  last_community_visit?: string | null;
 }
 
 export interface FacilityRow {
@@ -322,6 +328,12 @@ export function facilityMap(rows: readonly FacilityRow[]): Record<FacilityId, Fa
   for (const f of FACILITY_IDS) out[f] = 'unknown'; // absence of a row is "not confirmed", never "absent"
   for (const r of rows) out[r.facility] = r.status;
   return out;
+}
+
+function newest(...dates: (string | null)[]): string | null {
+  let best: string | null = null;
+  for (const d of dates) if (d !== null && (best === null || d > best)) best = d;
+  return best;
 }
 
 export function latestVisit(observations: readonly EligibleObservation[]): string | null {
@@ -371,7 +383,7 @@ export function buildPublicCards(
       longitude: loc.longitude,
       verification: loc.verification,
       operational_status: loc.operational_status,
-      last_observed: latestVisit(obs),
+      last_observed: newest(latestVisit(obs), loc.last_official_visit ?? null, loc.last_community_visit ?? null),
       official_reviewed_at: loc.verification === 'official' ? loc.official_approval_at : null,
       refuge_status: loc.refuge_status,
       facilities: facilityMap(facBy.get(loc.id) ?? []),

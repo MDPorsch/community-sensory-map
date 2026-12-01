@@ -77,7 +77,7 @@ describe('profile read model', () => {
       many.push({ id: `v-${String(i).padStart(2, '0')}`, visit_date: `2026-0${(i % 9) + 1}-1${i % 9}`, time_band: 'midday', framework_version: '1.0', public_note: '', ratings: rowToRatings(fx.observations[0]!) });
     }
     many.push({ id: 'old-pair-a', visit_date: '2023-01-10', time_band: 'morning', framework_version: '1.0', public_note: '', ratings: many[0]!.ratings });
-    const data: ProfileData = { ...base, officialVisits: many, extras: { ...base.extras, official_obs_1: 'old-pair-a', official_obs_2: 'v-03' } };
+    const data: ProfileData = { ...base, officialVisits: many, officialVisitsTotal: many.length, latestOfficialVisit: many.reduce((a, v) => (v.visit_date > a ? v.visit_date : a), ''), extras: { ...base.extras, official_obs_1: 'old-pair-a', official_obs_2: 'v-03' } };
     const p = buildProfile(data, TODAY)!;
     expect(p.official_visits_total).toBe(26);
     expect(p.official_visits.length).toBe(OFFICIAL_VISIT_DISPLAY_LIMIT + 1);

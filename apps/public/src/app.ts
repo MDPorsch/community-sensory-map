@@ -53,7 +53,7 @@ function api(ctx: Ctx, data: unknown): Response {
 }
 
 async function listCards(ctx: Ctx) {
-  const snap = await loadPublicSnapshot(ctx.db);
+  const snap = await loadPublicSnapshot(ctx.db, today(ctx.config));
   return buildPublicCards(snap.locations, snap.facilities, snap.observations, today(ctx.config));
 }
 
@@ -84,7 +84,7 @@ async function handleApi(ctx: Ctx, path: string): Promise<Response> {
   if (m) {
     const id = m[1] as string;
     if (!isUuid(id)) return errorResponse(404, ERRORS.notFound, ctx.requestId);
-    const data = await loadProfileData(ctx.db, id);
+    const data = await loadProfileData(ctx.db, id, today(ctx.config));
     const profile = data ? buildProfile(data, today(ctx.config)) : null;
     return profile ? api(ctx, profile) : errorResponse(404, ERRORS.notFound, ctx.requestId);
   }
@@ -102,7 +102,7 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
   const m = /^\/locations\/([^/]+)$/.exec(path);
   if (m) {
     const id = m[1] as string;
-    const data = isUuid(id) ? await loadProfileData(ctx.db, id) : null;
+    const data = isUuid(id) ? await loadProfileData(ctx.db, id, today(c)) : null;
     const profile = data ? buildProfile(data, today(c)) : null;
     if (!profile) return page(ctx, 404, 'Page not found', path, notFoundPage());
     return page(ctx, 200, profile.name, path, profilePage(profile, c.supportEmail));

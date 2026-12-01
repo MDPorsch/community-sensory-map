@@ -5,9 +5,10 @@ import type { BandDistribution, LocationCard } from './aggregation.ts';
 import { FACILITY_IDS, TIME_BANDS } from './framework.ts';
 import type { FacilityId, FacilityStatus, Ratings, TimeBand } from './framework.ts';
 import { isInWindow } from './dates.ts';
+import { OFFICIAL_VISIT_DISPLAY_LIMIT } from './db.ts';
 import type { ProfileData } from './db.ts';
 
-export const OFFICIAL_VISIT_DISPLAY_LIMIT = 20;
+export { OFFICIAL_VISIT_DISPLAY_LIMIT };
 const BAND_ORDER: Record<TimeBand, number> = { morning: 0, midday: 1, afternoon: 2, evening: 3, late: 4, unknown: 5 };
 
 export interface OfficialVisit {
@@ -67,7 +68,7 @@ export function buildProfile(data: ProfileData, today: string): LocationProfile 
     qualifying: pair.has(v.id),
   }));
 
-  const due = reviewDue(card.verification, data.officialVisits.map((v) => v.visit_date), today);
+  const due = reviewDue(card.verification, data.latestOfficialVisit === null ? [] : [data.latestOfficialVisit], today);
   // Canonical facility order regardless of SQL ordering; a missing row is "not confirmed", never "absent".
   const facilityDetails: FacilityDetail[] = FACILITY_IDS.map((id) => {
     const f = data.facilityDetails.find((x) => x.facility === id);
@@ -81,7 +82,7 @@ export function buildProfile(data: ProfileData, today: string): LocationProfile 
     refuge_verified_on: data.extras.refuge_verified_on,
     facility_details: facilityDetails,
     official_visits: visits,
-    official_visits_total: data.officialVisits.length,
+    official_visits_total: data.officialVisitsTotal,
     community_by_band: summarizeBandDistributions(data.observations, 'community', today),
     review_due: due.due,
     review_due_reason: due.reason,
