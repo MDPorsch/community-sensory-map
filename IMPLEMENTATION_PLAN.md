@@ -31,10 +31,10 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 | P2a | Public Worker: SSR list/profile/static pages, JSON API, design system | ✅ Done | PR #3 |
 | P2b | Playwright + axe on three engines | ✅ Done | PR #4 |
 | P2c-1 | Mobile navigation menu (owner request) | ✅ Done | PR #5 |
-| P2c-2 | Project tracking documents and enforced traceability | ✅ Built, CI green; PR #6 open, awaiting owner merge | PR #6 |
-| P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ✅ Built, tested; PR #7 open | PR #7 |
-| P2d-1 | Independent review findings SM-001 to SM-005: card evidence, snapshot reconciliation, failure recovery, header policy, windowed reads | ✅ Built, tested locally; branch `fix/review-sm-001-005` | — |
-| P2d-2 | Product Direction v2: conflicts resolved, spec/07, ADR-0006, mobile and desktop design prototypes, plain-language rules | ✅ Built; **awaiting your approval (B-15)** | — |
+| P2c-2 | Project tracking documents and enforced traceability | ✅ Done | PR #6 |
+| P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ✅ Done | PR #7 |
+| P2d-1 | Independent review findings SM-001 to SM-005: card evidence, snapshot reconciliation, failure recovery, header policy, windowed reads | ✅ Done (CI green on three engines) | PR #8 |
+| P2d-2 | Product Direction v2: conflicts resolved, spec/07, ADR-0006, mobile and desktop design prototypes, plain-language rules | ✅ Built and merged as a **proposal**; **awaiting your approval (B-15)** | PR #9 |
 | P2d-3 | Frontend rework to the approved design: home, cards, preferences, profile, tokens v2, slimmer read model and edge cache (G-26, G-27) | ⏳ after approval | — |
 | P2c-4 | The map, as the homepage map view: lazy Leaflet, list parity, accessible markers, keyboard, attribution, tile failure, mock tiles (PD-07, AR-22) | ⏳ after approval (deferred by the owner's order of work, DEC-017) | — |
 | P2c-5 | Performance measurement and budgets (T-O04), profile actions (DS-16) | ⏳ | — |

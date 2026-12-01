@@ -9,7 +9,7 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | DEC-010 | 1 Dec 2026 | Make the repository public so branch protection and free security features are available | Done as a **new** repository `MDPorsch/community-sensory-map` after an audit (ADR-0004 amendment) |
 | DEC-011 | 1 Dec 2026 | Approve rewriting history on the unmerged branches to remove one private detail before publishing | A one-time exception to "no force push". It did not fully scrub GitHub (old SHAs stay reachable), so a new repo was used instead |
 | DEC-012 | 1 Dec 2026 | Build the mobile navigation menu | Implemented and merged (PR #5); closes G-23 |
-| DEC-013 | 1 Dec 2026 | Merge the open PRs using "Create a merge commit" | Agent merged PRs #1–#5 in order, retargeting each stacked PR to `main` first |
+| DEC-013 | 1 Dec 2026 | Merge the open PRs using "Create a merge commit" | Agent merged PRs #1–#5 in order, retargeting each stacked PR to `main` first. Repeated later the same day for #6–#9 after the owner replied "create a merge commit" to a message listing those four PRs; merged #6, #7, #8, #9 in order (`dd34374`, `24ab31f`, `9ddf59c`, `3bc6172`), each retargeted to `main` with green CI |
 | DEC-014 | 1 Dec 2026 | Do **not** hide rare time-of-day bands (G-22) | Spec default kept: every band is shown and evaluated. Regression-tested. The partner's privacy review may revisit |
 | DEC-016 | 1 Dec 2026 | Product Direction Change: the public product is simpler, calmer and map-first; it supersedes conflicting public-facing design and UX instructions. Backend, security, data integrity, validation, algorithms and tests are retained | [spec/07](spec/07-product-direction-v2.md), [ADR-0006](docs/decisions/ADR-0006-product-direction-v2.md) |
 | DEC-017 | 1 Dec 2026 | Order of work: resolve the applicable technical findings, update the specifications, redesign, present mobile and desktop designs for approval, then continue development. **The map (P2c-4) waits for design approval** | Owner's precedence instruction; ADR-0006 |
@@ -20,7 +20,7 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 
 | ID | Date | Agreement | Basis |
 |---|---|---|---|
-| DEC-020 | 1 Dec 2026 | **Not adopted.** The agent does **not** merge new PRs on its own. The owner's "Create a merge commit" covered PRs #1–#5 only. When the agent tried to merge PR #6 the permission system blocked it, correctly: there is no standing instruction. New PRs stay open with green CI until the owner merges them or says explicitly that the agent may | Owner instruction of 1 Dec covered five named PRs; a block on PR #6 |
+| DEC-020 | 1 Dec 2026 | **Not adopted.** The agent does **not** merge new PRs on its own. Each "Create a merge commit" has covered the PRs listed when it was given (#1–#5, then #6–#9). When the agent tried to merge PR #6 before the second instruction the permission system blocked it, correctly: there is no standing instruction. New PRs stay open with green CI until the owner merges them or says explicitly that the agent may | Two owner instructions, each covering the PRs then open; a block on PR #6 in between |
 | DEC-021 | 1 Dec 2026 | A requirement is `Done` only with a cited, existing automated test (checked by a test); partly built work stays `Partial`; people-only checks stay `Human`; provider/owner actions stay `Gated` | DEC-015 |
 
 ## Architecture decisions (ADRs)
