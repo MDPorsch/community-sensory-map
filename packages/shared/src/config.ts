@@ -151,3 +151,80 @@ export function publicConfigView(c: PublicConfig, frameworkVersion: string) {
     contact: { support_email: c.supportEmail, privacy_email: c.privacyEmail },
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Admin Worker configuration (spec 02, 05). Fail closed: anything missing or wrong means every request is refused.
+// ---------------------------------------------------------------------------------------------
+
+export interface AdminConfig {
+  appEnv: AppEnv;
+  adminOrigin: string;
+  publicOrigin: string;
+  city: { timeZone: string; bounds: Bounds };
+  flags: PublicConfig['flags'];
+  /** Cloudflare Access: the exact issuer (https://<team>.cloudflareaccess.com) and the application audience tag. */
+  access: { issuer: string; audience: string };
+  /**
+   * TEST-ONLY sign-in for local development and automated tests: a locally generated public JWKS (and, for the preview,
+   * the private key that signs the fictional staff). Refused outside local and test, where the real Access is required.
+   */
+  testAccess: { jwks: string; privateJwk: string | null } | null;
+}
+
+export type AdminConfigResult = { ok: true; config: AdminConfig } | { ok: false; problems: string[] };
+
+export function parseAdminConfig(env: Record<string, unknown>): AdminConfigResult {
+  const problems: string[] = [];
+  const appEnvRaw = env['APP_ENV'];
+  if (appEnvRaw !== 'local' && appEnvRaw !== 'staging' && appEnvRaw !== 'production' && appEnvRaw !== 'test') {
+    return { ok: false, problems: ['APP_ENV must be local, staging or production'] };
+  }
+  const appEnv: AppEnv = appEnvRaw;
+  const local = appEnv === 'local' || appEnv === 'test';
+
+  const adminOrigin = origin(env, 'ADMIN_ORIGIN', appEnv, problems);
+  const publicOrigin = origin(env, 'PUBLIC_ORIGIN', appEnv, problems);
+  const tz = str(env, 'CITY_TIME_ZONE', problems);
+  if (tz !== '' && tz !== PLACEHOLDER && !isValidTimeZone(tz)) problems.push('CITY_TIME_ZONE is not a valid IANA time zone');
+  const boundsRaw = str(env, 'CITY_BOUNDS_JSON', problems);
+  const bounds = boundsRaw && boundsRaw !== PLACEHOLDER ? parseBounds(boundsRaw) : null;
+  if (boundsRaw !== '' && boundsRaw !== PLACEHOLDER && !bounds) problems.push('CITY_BOUNDS_JSON must be [west,south,east,north] within valid ranges');
+
+  const flagValues: Record<string, boolean> = {};
+  for (const key of ['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS', 'ENABLE_COMMUNITY_LOCATIONS']) {
+    const f = parseBooleanFlag(env[key]);
+    if (f === null) problems.push(`${key} must be the literal string "true" or "false"`);
+    flagValues[key] = f ?? false;
+  }
+
+  const issuer = optional(env, 'ACCESS_ISSUER') ?? '';
+  const audience = optional(env, 'ACCESS_AUD') ?? '';
+  const testJwks = optional(env, 'ACCESS_TEST_JWKS');
+  const testPrivate = optional(env, 'ACCESS_TEST_PRIVATE_JWK');
+  if (!local && (testJwks !== null || testPrivate !== null)) problems.push('test-only sign-in settings are present but only local and test environments may use them');
+  if (!local) {
+    if (issuer === '' || !/^https:\/\/[a-z0-9.-]+$/i.test(issuer)) problems.push('ACCESS_ISSUER must be https://<team>.cloudflareaccess.com');
+    if (audience === '') problems.push('ACCESS_AUD is required');
+  } else if (testJwks === null && (issuer === '' || audience === '')) {
+    problems.push('Cloudflare Access (or the local test sign-in) is not configured');
+  }
+
+  if (problems.length > 0 || !bounds) return { ok: false, problems: problems.length > 0 ? problems : ['configuration is invalid'] };
+  return {
+    ok: true,
+    config: {
+      appEnv,
+      adminOrigin,
+      publicOrigin,
+      city: { timeZone: tz, bounds },
+      flags: {
+        contributions: flagValues['ENABLE_CONTRIBUTIONS'] as boolean,
+        suggestions: flagValues['ENABLE_SUGGESTIONS'] as boolean,
+        corrections: flagValues['ENABLE_CORRECTIONS'] as boolean,
+        communityLocations: flagValues['ENABLE_COMMUNITY_LOCATIONS'] as boolean,
+      },
+      access: { issuer: issuer === '' ? 'https://test-access.invalid' : issuer, audience: audience === '' ? 'test-audience' : audience },
+      testAccess: local && testJwks !== null ? { jwks: testJwks, privateJwk: testPrivate } : null,
+    },
+  };
+}

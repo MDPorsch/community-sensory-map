@@ -109,6 +109,8 @@ export interface ProfileOptions {
   supportEmail: string | null;
   /** Show the Share your experience action (only where contributions are switched on). */
   sharing: boolean;
+  /** Offer the short "something is wrong" form instead of an email link (only where corrections are switched on). */
+  corrections?: boolean;
 }
 
 export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
@@ -119,7 +121,7 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
   const notes = significantNotes(ev);
   const refuge = refugeLine(p);
   const other = ev.source === 'official' ? p.community : p.official;
-  const report = o.supportEmail ? html`<a href="mailto:${o.supportEmail}">Report inaccurate information</a>` : html`<a href="/contact">Report inaccurate information</a>`;
+  const report = o.corrections ? html`<a href="/correction/${p.id}">Report inaccurate information</a>` : o.supportEmail ? html`<a href="mailto:${o.supportEmail}">Report inaccurate information</a>` : html`<a href="/contact">Report inaccurate information</a>`;
   const known = lines.filter((l) => l.known).length > 0;
   const how = ev.observations === 0
     ? 'Nothing has been recorded for this place yet.'

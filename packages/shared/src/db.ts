@@ -123,6 +123,69 @@ export async function loadPublicSnapshot(db: D1Like, today: string): Promise<Pub
   return { locations, facilities, observations };
 }
 
+// ---------------------------------------------------------------------------------------------
+// The list read model, aggregated INSIDE the database (G-26: Worker CPU on a cold request)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * One row per (place, evidence source, time of day) holding only counts, instead of one row per observation. D1 does the
+ * counting; the Worker merges a few hundred small rows instead of looping over ten to twenty thousand. The counts carry
+ * everything the list needs (how many, the newest visit, how often each answer 1 to 5 was given per characteristic), so the
+ * result is exactly what summing the individual observations would give (tests/integration/aggregate-sql.test.ts proves it,
+ * card for card, on fixtures and on synthetic volume). Unknown answers are n minus the five counts.
+ */
+const GROUP_COLUMNS = CATEGORY_IDS.flatMap((c) => [1, 2, 3, 4, 5].map((r) => `COUNT(CASE WHEN o.${c} = ${r} THEN 1 END) AS ${c}_${r}`)).join(', ');
+
+export interface EvidenceGroup {
+  location_id: string;
+  source: Source;
+  time_band: TimeBand;
+  /** Approved current-framework observations in the window, for this place, source and time of day. */
+  n: number;
+  /** Newest visit date among them. */
+  max_date: string;
+  /** For each characteristic, how many gave 1, 2, 3, 4 and 5 (index 0 is answer 1). */
+  counts: Record<CategoryId, [number, number, number, number, number]>;
+}
+
+export interface PublicGroupSnapshot {
+  locations: LocationRow[];
+  facilities: FacilityRow[];
+  groups: EvidenceGroup[];
+}
+
+type GroupDbRow = { location_id: string; source: Source; time_band: TimeBand; n: number; max_date: string } & Record<string, number>;
+
+export async function loadPublicGroups(db: D1Like, today: string): Promise<PublicGroupSnapshot> {
+  const from = windowStart(today, WINDOW_DAYS);
+  const locations = (
+    await db
+      .prepare(`SELECT ${LOCATION_COLUMNS}, ${LAST_VISIT_COLUMNS} FROM locations l WHERE l.status = 'published' ORDER BY l.name, l.id LIMIT ?`)
+      .bind(FRAMEWORK_VERSION, FRAMEWORK_VERSION, MAX_PUBLISHED_LOCATIONS)
+      .all<LocationRow>()
+  ).results;
+  const facilities = (
+    await db.prepare(`SELECT f.location_id, f.facility, f.status FROM facilities f JOIN locations l ON l.id = f.location_id WHERE l.status = 'published'`).all<FacilityRow>()
+  ).results;
+  const rows = (
+    await db
+      .prepare(
+        `SELECT o.location_id, o.source, o.time_band, COUNT(*) AS n, MAX(o.visit_date) AS max_date, ${GROUP_COLUMNS}
+         FROM locations l CROSS JOIN observations o ON o.location_id = l.id
+         WHERE l.status = 'published' AND ${IN_WINDOW}
+         GROUP BY o.location_id, o.source, o.time_band`,
+      )
+      .bind(FRAMEWORK_VERSION, from, today)
+      .all<GroupDbRow>()
+  ).results;
+  const groups = rows.map((r): EvidenceGroup => {
+    const counts = {} as EvidenceGroup['counts'];
+    for (const c of CATEGORY_IDS) counts[c] = [r[`${c}_1`] as number, r[`${c}_2`] as number, r[`${c}_3`] as number, r[`${c}_4`] as number, r[`${c}_5`] as number];
+    return { location_id: r.location_id, source: r.source, time_band: r.time_band, n: r.n, max_date: r.max_date, counts };
+  });
+  return { locations, facilities, groups };
+}
+
 export interface LocationExtras {
   public_summary: string;
   refuge_note: string;
@@ -251,4 +314,21 @@ export async function loadProfileData(db: D1Like, id: string, today: string): Pr
     officialVisitsTotal: totals?.n ?? 0,
     latestOfficialVisit: totals?.latest ?? null,
   };
+}
+
+/**
+ * Repeat a database write that failed with SQLITE_BUSY (another writer held the lock for a moment). A D1 batch is atomic, so a
+ * batch that failed this way committed nothing and is safe to repeat; any other failure is rethrown at once. Production D1
+ * serialises writes itself; this mainly steadies the local emulator, where two Workers share one SQLite file.
+ */
+export async function retryBusy<T>(run: () => Promise<T>, attempts = 4): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (e) {
+      const busy = e instanceof Error && /SQLITE_BUSY|database is locked/i.test(e.message);
+      if (!busy || attempt >= attempts) throw e;
+      await new Promise((r) => setTimeout(r, 20 * 2 ** attempt + Math.floor(Math.random() * 30)));
+    }
+  }
 }

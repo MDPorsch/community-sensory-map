@@ -1,23 +1,23 @@
 # Test results
 
-Actual results of commands run from the repository root under Node 24.23.0 on 1 Dec 2026 on branch `p2c/filters` (merged PRs #1–#5, plus PR #6 tracking documents, plus the filters). Nothing here is estimated. Requirement-to-test mapping: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+Actual results of commands run from the repository root under Node 24.23.0 on 1 Dec 2026 on branch `feat/p4-admin` (everything merged to `main` through PR #11, plus the admin Worker and staff interface, the suggestion and correction forms, the MapTiler preparation and the list-read performance work). Nothing here is estimated. Requirement-to-test mapping: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
 
 ## Latest full run
 
 | Suite | Command | Scope | Result |
 |---|---|---|---|
 | Configuration | `npm run verify-config` | Both `wrangler.jsonc` files, contract copies, Node pin, tracked secrets | OK |
-| Lint | `npm run lint` | 174 files, project rules incl. secret tripwire, invisible characters, pins | 0 violations |
+| Lint | `npm run lint` | 219 files, project rules incl. secret tripwire, invisible characters, pins | 0 violations |
 | Traceability | `npm run docs:check` | 253 requirements (9 Superseded): every `Done` row cites an existing test; all cited files exist; 30 acceptance ids present; summary current | OK |
 | Type check | `npm run typecheck` | shared, scripts, tests, browser specs, both Workers, client | exit 0 |
-| Unit | `npm run test:coverage` | 20 files | **668 passed**, 0 failed |
-| Integration | `npm run test:integration` | 7 files: D1 schema and constraints, read layer, synthetic-volume cost, snapshot drift, **the whole public intake against the real Worker**, **real `wrangler dev` route tests**, db-local safety guards | **113 passed**, 0 failed |
-| End-to-end and accessibility | `PW_ALL_BROWSERS=1 npx playwright test --project=chromium --project=firefox` | 248 tests per engine: Explore (map, list, preferences, search), Understand (profile), Share, integrity (SM-001..003), reflow, keyboard, themes, no-JavaScript, and axe (WCAG 2.2 A/AA tags, no rules disabled) on every route and new state in every appearance | **496 passed**, 0 failed |
+| Unit | `npm run test:coverage` | 25 files | **733 passed**, 0 failed |
+| Integration | `npm run test:integration` | 13 files: D1 schema and constraints, read layer, synthetic-volume cost, snapshot drift, the public intake, **the admin Worker and the public Worker running together over one database** (authentication with forged tokens, moderation, concurrency, official verification, audit, export, flags), suggestions and corrections, the database-side list count against the old path, the MapTiler path, real `wrangler dev` route tests | **178 passed**, 0 failed |
+| End-to-end and accessibility | `PW_ALL_BROWSERS=1 npx playwright test --project=chromium --project=firefox` | 276 tests per engine: Explore (map, list, preferences, search), Understand (profile), Share, **the staff interface (sign-in, both roles, review, race, places, official verification, pause, export)**, **suggest a place and report a problem**, **the real-tiles map path**, integrity, reflow, keyboard, themes, no-JavaScript, and axe (WCAG 2.2 A/AA tags, no rules disabled) on every public and staff screen and state in every appearance | **552 passed**, 0 failed |
 | WebKit | CI only | same suites on Ubuntu | **Not run locally**: this Mac's screen was locked (`CGSSessionScreenIsLocked = Yes`), which breaks WebKit's synthesised mouse input — 26 false failures, reproduced with a bare `<button>` on a blank page. WebKit is verified by CI on every PR; the result is recorded on the PR |
 | Dependencies | `npm audit --audit-level=high` | all direct and transitive | 0 vulnerabilities |
 | Leak check | `pgrep -f 'sensory-map-test-\|workerd serve'` after the run | test servers | 0 left running |
 
-**Total executed locally: 1,277 tests** (668 + 113 + 496). WebKit and the three-engine run happen in CI when the PR is opened (this Mac's locked screen, G-25).
+**Total executed locally: 1,463 tests** (733 + 178 + 552), coverage 93.7 % statements and 92.4 % branches. WebKit and the three-engine run happen in CI when the PR is opened (this Mac's locked screen, G-25).
 
 ## Coverage (unit tests only)
 
@@ -102,3 +102,32 @@ npm run check                                   # config, lint, traceability, ty
 npx playwright install chromium firefox webkit  # first time only
 PW_ALL_BROWSERS=1 npm run check:browser         # e2e + axe on three engines
 ```
+
+## Measurements (this phase)
+
+Local, synthetic data, nothing deployed. Reproduce with `npm run measure:cpu` and `npm run measure:payload`.
+
+**Worker processing for the list, first call in a fresh process (what a cold request pays)**
+
+| Scenario | Every observation (before) | Counted in D1 (now) | Rows the Worker receives, before / now |
+|---|---:|---:|---:|
+| 15 places | 1.5 ms | 1.0 ms | 435 / 120 |
+| 250 places, 3 years of history | 12.2 ms | 4.8 ms | 9,030 / 1,530 |
+| 250 places, 5 years of history | 19.2 ms | 4.7 ms | 18,060 / 1,560 |
+
+Rows **read** by D1 rise from about 10,300 to about 19,300 per uncached list view at 250 places (the grouping re-reads each row once); the free tier meters 5,000,000 rows a day. Real Worker CPU (D1 result handling, start-up) is not measurable locally (B-18).
+
+**What visitors download (response bodies)**
+
+| Places | List data raw / gzip / brotli | Explore page HTML raw / gzip / brotli |
+|---:|---|---|
+| 15 | 12.7 / 0.9 / 0.8 KB | 74.4 / 5.3 / 4.6 KB |
+| 100 | 67.0 / 2.6 / 2.2 KB | 308.5 / 9.1 / 7.0 KB |
+| 250 | 163.1 / 5.2 / 4.3 KB | 721.8 / 15.4 / 10.6 KB |
+
+The 100 KB list budget holds raw up to about 150 places and compressed (how it is transferred) far beyond the ceiling. The Explore page passes the 500 KB transferred budget at every size; at 250 places its raw size (722 KB) is large for a low-end phone to parse. The one-place page is 33 KB raw, 4.8 KB gzip.
+
+## Known test-environment limits
+
+- **Local emulator, two Workers, one SQLite file:** concurrent writes from the public and admin Workers can fail with `SQLITE_BUSY` (found while writing the browser tests). Production D1 serialises writes. Staff and intake writes now repeat on that error (a failed batch commits nothing, so repeating is safe); `tests/integration/aggregate-sql.test.ts` and the concurrency tests pass with it.
+- **Integration files share one build:** `tests/integration/global-build.ts` builds `dist/` once, because parallel files each rebuilding it deleted it under one another.

@@ -16,6 +16,8 @@ export default defineConfig({
           include: ['tests/integration/**/*.test.ts'],
           environment: 'node',
           pool: 'forks',
+          // Build the static assets ONCE before any test file starts: files run in parallel and a build deletes dist first.
+          globalSetup: ['tests/integration/global-build.ts'],
           testTimeout: 60_000,
           hookTimeout: 60_000,
         },

@@ -49,7 +49,7 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
     script.async = true;
     script.onload = () => {
       const ts = (window as unknown as { turnstile?: { render: (el: string, o: Record<string, unknown>) => void } }).turnstile;
-      ts?.render('#turnstile', { sitekey: form.dataset['sitekey'] ?? '', callback: (token: string) => (widgetToken = token), 'expired-callback': () => (widgetToken = '') });
+      ts?.render('#turnstile', { sitekey: form.dataset['sitekey'] ?? '', action: 'contribute', callback: (token: string) => (widgetToken = token), 'expired-callback': () => (widgetToken = '') });
     };
     script.onerror = () => fail('The check that this is a person could not load. Please try again later.');
     document.head.append(script);

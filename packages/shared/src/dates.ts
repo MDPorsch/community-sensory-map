@@ -139,3 +139,11 @@ export function windowStart(today: string, days: number): string {
 export function isInWindow(date: string, today: string, days: number): boolean {
   return date >= windowStart(today, days) && date <= today;
 }
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+/** "12 Nov 2026" from an ISO date or timestamp; "not recorded" when there is none. For staff screens (not locale-dependent). */
+export function displayDate(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${Number(m[3])} ${MONTH_NAMES[Number(m[2]) - 1] ?? ''} ${m[1]}` : 'not recorded';
+}

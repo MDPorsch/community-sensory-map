@@ -91,10 +91,11 @@ export function contributePage(o: ContributeOptions): SafeHtml {
 </div>`;
 }
 
-export function contributePlacesPage(places: readonly { id: string; name: string }[]): SafeHtml {
+export function contributePlacesPage(places: readonly { id: string; name: string }[], suggest = false): SafeHtml {
   return html`<div class="share">
 <h1>Share your experience</h1>
 <p class="hint">Which place were you at?</p>
 ${places.length === 0 ? html`<div class="empty"><p>No places have been published yet.</p></div>` : html`<ul class="places-list">${places.map((p) => html`<li><a href="/contribute/${p.id}">${p.name}</a></li>`)}</ul>`}
+${suggest ? html`<p class="suggest-link">Not on the list? <a href="/suggest">Suggest a place</a>.</p>` : ''}
 </div>`;
 }

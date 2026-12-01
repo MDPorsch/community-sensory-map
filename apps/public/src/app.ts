@@ -1,12 +1,12 @@
 // Public Worker request handling (spec 02/03). GET and HEAD only in this phase; every response carries the
 // security headers; configuration or database trouble yields an honest 503 and never fake or stale data.
-import { buildPublicCards } from '../../../packages/shared/src/aggregation.ts';
+import { buildPublicCardsFromGroups } from '../../../packages/shared/src/aggregation.ts';
 import type { LocationCard } from '../../../packages/shared/src/aggregation.ts';
 import { parsePublicConfig, publicConfigView } from '../../../packages/shared/src/config.ts';
 import type { PublicConfig } from '../../../packages/shared/src/config.ts';
 import { localDateInZone } from '../../../packages/shared/src/dates.ts';
 import { FRAMEWORK_VERSION, publicFramework } from '../../../packages/shared/src/framework.ts';
-import { loadProfileData, loadPublicSnapshot } from '../../../packages/shared/src/db.ts';
+import { loadProfileData, loadPublicGroups } from '../../../packages/shared/src/db.ts';
 import {
   ERRORS, asHead, canonicalPath, errorResponse, hstsEnabled, isUuid, jsonResponse, methodNotAllowedJson, newRequestId, redirect, securityHeaders,
   withBaselineHeaders,
@@ -22,7 +22,8 @@ import { WINDOW_DAYS } from '../../../packages/shared/src/aggregation.ts';
 import { explorePage } from './templates/explore.ts';
 import type { MapInfo } from './templates/explore.ts';
 import { contributePage, contributePlacesPage } from './templates/contribute.ts';
-import { handleContribution } from './intake.ts';
+import { handleContribution, handleCorrection, handleSuggestion } from './intake.ts';
+import { correctionPage, suggestPage } from './templates/requests.ts';
 import { layout } from './templates/layout.ts';
 import { accessibilityPage, aboutPage, contactPage, guidePage, notFoundPage, privacyPage, unavailablePage } from './templates/pages.ts';
 import { profilePage } from './templates/profile.ts';
@@ -62,11 +63,22 @@ function api(ctx: Ctx, data: unknown): Response {
 async function listCards(ctx: Ctx): Promise<LocationCard[]> {
   const day = today(ctx.config);
   const ttl = cacheSeconds(ctx.env['LIST_CACHE_SECONDS']);
-  const hit = ttl > 0 ? LIST_CACHE.get(day, Date.now()) : undefined;
-  if (hit) return hit;
-  const snap = await loadPublicSnapshot(ctx.db, day);
-  const cards = buildPublicCards(snap.locations, snap.facilities, snap.observations, day);
-  if (ttl > 0) LIST_CACHE.set(day, cards, Date.now(), ttl); // only a successful read is ever cached
+  let key = day;
+  if (ttl > 0) {
+    // Every public-visible change by staff (approving a contribution, publishing, archiving, editing a place) writes an audit
+    // row in the same transaction, so the newest audit id is a version of the public data. One primary-key read per request
+    // makes a moderation change show on the NEXT request, in every isolate; the 60 seconds only bounds what is not logged
+    // (for example the date rolling over). The admin Worker never needs to reach into this Worker's memory.
+    const v = await ctx.db.prepare('SELECT COALESCE(MAX(id), 0) AS v FROM moderation_log').first<{ v: number }>();
+    key = `${day}:${v?.v ?? 0}`;
+    const hit = LIST_CACHE.get(key, Date.now());
+    if (hit) return hit;
+  }
+  // Counted inside the database: the Worker merges a few hundred small rows instead of looping over every observation, so
+  // the processing cost no longer grows with the amount of history (G-26, measured by scripts/measure-cpu.ts).
+  const snap = await loadPublicGroups(ctx.db, day);
+  const cards = buildPublicCardsFromGroups(snap.locations, snap.facilities, snap.groups);
+  if (ttl > 0) LIST_CACHE.set(key, cards, Date.now(), ttl); // only a successful read is ever cached
   return cards;
 }
 
@@ -117,11 +129,11 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
   const c = ctx.config;
   if (path === '/') {
     const map = mapInfo(c);
-    return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), { map }), { maptiler: map?.mode === 'maptiler' }, ['/assets/js/explore.js']);
+    return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), { map, suggest: c.flags.suggestions }), { maptiler: map?.mode === 'maptiler' }, ['/assets/js/explore.js']);
   }
   if (path === '/contribute') {
     if (!c.flags.contributions) return page(ctx, 404, 'Page not found', path, notFoundPage());
-    return page(ctx, 200, 'Share your experience', path, contributePlacesPage(sortCards(await listCards(ctx), 'az').map((x) => ({ id: x.id, name: x.name }))));
+    return page(ctx, 200, 'Share your experience', path, contributePlacesPage(sortCards(await listCards(ctx), 'az').map((x) => ({ id: x.id, name: x.name })), c.flags.suggestions));
   }
   const share = /^\/contribute\/([^/]+)$/.exec(path);
   if (share) {
@@ -132,6 +144,20 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
     const day = today(c);
     const verification = c.turnstileSiteKey ? ({ mode: 'widget', siteKey: c.turnstileSiteKey } as const) : ({ mode: 'test' } as const);
     return page(ctx, 200, 'Share your experience', path, contributePage({ place: { id, name: place.name }, today: day, yesterday: addDays(day, -1), verification }), { turnstile: verification.mode === 'widget' }, ['/assets/js/contribute.js']);
+  }
+  if (path === '/suggest') {
+    if (!c.flags.suggestions) return page(ctx, 404, 'Page not found', path, notFoundPage());
+    const verification = c.turnstileSiteKey ? ({ mode: 'widget', siteKey: c.turnstileSiteKey } as const) : ({ mode: 'test' } as const);
+    return page(ctx, 200, 'Suggest a place', path, suggestPage(verification), { turnstile: verification.mode === 'widget' }, ['/assets/js/request.js']);
+  }
+  const correct = /^\/correction\/([^/]+)$/.exec(path);
+  if (correct) {
+    const id = correct[1] as string;
+    if (!c.flags.corrections || !isUuid(id)) return page(ctx, 404, 'Page not found', path, notFoundPage());
+    const place = (await listCards(ctx)).find((x) => x.id === id);
+    if (!place) return page(ctx, 404, 'Page not found', path, notFoundPage());
+    const verification = c.turnstileSiteKey ? ({ mode: 'widget', siteKey: c.turnstileSiteKey } as const) : ({ mode: 'test' } as const);
+    return page(ctx, 200, 'Report a problem', path, correctionPage({ id, name: place.name }, verification), { turnstile: verification.mode === 'widget' }, ['/assets/js/request.js']);
   }
   if (path === '/guide') return page(ctx, 200, 'How ratings work', path, guidePage());
   if (path === '/about') return page(ctx, 200, 'About', path, aboutPage(c));
@@ -144,7 +170,7 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
     const data = isUuid(id) ? await loadProfileData(ctx.db, id, today(c)) : null;
     const profile = data ? buildProfile(data, today(c)) : null;
     if (!profile) return page(ctx, 404, 'Page not found', path, notFoundPage());
-    return page(ctx, 200, profile.name, path, profilePage(profile, { supportEmail: c.supportEmail, sharing: c.flags.contributions }));
+    return page(ctx, 200, profile.name, path, profilePage(profile, { supportEmail: c.supportEmail, sharing: c.flags.contributions, corrections: c.flags.corrections }));
   }
   // Routes that arrive in later phases (map, forms, downloads) and anything unknown: neutral 404, no fake content.
   return page(ctx, 404, 'Page not found', path, notFoundPage());
@@ -156,8 +182,10 @@ async function route(request: Request, env: Env, requestId: string): Promise<Res
   const isApi = path.startsWith('/api/');
 
   const contribution = /^\/api\/v1\/locations\/([^/]+)\/contributions$/.exec(path);
-  if (contribution) {
-    // The one write route on the public Worker. Anything but POST is refused with an Allow header; no CORS is offered.
+  const correction = /^\/api\/v1\/locations\/([^/]+)\/corrections$/.exec(path);
+  const suggestion = path === '/api/v1/suggestions';
+  if (contribution || correction || suggestion) {
+    // The only write routes on the public Worker. Anything but POST is refused with an Allow header; no CORS is offered.
     if (request.method !== 'POST') return methodNotAllowedJson(['POST'], requestId);
   } else if (!(PAGE_METHODS as readonly string[]).includes(request.method)) {
     return methodNotAllowedJson(PAGE_METHODS, requestId);
@@ -174,9 +202,11 @@ async function route(request: Request, env: Env, requestId: string): Promise<Res
       : new Response('This service is not configured yet.\n', { status: 503, headers: securityHeaders({ requestId, contentType: 'text/plain; charset=utf-8' }) });
   }
   const ctx: Ctx = { requestId, config: parsed.config, db: env.DB, url, env: env as unknown as Record<string, unknown> };
-  if (contribution) {
+  if (contribution || correction || suggestion) {
     try {
-      return await handleContribution(request, { requestId, config: parsed.config, db: env.DB, env: ctx.env, now: new Date() }, contribution[1] as string);
+      const ictx = { requestId, config: parsed.config, db: env.DB, env: ctx.env, now: new Date() };
+      if (suggestion) return await handleSuggestion(request, ictx);
+      return contribution ? await handleContribution(request, ictx, contribution[1] as string) : await handleCorrection(request, ictx, (correction as RegExpExecArray)[1] as string);
     } catch {
       return errorResponse(503, ERRORS.unavailable, requestId, { 'Retry-After': '60' });
     }
