@@ -28,8 +28,8 @@ interface Ctx {
   url: URL;
 }
 
-function page(ctx: Ctx, status: number, title: string, path: string, main: SafeHtml, csp: CspOptions = {}): Response {
-  const body = layout({ title, config: ctx.config, path, main });
+function page(ctx: Ctx, status: number, title: string, path: string, main: SafeHtml, csp: CspOptions = {}, scripts: readonly string[] = []): Response {
+  const body = layout({ title, config: ctx.config, path, main, scripts });
   const headers = securityHeaders({
     ...csp,
     requestId: ctx.requestId,
@@ -93,7 +93,7 @@ async function handleApi(ctx: Ctx, path: string): Promise<Response> {
 
 async function handlePage(ctx: Ctx, path: string): Promise<Response> {
   const c = ctx.config;
-  if (path === '/') return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), c.city.name));
+  if (path === '/') return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), c.city.name), {}, ['/assets/js/explore.js']);
   if (path === '/guide') return page(ctx, 200, 'How ratings work', path, guidePage());
   if (path === '/about') return page(ctx, 200, 'About', path, aboutPage(c));
   if (path === '/privacy') return page(ctx, 200, 'Privacy', path, privacyPage(c));
