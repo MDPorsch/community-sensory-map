@@ -24,7 +24,6 @@ Legend — **Blocks**: what cannot be completed until this is resolved. **Workar
 
 | ID | Item | Owner action |
 |---|---|---|
-| B-14 | PR #6 (tracking documents) is open with green CI; PR #7 (filters) is stacked on it. Neither is merged because the agent may not merge without an explicit instruction | Merge #6 then #7 ("Create a merge commit"), or say the agent may merge its own PRs from now on |
 | B-13 | The first, private repository `MDPorsch/sensory-map` still exists (kept untouched after the public repo was created) | Delete it in GitHub settings if no longer wanted; the agent's token has no delete permission by design |
 
 ## Resolved
@@ -36,4 +35,5 @@ Legend — **Blocks**: what cannot be completed until this is resolved. **Workar
 | R-03 | G-22 whether to hide rare time-of-day bands | 1 Dec 2026: owner decided not to hide them |
 | R-06 | B-15 owner approval of the v2 designs; B-16 photography; B-17 slim read model and cache | 1 Dec 2026: approved in principle with refinements (spec/07); photography deferred; lightweight list model and a 60-second public cache built |
 | R-05 | B-12: which place types need weather | 1 Dec 2026: owner decided it follows the assessed environment (indoor, part-outdoor, outdoor) declared by the assessor, not the place category; implemented in the validator |
+| R-07 | B-14: PRs #6 and #7 waited for the owner's merge (the agent may not merge without an instruction) | 1 Dec 2026: owner said "create a merge commit" after being shown all four open PRs; the agent merged #6, #7, #8 and #9 in order with merge commits, retargeting each to `main` first. The instruction named no PRs beyond that list, so it is **not** a standing permission (DEC-020) |
 | R-04 | G-23 whether to build the mobile menu | 1 Dec 2026: owner asked for it; built and merged (PR #5) |
