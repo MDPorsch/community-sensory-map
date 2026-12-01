@@ -1,8 +1,22 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2024"],
-    "types": ["node"]
+    "lib": [
+      "ES2024"
+    ],
+    "types": [
+      "node"
+    ]
   },
-  "include": ["./**/*.ts", "../packages/shared/src/**/*.ts", "../scripts/lib/**/*.ts", "../vitest.config.ts", "../apps/public/worker-configuration.d.ts"]
+  "include": [
+    "./**/*.ts",
+    "../packages/shared/src/**/*.ts",
+    "../scripts/lib/**/*.ts",
+    "../vitest.config.ts",
+    "../apps/public/worker-configuration.d.ts"
+  ],
+  "exclude": [
+    "e2e/**",
+    "accessibility/**"
+  ]
 }
