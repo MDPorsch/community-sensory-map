@@ -44,6 +44,8 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | DEC-037 | Unknown paths reach the Worker (neutral 404, full headers); static assets use `_headers`; trailing slashes get one 308 | G-15 |
 | DEC-038 | Official source notes are required when a rating is present and is smell, exit/refuge, or 4 or 5; null needs no note | G-19 |
 | DEC-039 | Quick contributions reject weather and unusual-conditions fields (hidden-value rule) | G-21 |
+| DEC-041 | Filtering enhances the server-rendered list instead of re-rendering it: the client fetches the read model, runs the shared filter rules and only shows, hides and reorders existing cards with DOM APIs; state lives in memory (no URL, no storage, no requests while filtering) | PR-32..34, DS-13 |
+| DEC-042 | When the developer's Mac screen is locked, WebKit is verified by CI only; Chromium and Firefox are run locally | G-25 |
 | DEC-040 | Safari ignores `min-height` on native selects: 24px minimum there, 44px elsewhere; tests follow each browser's real keyboard convention | G-24 |
 
 ## Deviations from the package

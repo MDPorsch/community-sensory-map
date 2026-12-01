@@ -32,7 +32,7 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 | P2b | Playwright + axe on three engines | ✅ Done | PR #4 |
 | P2c-1 | Mobile navigation menu (owner request) | ✅ Done | PR #5 |
 | P2c-2 | Project tracking documents and enforced traceability | ✅ Built, CI green; PR #6 open, awaiting owner merge | PR #6 |
-| P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ⏳ Next | — |
+| P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ✅ Built, tested; PR #7 open | PR #7 |
 | P2c-4 | Lazy Leaflet map with list parity and tile-failure fallback (DS-14, AR-22) | ⏳ | — |
 | P2c-5 | Performance measurement and budgets (T-O04), profile actions (DS-16) | ⏳ | — |
 | P3 | Public intake: contribution, suggestion, correction; Turnstile (test double); idempotency; abuse caps; pause | ⏳ | — |
