@@ -1,4 +1,4 @@
-// Turnstile for STAGING only (npm run staging:turnstile -- status | create --yes | verify). One Managed-mode widget restricted to
+// Turnstile for STAGING only (npm run staging:turnstile -- status | create --yes | rotate --yes | verify). One Managed-mode widget restricted to
 // the staging public hostname. The secret key goes straight from Cloudflare into the macOS Keychain and is never printed,
 // logged, written to a file or put on a command line; the site key (public by design) goes into the git-ignored staging.env.
 // Production has its own widget and its own secret, created separately and never from this command.
@@ -24,6 +24,34 @@ const existing = (): ReturnType<typeof parseWidgets> => {
   return parseWidgets(r.out);
 };
 
+/** Create the staging widget and keep its secret out of everything: private log folder, in-memory only, Keychain over stdin. */
+function createWidget(): { sitekey: string } {
+  // Wrangler records a command's output in its own log file; here that output holds the secret, so this one command logs to a
+  // private temporary folder that is deleted straight afterwards.
+  const logs = mkdtempSync(join(tmpdir(), 'turnstile-create-'));
+  const made = wrangler(['turnstile', 'widget', 'create', NAME, '--domain', host, '--mode', 'managed', '--region', 'world', '--json'], v, { capture: true, env: { WRANGLER_LOG_PATH: logs } });
+  rmSync(logs, { recursive: true, force: true });
+  const widget = made.status === 0 ? parseWidgets(made.out).find((x) => x.name === NAME || x.domains.includes(host)) : undefined;
+  if (!widget) return die('Cloudflare did not create the widget (output withheld: it may contain a secret).');
+  const w = widget as NonNullable<typeof widget>;
+  const problem = widgetProblem(w, host);
+  if (problem) die(`The widget was created but ${problem}. Fix it in the dashboard or delete it (site key ${w.sitekey}).`);
+  if (!w.secret) die(`The widget was created (site key ${w.sitekey}) but no secret key came back. Delete it and try again.`);
+  saveSecret(KEYCHAIN.turnstileStaging, w.secret as string);
+  if (readSecret(KEYCHAIN.turnstileStaging) !== w.secret) die('The secret could not be stored and read back from the Keychain. Delete the widget and try again.');
+  setValue('TURNSTILE_SITE_KEY', w.sitekey);
+  return { sitekey: w.sitekey };
+}
+
+/** What Cloudflare's live check says about a secret, as error codes only (never the secret, never a log). */
+async function siteverifyCodes(secret: string, token: string): Promise<string[]> {
+  const form = new FormData();
+  form.set('secret', secret);
+  form.set('response', token);
+  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
+  return ((await res.json()) as { 'error-codes'?: string[] })['error-codes'] ?? [];
+}
+
 if (command === 'status') {
   refuseUnsafe();
   assertAccount(v);
@@ -34,22 +62,55 @@ if (command === 'status') {
   refuseUnsafe();
   if (!rest.includes('--yes')) die(`This creates the Turnstile widget ${NAME} for ${host} (free). Add --yes to go ahead.`);
   assertAccount(v);
-  if (existing().some((x) => x.name === NAME)) die(`A widget named ${NAME} already exists. Not creating a second one. (Wrangler cannot show its secret again: delete it with \`wrangler turnstile widget delete <sitekey>\` and create it again, or keep using the secret already in the Keychain.)`);
-  // Wrangler records a command's output in its own log file; here that output holds the secret, so this one command logs to a
-  // private temporary folder that is deleted straight afterwards.
-  const logs = mkdtempSync(join(tmpdir(), 'turnstile-create-'));
-  const made = wrangler(['turnstile', 'widget', 'create', NAME, '--domain', host, '--mode', 'managed', '--region', 'world', '--json'], v, { capture: true, env: { WRANGLER_LOG_PATH: logs } });
-  rmSync(logs, { recursive: true, force: true });
-  const widget = made.status === 0 ? parseWidgets(made.out).find((x) => x.name === NAME || x.domains.includes(host)) : undefined;
-  if (!widget) die('Cloudflare did not create the widget (output withheld: it may contain a secret).');
-  const w = widget as NonNullable<typeof widget>;
-  const problem = widgetProblem(w, host);
-  if (problem) die(`The widget was created but ${problem}. Fix it in the dashboard or delete it (site key ${w.sitekey}).`);
-  if (!w.secret) die(`The widget was created (site key ${w.sitekey}) but no secret key came back. Delete it and try again.`);
-  saveSecret(KEYCHAIN.turnstileStaging, w.secret as string);
-  if (readSecret(KEYCHAIN.turnstileStaging) !== w.secret) die('The secret could not be stored and read back from the Keychain. Delete the widget and try again.');
-  setValue('TURNSTILE_SITE_KEY', w.sitekey);
-  process.stdout.write(`Created Turnstile widget ${NAME}\n  mode        managed (Cloudflare decides; most people see no challenge)\n  hostname    ${host} (only)\n  site key    ${w.sitekey}   (public; saved in staging.env)\n  secret key  stored in the macOS Keychain item "${KEYCHAIN.turnstileStaging}"; never shown, never in a file\nNext: \`npm run staging:turnstile -- verify\`.\n`);
+  if (existing().some((x) => x.name === NAME)) die(`A widget named ${NAME} already exists. Not creating a second one. (Wrangler cannot show its secret again: use \`rotate --yes\` to replace it.)`);
+  const { sitekey } = createWidget();
+  process.stdout.write(`Created Turnstile widget ${NAME}\n  mode        managed (Cloudflare decides; most people see no challenge)\n  hostname    ${host} (only)\n  site key    ${sitekey}   (public; saved in staging.env)\n  secret key  stored in the macOS Keychain item "${KEYCHAIN.turnstileStaging}"; never shown, never in a file\nNext: \`npm run staging:turnstile -- verify\`.\n`);
+} else if (command === 'rotate') {
+  // Wrangler has no rotate command, so: delete the widget (its secret stops working at once), create it again with the same settings
+  // (new site key, new secret), replace the Keychain item and staging.env, then PROVE the old secret is dead and the new one works.
+  refuseUnsafe();
+  if (!rest.includes('--yes')) die(`This deletes the staging Turnstile widget ${NAME} (its secret dies at once) and creates a new one. Add --yes.`);
+  assertAccount(v);
+  const old = readSecret(KEYCHAIN.turnstileStaging);
+  const found = existing().filter((x) => x.name === NAME);
+  if (found.length === 0) die(`There is no widget named ${NAME} to rotate. Use \`create --yes\`.`);
+  for (const w of found) {
+    const logs = mkdtempSync(join(tmpdir(), 'turnstile-delete-'));
+    const r = wrangler(['turnstile', 'widget', 'delete', w.sitekey, '--skip-confirmation'], v, { capture: true, env: { WRANGLER_LOG_PATH: logs } });
+    rmSync(logs, { recursive: true, force: true });
+    if (r.status !== 0) die(`Could not delete the old widget (site key ${w.sitekey}). Nothing else was changed.`);
+  }
+  const { sitekey } = createWidget();
+  const fresh = readSecret(KEYCHAIN.turnstileStaging) ?? die('The new secret is not in the Keychain.');
+  const line = (ok: boolean, text: string): void => void process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${text}\n`);
+  let bad = 0;
+  const check = (ok: boolean, text: string): void => {
+    line(ok, text);
+    if (!ok) bad += 1;
+  };
+  process.stdout.write(`Rotated: new site key ${sitekey} (saved in staging.env); the new secret replaced the Keychain item and was never shown.\n`);
+  if (old) {
+    // Cloudflare may take a little while to stop honouring a deleted widget's secret: ask every 10 seconds, for up to 10 minutes,
+    // and say what it answers (error codes only: they are not secret).
+    let seconds = -1;
+    let lastCodes = '';
+    for (let waited = 0; waited <= 600; waited += 10) {
+      const codes = await siteverifyCodes(old, 'not-a-real-token');
+      if (codes.join(',') !== lastCodes) {
+        lastCodes = codes.join(',');
+        process.stdout.write(`      after ${waited}s Cloudflare says: ${lastCodes || '(no error codes)'}\n`);
+      }
+      if (codes.includes('invalid-input-secret')) {
+        seconds = waited;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 10_000));
+    }
+    check(seconds >= 0, seconds >= 0 ? `The OLD secret is dead: Cloudflare stopped recognising it ${seconds === 0 ? 'at once' : `after about ${seconds} seconds`}` : 'The OLD secret was still recognised after 10 minutes. Tell the owner.');
+  } else process.stdout.write('SKIP  There was no old secret in the Keychain to test.\n');
+  check((await siteverifyCodes(fresh, 'not-a-real-token')).includes('invalid-input-response'), 'The NEW secret is live: Cloudflare recognises it');
+  check(old === null || old !== fresh, 'The new secret is different from the old one');
+  process.exit(bad === 0 ? 0 : 1);
 } else if (command === 'verify') {
   refuseUnsafe();
   const secret = readSecret(KEYCHAIN.turnstileStaging) ?? die('No staging Turnstile secret in the Keychain. Run `create --yes` first.');
@@ -117,5 +178,5 @@ if (command === 'status') {
   process.stdout.write(bad === 0 ? '\nNothing failed.\n' : `\n${bad} check(s) failed.\n`);
   process.exit(bad === 0 ? 0 : 1);
 } else {
-  die('Usage: npm run staging:turnstile -- status | create --yes | verify');
+  die('Usage: npm run staging:turnstile -- status | create --yes | rotate --yes | verify');
 }

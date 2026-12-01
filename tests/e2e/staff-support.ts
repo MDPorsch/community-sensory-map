@@ -15,15 +15,15 @@ export const dayInCity = (offsetDays = 0): string => {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 };
 
-export async function signIn(page: Page, who: Who): Promise<void> {
-  await page.goto(`${STAFF()}/`);
+export async function signIn(page: Page, who: Who, base: string = STAFF()): Promise<void> {
+  await page.goto(`${base}/`);
   await page.getByRole('button', { name: `Sign in as ${who}` }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
-export async function asStaff(browser: Browser, who: Who): Promise<{ page: Page; ctx: BrowserContext }> {
+export async function asStaff(browser: Browser, who: Who, base: string = STAFF()): Promise<{ page: Page; ctx: BrowserContext }> {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await signIn(page, who);
+  await signIn(page, who, base);
   return { page, ctx };
 }
 
@@ -32,12 +32,25 @@ export async function asStaff(browser: Browser, who: Who): Promise<{ page: Page;
 export async function newPublishedPlace(page: Page, label: string): Promise<{ id: string; name: string }> {
   const name = `Fictional E2E ${label} ${tag()}`;
   const headers = { origin: STAFF(), 'content-type': 'application/json' };
-  const made = await page.request.post(`${STAFF()}/api/v1/locations`, { headers, data: { name, address: '2 Test Road, Example City', category: 'library', coordinates: { longitude: -29.5 - rand(90) / 1000, latitude: 10.5 + rand(90) / 1000 } } });
-  const { id, version } = ((await made.json()) as { data: { id: string; version: number } }).data;
-  const pub = await page.request.post(`${STAFF()}/api/v1/locations/${id}/publication`, { headers, data: { expected_version: version, action: 'publish_community', reason_code: 'verified_location', confirm_verified: true } });
-  expect(pub.status()).toBe(200);
+  // Two Workers share one local database, which can answer "busy" for a moment under load: try again, and say what came back if it never works.
+  const post = async (path: string, data: unknown): Promise<{ status: number; json: Record<string, any> }> => {
+    let last = { status: 0, json: {} as Record<string, any> };
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const res = await page.request.post(`${STAFF()}${path}`, { headers, data });
+      last = { status: res.status(), json: (await res.json().catch(() => ({}))) as Record<string, any> };
+      if (last.status < 500 && last.status !== 429) return last;
+      await new Promise((r) => setTimeout(r, 500 + attempt * 300));
+    }
+    return last;
+  };
+  const made = await post('/api/v1/locations', { name, address: '2 Test Road, Example City', category: 'library', coordinates: { longitude: -29.5 - rand(90) / 1000, latitude: 10.5 + rand(90) / 1000 } });
+  expect(made.status, JSON.stringify(made.json)).toBe(201);
+  const { id, version } = made.json['data'] as { id: string; version: number };
+  const pub = await post(`/api/v1/locations/${id}/publication`, { expected_version: version, action: 'publish_community', reason_code: 'verified_location', confirm_verified: true });
+  expect(pub.status, JSON.stringify(pub.json)).toBe(200);
   return { id, name };
 }
+
 
 export async function share(request: APIRequestContext, placeId: string, note: string, over: Record<string, unknown> = {}): Promise<string> {
   for (let attempt = 0; attempt < 8; attempt += 1) {

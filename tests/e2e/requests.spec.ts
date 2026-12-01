@@ -3,7 +3,7 @@
 // fields, keyboard use, no-JavaScript fallback, accessibility (axe, three appearances) and reflow.
 import type { Browser, Page } from '@playwright/test';
 import { PUB, STAFF, asStaff, newPublishedPlace, rand, tag } from './staff-support.ts';
-import { axeViolations, expect, test } from './support.ts';
+import { axeViolations, expect, selectMinHeight, test } from './support.ts';
 
 /** A visitor with their own address (the daily limits are per address), so tests and browsers never share a count. */
 async function visitor(browser: Browser): Promise<{ page: Page; close: () => Promise<void> }> {
@@ -138,7 +138,8 @@ test.describe('accessibility and reflow of both forms', () => {
       await v.page.goto(path);
       const o = await v.page.evaluate(() => ({ s: (document.scrollingElement as HTMLElement).scrollWidth, c: (document.scrollingElement as HTMLElement).clientWidth }));
       expect(o.s, path).toBeLessThanOrEqual(o.c + 1);
-      const small = await v.page.$$eval('main .btn, main .chip span, main input[type="text"], main select, main textarea', (els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => ({ t: e.textContent?.trim().slice(0, 24) || e.getAttribute('name'), h: e.getBoundingClientRect().height })).filter((x) => x.h < 43.5));
+      // A native <select> in WebKit ignores min-height (the same documented exception as everywhere else: at least 24px there).
+      const small = await v.page.$$eval('main .btn, main .chip span, main input[type="text"], main select, main textarea', (els, selectMin) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => ({ t: e.textContent?.trim().slice(0, 24) || e.getAttribute('name'), h: e.getBoundingClientRect().height, min: e.tagName === 'SELECT' ? selectMin : 43.5 })).filter((x) => x.h < x.min), selectMinHeight(test.info().project.name));
       expect(small, path).toEqual([]);
     }
     await v.close();
