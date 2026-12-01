@@ -1,0 +1,48 @@
+# Progress
+
+**As of 1 Dec 2026.** Repository: <https://github.com/MDPorsch/community-sensory-map> (public). Nothing is deployed. No cost incurred. No credentials in the repository.
+
+Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) · [TEST_RESULTS](TEST_RESULTS.md) · [DECISIONS](DECISIONS.md) · [BLOCKERS](BLOCKERS.md).
+
+## At a glance
+
+| Area | State |
+|---|---|
+| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu. **Search/filters, the map and forms are not built yet** |
+| Shared logic | Validation, aggregation, filtering, dates, escaping, read model — complete for the public read path and fully unit-tested |
+| Admin site and moderation | Scaffold only (fails closed with 503) |
+| Public contributions | Not built (flags off, intake paused by default) |
+| Automated tests | See [TEST_RESULTS](TEST_RESULTS.md) |
+| Human testing (screen readers, real devices, co-design) | **Not done** — see [BLOCKERS](BLOCKERS.md) B-08, B-09 |
+| Requirements | Summary table in [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md#summary) (generated from the matrix) |
+
+## Phase log
+
+| Phase | Result | PR | Report |
+|---|---|---|---|
+| P0 Plan, gap log, owner gates | ✅ | [#1](https://github.com/MDPorsch/community-sensory-map/pull/1) | [P0](docs/reports/P0.md) |
+| P1 Core, fixtures, tooling, CI | ✅ | [#2](https://github.com/MDPorsch/community-sensory-map/pull/2) | [P1](docs/reports/P1.md) |
+| P2a Public Worker and design system | ✅ | [#3](https://github.com/MDPorsch/community-sensory-map/pull/3) | [P2a](docs/reports/P2a.md) |
+| P2b Browser and axe verification | ✅ | [#4](https://github.com/MDPorsch/community-sensory-map/pull/4) | [P2b](docs/reports/P2b.md) |
+| P2c-1 Mobile menu | ✅ | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5) | [P2c menu](docs/reports/P2c-nav-menu.md) |
+| P2c-2 Tracking documents and enforced traceability | ✅ | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
+| P2c-3 Search and filters | ⏳ next | — | — |
+
+## Implemented interfaces (screenshots, fictional data)
+
+| | |
+|---|---|
+| ![Explore, desktop](docs/screenshots/01-explore-desktop-light.png) | ![Explore, mobile dark](docs/screenshots/02-explore-mobile-dark.png) |
+| Explore list, desktop, light | Explore list, 360px, dark |
+| ![Profile, desktop](docs/screenshots/03-profile-desktop-light.png) | ![Profile closed, mobile high contrast](docs/screenshots/04-profile-closed-mobile-high-contrast.png) |
+| Official profile, desktop | Temporarily closed place, 360px, high contrast |
+| ![Mobile menu](docs/screenshots/05-mobile-menu-open.png) | ![Review due](docs/screenshots/06-profile-review-due-desktop.png) |
+| Mobile menu open | Review-due banner; community evidence shown because official visits are older than 365 days |
+| ![Hostile data](docs/screenshots/07-hostile-data-rendered-as-text.png) | |
+| Markup-like data shown as inert text | |
+
+## Next
+
+1. P2c-3: client-side search and filters (progressive enhancement over the server-rendered list; live result count; no query parameters; state in memory).
+2. P2c-4: lazy Leaflet map with a parallel list and tile-failure fallback (mock tiles until a MapTiler key exists).
+3. P2c-5: performance budgets and profile actions. Then P3 public intake behind default-off flags.
