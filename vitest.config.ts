@@ -25,6 +25,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['packages/shared/src/**/*.ts'],
       reporter: ['text-summary', 'text'],
+      // Spec 06: >= 85% on shared validation/aggregation logic (a floor, not a claim of quality).
+      thresholds: { statements: 85, branches: 85, functions: 85, lines: 85 },
     },
   },
 });

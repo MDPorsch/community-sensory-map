@@ -2,7 +2,7 @@
 
 Accessibility-first community sensory map for a zero-budget charity/student pilot: Cloudflare Workers (Static Assets) + D1, vanilla TypeScript/HTML/CSS, Leaflet. **Proposed baseline — not deployed, not approved, no real data.** All example data is fictional.
 
-> Status: public read path (server-rendered list and profiles, JSON API, design system, browser/axe tests, mobile menu). Search/filters, the map and the forms are next (P2c/P3); the admin Worker is a fail-closed scaffold until P4. This repository is **public**: never commit real data, keys or staff identities. See [implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
+> Status: public read path (server-rendered list and profiles, JSON API, design system, browser/axe tests, mobile menu). Search/filters, the map and the forms are next (P2c/P3); the admin Worker is a fail-closed scaffold until P4. This repository is **public**: never commit real data, keys or staff identities. See [implementation plan](IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
 
 ## Requirements
 
