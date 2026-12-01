@@ -2,7 +2,7 @@
 
 Accessibility-first community sensory map for a zero-budget charity/student pilot: Cloudflare Workers (Static Assets) + D1, vanilla TypeScript/HTML/CSS, Leaflet. **Proposed baseline — not deployed, not approved, no real data.** All example data is fictional.
 
-> Status: phase **P1** (baseline, local database, shared core, fixtures). The public and admin Workers are fail-closed scaffolds until P2/P4. See [implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
+> Status: phase **P2a** (public read path: server-rendered list and profiles, JSON API, design system). Filtering, the map and the forms arrive in P2b/P3; the admin Worker is a fail-closed scaffold until P4. See [implementation plan](docs/plan/IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
 
 ## Requirements
 
@@ -25,11 +25,12 @@ npm run check                # all gates: verify-config, lint, typecheck, unit, 
 | `npm run lint` | Project rules: no HTML sinks/eval/`SELECT *`, exact pins, SHA-pinned actions, secret tripwire, invisible characters |
 | `npm run typecheck` | Generates Workers types (`wrangler types`, git-ignored) then `tsc` strict for every package |
 | `npm test` | Unit tests (pure shared logic, lint and config rules) |
-| `npm run test:integration` | D1 constraint/atomicity tests on the local emulator (ephemeral, in-memory) |
+| `npm run test:integration` | D1 constraint/atomicity tests (in-memory) and route-level tests against real `wrangler dev` instances on random ports with temp databases |
 | `npm run test:coverage` | Unit tests with V8 coverage over `packages/shared` |
+| `npm run build` | Copies static assets and bundles browser TypeScript into `dist/` (generated, git-ignored) |
 | `npm run db:migrate:local` / `db:seed:local` | Local-only; refuse remote flags, `APP_ENV` other than local/test, and any Cloudflare credentials in the environment |
 
-Local ports (from P2): public `8787`, admin `8788`, sharing the persisted state in `.wrangler/state`.
+Run the public site locally: `npm run db:migrate:local && npm run db:seed:local && npm run dev:public`, then open http://localhost:8787 (fictional data, map off, no contacts configured). `npm run dev:admin` uses port 8788 (still a 503 scaffold). Both share `.wrangler/state`.
 
 ## Layout
 

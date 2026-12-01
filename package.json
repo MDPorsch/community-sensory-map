@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "lint": "node scripts/lint.mjs",
-    "typecheck": "npm run types --silent && tsc -p packages/shared && tsc -p scripts && tsc -p tests && tsc -p apps/public && tsc -p apps/admin",
+    "typecheck": "npm run types --silent && tsc -p packages/shared && tsc -p scripts && tsc -p tests && tsc -p apps/public && tsc -p apps/public/tsconfig.client.json && tsc -p apps/admin",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --project unit --coverage",
@@ -22,7 +22,10 @@
     "db:migrate:local": "node scripts/db-local.mjs migrate",
     "db:seed:local": "node scripts/db-local.mjs seed",
     "check": "npm run verify-config && npm run lint && npm run typecheck && npm run test && npm run test:integration",
-    "types": "wrangler types --config apps/public/wrangler.jsonc apps/public/worker-configuration.d.ts > /dev/null && wrangler types --config apps/admin/wrangler.jsonc apps/admin/worker-configuration.d.ts > /dev/null"
+    "types": "wrangler types --config apps/public/wrangler.jsonc apps/public/worker-configuration.d.ts > /dev/null && wrangler types --config apps/admin/wrangler.jsonc apps/admin/worker-configuration.d.ts > /dev/null",
+    "build": "node scripts/build.mjs",
+    "dev:public": "npm run build --silent && wrangler dev --config apps/public/wrangler.jsonc --persist-to .wrangler/state --port 8787",
+    "dev:admin": "npm run build --silent && wrangler dev --config apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
