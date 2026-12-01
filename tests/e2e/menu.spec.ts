@@ -88,6 +88,9 @@ test.describe('narrow screen with JavaScript', () => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await expect(button(page)).toBeHidden();
     await expect(links(page).first()).toBeVisible();
+    // Wait for the actual reset while still wide: the media-query change event is dispatched on the next frame, so
+    // narrowing again immediately would coalesce both resizes and never exercise the handler.
+    await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
     await page.setViewportSize(NARROW);
     await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(links(page).first()).toBeHidden();

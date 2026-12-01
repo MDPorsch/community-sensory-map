@@ -11,10 +11,10 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 <!-- summary:start -->
 | Status | Count | Share | Meaning |
 |---|---:|---:|---|
-| Done | 81 | 36% | Implemented and covered by automated tests that have been run and passed |
+| Done | 86 | 39% | Implemented and covered by automated tests that have been run and passed |
 | Done-doc | 4 | 2% | A documentation or process requirement, met by the cited document (no code to test) |
-| Partial | 61 | 27% | Some of the requirement is implemented and tested; the rest is not |
-| Todo | 51 | 23% | Not implemented yet; planned in a later phase and not blocked |
+| Partial | 58 | 26% | Some of the requirement is implemented and tested; the rest is not |
+| Todo | 49 | 22% | Not implemented yet; planned in a later phase and not blocked |
 | Gated | 21 | 9% | Needs an owner, partner or provider action before it can be completed |
 | Human | 5 | 2% | Can only be verified by people (assistive technology, devices, co-design); never marked done by automation |
 | **Total** | **223** | | |
@@ -105,9 +105,9 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | PR-29 | 01 Aggregation | Community shows median categories (two middle categories when even), range, distribution, count, latest date; never decimals | Done | `packages/shared/src/aggregation.ts`, `packages/shared/src/present.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts` |
 | PR-30 | 01 Aggregation | 365-day inclusive window; older records excluded from summary; official history kept | Done | `packages/shared/src/dates.ts`, `packages/shared/src/read-model.ts` | `tests/unit/dates.test.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts` |
 | PR-31 | 01 Aggregation | No score when count is zero; counts are contributions, not people; volume labels 1-4, 5-14, 15-29, 30+ | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts` |
-| PR-32 | 01 Aggregation | Show official evidence by default for verified sites; user can choose community | Partial | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/filtering.test.ts` |
-| PR-33 | 01 Filtering | Conservative predicate against one evidence set; time band restricts; insufficient data reported; OR within, AND across; facilities use maintained statuses | Partial | `packages/shared/src/filtering.ts` | `tests/unit/filtering.test.ts` |
-| PR-34 | 01 Filtering | No ranking; stable alphabetical order; diacritic-insensitive search; query never transmitted or stored | Partial | `packages/shared/src/filtering.ts` | `tests/unit/filtering.test.ts` |
+| PR-32 | 01 Aggregation | Show official evidence by default for verified sites; user can choose community | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/filtering.test.ts` |
+| PR-33 | 01 Filtering | Conservative predicate against one evidence set; time band restricts; insufficient data reported; OR within, AND across; facilities use maintained statuses | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
+| PR-34 | 01 Filtering | No ranking; stable alphabetical order; diacritic-insensitive search; query never transmitted or stored | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
 | PR-35 | 01 Filtering | Cap of 250 published locations; refuse further publication with an admin warning | Partial | `packages/shared/src/db.ts` | `tests/integration/db-read.test.ts` |
 | PR-36 | 01 Moderation | Reject spam, duplicates, private places, personal data; clear pending message and non-identifying receipt; human alternative if CAPTCHA inaccessible | Todo | — | — |
 | PR-37 | 01 Moderation | Corrections never edit live content directly; serious safety/privacy concern leads to temporary unpublish | Todo | — | — |
@@ -137,7 +137,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | AR-16 | 02 Config | Security headers on SSR responses (Worker) and static assets (_headers) | Done | `apps/public/static/_headers`, `packages/shared/src/http.ts` | `tests/integration/routes.test.ts` |
 | AR-17 | 02 Reads | Bounded indexed reads, no N+1, shared aggregation for list and profile | Done | `packages/shared/src/db.ts`, `packages/shared/src/aggregation.ts` | `tests/integration/db-read.test.ts` |
 | AR-18 | 02 Reads | List exposes per-dimension masks and unknown counts, never individual community records or dates | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts`, `tests/integration/routes.test.ts` |
-| AR-19 | 02 Reads | SSR list from the same read model; no raw JSON in inline scripts; client fetches the API | Partial | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts` |
+| AR-19 | 02 Reads | SSR list from the same read model; no raw JSON in inline scripts; client fetches the API | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/explore.ts` | `tests/e2e/filters.spec.ts`, `tests/integration/routes.test.ts` |
 | AR-20 | 02 Reads | Static caching immutable only if hashed; Cache API for public reads at most 60 seconds; emergency unpublish procedure | Partial | `apps/public/static/_headers` | `tests/integration/routes.test.ts` |
 | AR-21 | 02 Reads | Database unavailable gives a clear 503 with retry and contact; never fake or stale data | Done | `apps/public/src/app.ts` | `tests/integration/routes.test.ts` |
 | AR-22 | 02 Resilience | Lazy single-layer map, zoom limit 18, restricted bounds, attribution visible, tile failure never blocks the list | Todo | — | — |
@@ -199,9 +199,9 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | DS-08 | 04 Layout | Reflow at 320 and 360px; breakpoints 640 and 1024; no horizontal scroll | Done | `apps/public/assets/css/styles.css` | `tests/e2e/reflow-structure.spec.ts`, `tests/e2e/menu.spec.ts` |
 | DS-09 | 04 Navigation | Skip link first, wordmark, links, mobile disclosure, footer, one h1, breadcrumb, page title format, header not fixed | Done | `apps/public/src/templates/layout.ts`, `apps/public/src/client/menu.ts` | `tests/e2e/menu.spec.ts`, `tests/e2e/reflow-structure.spec.ts` |
 | DS-10 | 04 Explore | Explore page: h1, intro sentence, result count, A-Z order, cards two columns from 1024px, empty states | Done | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
-| DS-11 | 04 Explore | Search input, quick filters, more filters (all dimensions, type, time, source, facilities), Clear filters, live result count | Todo | — | — |
+| DS-11 | 04 Explore | Search input, quick filters, more filters (all dimensions, type, time, source, facilities), Clear filters, live result count | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
 | DS-12 | 04 Explore | Card shows name, type, address, source label, sound/light/crowd text and icon, refuge fact, last observed; no implied score; closure notice | Done | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
-| DS-13 | 04 Explore | Filter state only in memory, preserved across list and map toggles; no personal filter query parameters | Todo | — | — |
+| DS-13 | 04 Explore | Filter state only in memory (done), preserved across list and map toggles (needs the map); no personal filter query parameters (done) | Partial | `apps/public/src/client/explore.ts` | `tests/e2e/filters.spec.ts` |
 | DS-14 | 04 Map | Map view: lazy Leaflet, 40/60 split, keyboard-operable, parallel list, attribution, error status and retry | Todo | — | — |
 | DS-15 | 04 Profile | Profile: source label, summary, eight sections, official visits, community tables, facilities, disclaimer, stale banner, neutral 404 | Done | `apps/public/src/templates/profile.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts`, `tests/e2e/reflow-structure.spec.ts` |
 | DS-16 | 04 Profile | Profile actions: Share your experience, Show on map, copy link with fallback | Todo | — | — |

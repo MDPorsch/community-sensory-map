@@ -24,6 +24,16 @@ test.describe('works without JavaScript', () => {
   });
 });
 
+test.describe('filters without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the filter form is not shown (it cannot work) and the whole list is', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#filters')).toBeHidden();
+    expect(await page.locator('#results li.card').count()).toBe(10);
+    await expect(page.locator('#result-count')).toHaveText('10 places');
+  });
+});
+
 test.describe('appearance control', () => {
   test('chooses, persists and clears a theme (only the appearance is stored)', async ({ page }) => {
     await page.goto('/');

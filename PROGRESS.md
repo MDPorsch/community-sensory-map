@@ -8,7 +8,7 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 
 | Area | State |
 |---|---|
-| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu. **Search/filters, the map and forms are not built yet** |
+| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu. **The map and the forms are not built yet** (search and filters are built, in an open PR) |
 | Shared logic | Validation, aggregation, filtering, dates, escaping, read model — complete for the public read path and fully unit-tested |
 | Admin site and moderation | Scaffold only (fails closed with 503) |
 | Public contributions | Not built (flags off, intake paused by default) |
@@ -26,7 +26,7 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 | P2b Browser and axe verification | ✅ | [#4](https://github.com/MDPorsch/community-sensory-map/pull/4) | [P2b](docs/reports/P2b.md) |
 | P2c-1 Mobile menu | ✅ | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5) | [P2c menu](docs/reports/P2c-nav-menu.md) |
 | P2c-2 Tracking documents and enforced traceability | ✅ built, CI green — **open, awaiting your merge** | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
-| P2c-3 Search and filters | ⏳ next | — | — |
+| P2c-3 Search and filters | ✅ built; PR open (stacked on #6) | [#7](https://github.com/MDPorsch/community-sensory-map/pull/7) | [P2c filters](docs/reports/P2c-filters.md) |
 
 ## Implemented interfaces (screenshots, fictional data)
 
@@ -38,11 +38,12 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 | Official profile, desktop | Temporarily closed place, 360px, high contrast |
 | ![Mobile menu](docs/screenshots/05-mobile-menu-open.png) | ![Review due](docs/screenshots/06-profile-review-due-desktop.png) |
 | Mobile menu open | Review-due banner; community evidence shown because official visits are older than 365 days |
-| ![Hostile data](docs/screenshots/07-hostile-data-rendered-as-text.png) | |
-| Markup-like data shown as inert text | |
+| ![Hostile data](docs/screenshots/07-hostile-data-rendered-as-text.png) | ![Filters desktop](docs/screenshots/08-explore-filtered-desktop.png) |
+| Markup-like data shown as inert text | Search and filters applied (desktop): 3 places match, 2 have too little information |
+| ![Filters mobile](docs/screenshots/09-explore-filtered-mobile.png) | |
+| Filters on a 360px phone | |
 
 ## Next
 
-1. P2c-3: client-side search and filters (progressive enhancement over the server-rendered list; live result count; no query parameters; state in memory).
-2. P2c-4: lazy Leaflet map with a parallel list and tile-failure fallback (mock tiles until a MapTiler key exists).
+1. P2c-4: lazy Leaflet map with a parallel list and tile-failure fallback (mock tiles until a MapTiler key exists).
 3. P2c-5: performance budgets and profile actions. Then P3 public intake behind default-off flags.
