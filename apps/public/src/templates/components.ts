@@ -1,8 +1,7 @@
 import { html } from '../../../../packages/shared/src/html.ts';
 import type { SafeHtml } from '../../../../packages/shared/src/html.ts';
 import { icon, isIconName } from '../../../../packages/shared/src/icons.ts';
-import type { CategoryDefinition } from '../../../../packages/shared/src/framework.ts';
-import type { Rating } from '../../../../packages/shared/src/framework.ts';
+import type { CategoryDefinition, Rating } from '../../../../packages/shared/src/framework.ts';
 
 /** Five outlined segments with the observed range filled. Decorative: the same facts are always in text. */
 export function scale(min: Rating | null, max: Rating | null): SafeHtml {
@@ -11,10 +10,6 @@ export function scale(min: Rating | null, max: Rating | null): SafeHtml {
     return html`<i class="${on ? `on-${r}` : ''}"></i>`;
   });
   return html`<span class="scale" aria-hidden="true">${segs}</span>`;
-}
-
-export function badge(text: string, withCheck = false): SafeHtml {
-  return html`<span class="badge">${withCheck ? icon('check', 16) : ''}${text}</span>`;
 }
 
 export function notice(title: string, body: string): SafeHtml {
@@ -36,3 +31,15 @@ export function breadcrumb(items: readonly Crumb[]): SafeHtml {
 export function categoryIcon(def: CategoryDefinition, size = 24): SafeHtml {
   return isIconName(def.icon) ? icon(def.icon, size) : html``;
 }
+
+/** A choice chip: a real radio or checkbox that looks like a pill. The checked state shows a tick and bold text. */
+export function chip(name: string, value: string, label: string, type: 'checkbox' | 'radio' = 'checkbox', checked = false): SafeHtml {
+  return html`<label class="chip"><input type="${type}" name="${name}" value="${value}"${checked ? ' checked' : ''}><span>${icon('check', 16, 'tick')}${label}</span></label>`;
+}
+
+/** The round icon disc used for characteristics. */
+export function disc(name: Parameters<typeof icon>[0], size = 20): SafeHtml {
+  return html`<span class="ico">${icon(name, size)}</span>`;
+}
+
+export const chevron = (): SafeHtml => html`<span class="chev">${icon('chevron-down', 20)}</span>`;

@@ -269,12 +269,15 @@ export type ContributionInput = z.infer<ReturnType<typeof makeContributionSchema
 /** Dimensions whose rating always needs a source note in an official observation (spec 01). */
 export const ALWAYS_NOTED: readonly CategoryId[] = ['smell', 'exit_refuge'];
 
-export interface OfficialOptions {
-  /** Weather is required for outdoor / part-outdoor locations (spec 01). */
-  requireWeather: boolean;
-}
+/**
+ * Where the assessment took place (owner decision 1 Dec 2026): weather is required when any of it was outdoors,
+ * decided by the ASSESSOR for this visit, not by the place's category. An indoor visit needs no weather unless the
+ * assessor chooses to record it because it matters to what was observed.
+ */
+export const ASSESSMENT_ENVIRONMENTS = ['indoor', 'part_outdoor', 'outdoor'] as const;
+export type AssessmentEnvironment = (typeof ASSESSMENT_ENVIRONMENTS)[number];
 
-export function makeOfficialObservationSchema(ctx: ValidationContext, opts: OfficialOptions) {
+export function makeOfficialObservationSchema(ctx: ValidationContext) {
   return z
     .strictObject(
       {
@@ -285,9 +288,8 @@ export function makeOfficialObservationSchema(ctx: ValidationContext, opts: Offi
         ratings: detailedRatings,
         notes: detailedNotes,
         facilities: fullFacilities,
-        weather: opts.requireWeather
-          ? text({ min: 1, max: WEATHER_MAX, label: 'Weather' })
-          : weatherOptional,
+        environment: z.enum(ASSESSMENT_ENVIRONMENTS, msg('Say whether the visit was indoors, partly outdoors or outdoors.')),
+        weather: weatherOptional,
         // "None" or "unknown" must be written explicitly so the field is never silently skipped.
         unusual_conditions: text({ min: 1, max: UNUSUAL_MAX, label: 'Unusual conditions (write "none" or "unknown" if not applicable)' }),
         general_note: generalNote,
@@ -297,6 +299,9 @@ export function makeOfficialObservationSchema(ctx: ValidationContext, opts: Offi
     .superRefine((v, zctx) => {
       if (nonNullRatingCount(v.ratings) === 0) {
         zctx.addIssue({ code: 'custom', path: ['ratings'], message: 'Rate at least one category.' });
+      }
+      if (v.environment !== 'indoor' && v.weather === '') {
+        zctx.addIssue({ code: 'custom', path: ['weather'], message: 'Record the weather for a visit that was partly or fully outdoors.' });
       }
       for (const id of CATEGORY_IDS) {
         const r = v.ratings[id];

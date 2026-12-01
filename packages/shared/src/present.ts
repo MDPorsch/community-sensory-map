@@ -1,5 +1,5 @@
 // Presentation helpers shared by server templates and browser enhancements (plain text out; escape at the sink).
-import { CATEGORIES, RATING_VALUES } from './framework.ts';
+import { CATEGORIES } from './framework.ts';
 import type { CategoryDefinition, Rating, Source } from './framework.ts';
 import type { DimensionSummary, LocationCard } from './aggregation.ts';
 
@@ -25,19 +25,6 @@ export function describeDimension(def: CategoryDefinition, dim: DimensionSummary
       ? ratingWord(def, dim.median_low)
       : `${ratingWord(def, dim.median_low)} to ${ratingWord(def, dim.median_high)}`;
   return `${mid} (${range})`;
-}
-
-/**
- * Plain-text summary from a time-band mask (which values were observed, not how often). Used when a card shows the
- * evidence for ONE time of day, where only the set of observed values is available. Never a score or an average.
- */
-export function describeMask(def: CategoryDefinition, mask: number, unknownCount = 0): string {
-  const values = RATING_VALUES.filter((r) => (mask & (1 << (r - 1))) !== 0);
-  const first = values[0];
-  const last = values[values.length - 1];
-  if (first === undefined || last === undefined) return 'Not yet assessed';
-  if (first === last) return `${ratingWord(def, first)} (${first} of 5)${unknownCount > 0 ? '; not every visit rated this' : ''}`;
-  return `${ratingWord(def, first)} to ${ratingWord(def, last)} (${first} to ${last} of 5)${unknownCount > 0 ? '; not every visit rated this' : ''}`;
 }
 
 export function categoryDefinition(id: string): CategoryDefinition {

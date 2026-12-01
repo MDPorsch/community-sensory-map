@@ -1,80 +1,57 @@
-// What a place card shows, as a pure function of the card and the evidence choices (source, time of day).
+// What a place card shows, as a pure function of the place and the evidence choices (source, time of day).
 //
 // Spec 03 "Evidence selection": official and community evidence are never blended, and the evidence a filter evaluates
 // is the evidence the card must display (review finding SM-001). The server renders the default view; the browser
-// recomputes this same view from the same read model when the visitor changes the source or the time of day, so a
+// recomputes this same view from the same compact read model when the visitor changes the source or the time of day, so a
 // card can never show one set of values while having been matched on another. Plain text out; escape at the sink.
-import { evidenceVolume, EVIDENCE_VOLUME_TEXT, selectEvidence } from './aggregation.ts';
-import type { LocationCard, SourcePreference } from './aggregation.ts';
+// Wording: owner-approved plain language (plain.ts), provisional until reviewed with neurodivergent contributors.
+import { selectEvidence } from './aggregation.ts';
+import type { MaskCard, MaskEvidence } from './aggregation.ts';
 import type { FilterTime } from './filtering.ts';
-import { TIME_BAND_LABELS } from './framework.ts';
-import type { CategoryId, Source } from './framework.ts';
-import { categoryDefinition, describeDimension, describeMask, pluralize, sourceName } from './present.ts';
+import { CARD_PLAIN_IDS, bandWord, basisText, chooseEvidence, noteText, plainLines, refugeLine, significantNotes } from './plain.ts';
+import type { EvidenceChoice, PlainLine } from './plain.ts';
+import type { IconName } from './icons.ts';
+import type { FacilityStatus, Source } from './framework.ts';
 
-/** The three dimensions every card summarises (spec 04 "Explore"). */
-export const CARD_DIMENSIONS: readonly CategoryId[] = ['sound_level', 'lighting_level', 'crowd_level'];
-
-export interface CardEvidenceChoice {
-  source: SourcePreference;
-  time: FilterTime | null;
-}
-
+export type CardEvidenceChoice = EvidenceChoice;
 export const DEFAULT_CHOICE: CardEvidenceChoice = { source: 'auto', time: null };
 
-export interface CardDimensionView {
-  id: CategoryId;
-  label: string;
-  text: string;
-}
-
 export interface CardEvidenceView {
-  /** Which evidence set the lines below describe. */
+  /** Which evidence set the words describe. */
   source: Source;
-  /** The single time of day the lines describe, or null for all recorded visits. */
+  /** The single time of day the words describe, or null for all recorded visits. */
   band: FilterTime | null;
   /** True when this differs from the place's general summary (another source, or one time of day). */
   filtered: boolean;
   observations: number;
-  /** One plain sentence saying what the lines below are based on. */
+  /** One plain line saying where the words come from. */
   basis: string;
-  dimensions: CardDimensionView[];
+  /** Sound, lighting and crowds, always these three, always in this order. */
+  lines: PlainLine[];
+  /** At most one contextual note about a significant recorded characteristic, or null. */
+  note: { icon: IconName; text: string } | null;
+  /** Quiet-space line, only where known. */
+  refuge: string | null;
 }
 
-function unitFor(source: Source): [string, string] {
-  return source === 'official' ? ['visit', 'visits'] : ['contribution', 'contributions'];
+/** When the visitor chose another source or one time of day, the line says what is being shown. */
+function chosenBasis(source: Source, n: number, band: FilterTime | null): string {
+  return `Showing ${source === 'official' ? "our team's visits" : 'visitor reports'} (${n})${band ? `, ${bandWord(band)} only` : ''}`;
 }
 
-export function cardEvidenceView(card: LocationCard, choice: CardEvidenceChoice): CardEvidenceView {
-  const general = selectEvidence(card, 'auto');
-  const { source, evidence } = selectEvidence(card, choice.source);
-  const band = choice.time;
-  const bandSummary = band ? evidence.bands[band] : null;
-  const observations = bandSummary ? bandSummary.count : evidence.total_observations;
-  const filtered = band !== null || source !== general.source;
-  const [one, many] = unitFor(source);
-
-  const dimensions = CARD_DIMENSIONS.map((id): CardDimensionView => {
-    const def = categoryDefinition(id);
-    const text = bandSummary
-      ? describeMask(def, bandSummary.dimensions[id].mask, bandSummary.dimensions[id].unknown_count)
-      : describeDimension(def, evidence.overall[id]);
-    return { id, label: def.label, text };
-  });
-
-  const volume = EVIDENCE_VOLUME_TEXT[evidenceVolume(observations)];
-  let basis: string;
-  if (!filtered) {
-    basis =
-      observations > 0
-        ? `${sourceName(source)}: ${pluralize(observations, one, many)}. ${volume}.`
-        : 'No sensory observations yet.';
-  } else {
-    const what = source === 'official' ? 'official assessments' : 'community contributions';
-    const when = band ? ` from ${TIME_BAND_LABELS[band].toLowerCase()} visits` : '';
-    basis =
-      observations > 0
-        ? `Showing ${what}${when}: ${pluralize(observations, one, many)}. ${volume}.`
-        : `No ${what}${when} for these choices.`;
-  }
-  return { source, band, filtered, observations, basis, dimensions };
+export function cardEvidenceView(card: MaskCard & { refuge_status: FacilityStatus }, choice: CardEvidenceChoice): CardEvidenceView {
+  const general = selectEvidence<MaskEvidence>(card, 'auto');
+  const ev = chooseEvidence(card, choice);
+  const filtered = ev.band !== null || ev.source !== general.source;
+  const first = significantNotes(ev)[0];
+  return {
+    source: ev.source,
+    band: ev.band,
+    filtered,
+    observations: ev.observations,
+    basis: filtered && ev.observations > 0 ? chosenBasis(ev.source, ev.observations, ev.band) : basisText(ev.source, ev.observations, ev.band),
+    lines: plainLines(ev, CARD_PLAIN_IDS),
+    note: first ? { icon: first.icon, text: noteText(first, ev.source) } : null,
+    refuge: refugeLine(card),
+  };
 }

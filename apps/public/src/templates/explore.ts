@@ -1,56 +1,71 @@
 import { html } from '../../../../packages/shared/src/html.ts';
 import type { SafeHtml } from '../../../../packages/shared/src/html.ts';
-import type { LocationCard } from '../../../../packages/shared/src/aggregation.ts';
+import { icon } from '../../../../packages/shared/src/icons.ts';
 import { LOCATION_CATEGORY_LABELS } from '../../../../packages/shared/src/framework.ts';
 import { cardEvidenceView, DEFAULT_CHOICE } from '../../../../packages/shared/src/card-view.ts';
-import { cardRevision } from '../../../../packages/shared/src/snapshot.ts';
-import { categoryDefinition, formatDateLong, pluralize, sourceLabel } from '../../../../packages/shared/src/present.ts';
 import { sortCards } from '../../../../packages/shared/src/filtering.ts';
-import { badge, categoryIcon } from './components.ts';
-import { filtersForm } from './filters.ts';
+import { cardRevision, toListCard } from '../../../../packages/shared/src/list-model.ts';
+import type { PlaceCard } from '../../../../packages/shared/src/list-model.ts';
+import { pluralize } from '../../../../packages/shared/src/present.ts';
+import { disc } from './components.ts';
+import { finderForm } from './filters.ts';
 
-const REFUGE_TEXT = { present: 'Present', absent: 'Not present', unknown: 'Not confirmed' } as const;
+export interface MapInfo {
+  /** "mock" draws a clearly labelled placeholder map (local and test only); "maptiler" loads real tiles. */
+  mode: 'mock' | 'maptiler';
+  key: string;
+  style: string;
+  /** west, south, east, north */
+  bounds: readonly [number, number, number, number];
+}
 
 /**
- * One place card. The evidence lines come from the shared card view (packages/shared/src/card-view.ts) so the browser
- * can recompute exactly the same lines when the visitor chooses another source or time of day (SM-001). The data-*
- * hooks are the contract with the enhancement: data-rev lets the page notice a changed place (SM-002), data-source and
- * data-band say which evidence the lines describe, data-role/data-dim mark the text the enhancement may update.
+ * One place card (owner decision 1 Dec 2026): name, type, Sound / Lighting / Crowds in a fixed order, quiet space where
+ * known, at most one contextual note from recorded evidence, ONE evidence line, one clear action. The words come from the
+ * shared card view so the browser can recompute exactly the same text when the visitor chooses another source or time of
+ * day (SM-001). The data-* hooks are the contract with the enhancement: data-rev (SM-002), data-source / data-band /
+ * data-filtered, data-line and data-role mark the text it may update, data-lat/lng place the pin.
  */
-export function locationCard(card: LocationCard): SafeHtml {
+export function placeCard(card: PlaceCard): SafeHtml {
   const view = cardEvidenceView(card, DEFAULT_CHOICE);
-  const label = sourceLabel(card);
-  const hasData = view.observations > 0;
-  return html`<li class="card" data-id="${card.id}" data-rev="${cardRevision(card)}" data-source="${view.source}" data-band="" data-filtered="false">
-  <h2><a href="/locations/${card.id}">${card.name}</a></h2>
-  <p class="meta">${LOCATION_CATEGORY_LABELS[card.category]} &middot; ${card.address}</p>
-  <p>${badge(label, card.verification === 'official')}</p>
-  ${card.operational_status === 'temporarily_closed'
-    ? html`<div class="notice"><strong>Temporarily closed</strong>This place has been reported as temporarily closed.</div>`
-    : ''}
-  <p class="meta" data-role="basis">${view.basis}</p>
-  <dl data-role="dimensions"${hasData ? '' : ' hidden'}>${view.dimensions.map((d) => {
-    const def = categoryDefinition(d.id);
-    return html`<dt>${categoryIcon(def, 18)}${d.label}</dt><dd data-dim="${d.id}">${d.text}</dd>`;
-  })}</dl>
-  <p class="meta">Quiet refuge: ${REFUGE_TEXT[card.refuge_status]}. ${card.last_observed ? `Last observed ${formatDateLong(card.last_observed)}.` : 'No observation date yet.'}</p>
-  <p class="actions"><a class="btn secondary" href="/locations/${card.id}">View sensory profile<span class="visually-hidden"> for ${card.name}</span></a></p>
+  return html`<li class="place" data-id="${card.id}" data-rev="${cardRevision(toListCard(card))}" data-source="${view.source}" data-band="" data-filtered="false">
+  <div><h2><a href="/locations/${card.id}">${card.name}</a></h2><p class="kind">${LOCATION_CATEGORY_LABELS[card.category]}</p></div>
+  ${card.operational_status === 'temporarily_closed' ? html`<p class="closed">${icon('info', 18)}Temporarily closed</p>` : ''}
+  <ul class="traits" data-role="traits">${view.lines.map((l) => html`<li data-line="${l.id}"${l.known ? '' : ' class="unknown"'}>${disc(l.icon)}<span class="t">${l.text}</span></li>`)}${view.refuge ? html`<li data-role="refuge">${disc('leaf')}<span>${view.refuge}</span></li>` : ''}</ul>
+  <p class="note" data-role="note"${view.note ? '' : ' hidden'}>${icon('info', 18)}<span class="t">${view.note?.text ?? ''}</span></p>
+  <p class="basis" data-role="basis">${view.basis}</p>
+  <span class="go" aria-hidden="true">See what to expect ${icon('arrow-right', 18)}</span>
 </li>`;
 }
 
-export function explorePage(cards: readonly LocationCard[], cityName: string): SafeHtml {
+export function explorePage(cards: readonly PlaceCard[], opts: { map: MapInfo | null }): SafeHtml {
   const sorted = sortCards(cards, 'az');
-  return html`<h1>Explore places</h1>
-<p class="lede">Sensory information from recorded visits to public places in ${cityName}. It describes what was observed, not what suits you. Everyone's preferences are different, and conditions change from visit to visit.</p>
-${sorted.length === 0 ? '' : filtersForm()}
+  const empty = sorted.length === 0;
+  const mapPane = opts.map
+    ? html`<div class="map-pane js-only" id="map-pane" hidden data-mode="${opts.map.mode}" data-key="${opts.map.key}" data-style="${opts.map.style}" data-bounds="${opts.map.bounds.join(',')}">
+      <a class="map-skip" href="#results">Skip the map and go to the list</a>
+      <div id="map" class="map" role="region" aria-label="Map of places"></div>
+      <ul id="peek" class="places peek" aria-label="Selected place" hidden></ul>
+    </div>`
+    : '';
+  return html`<div class="home">
+<h1>Find a place. See what to expect.</h1>
+${empty ? '' : finderForm({ map: opts.map !== null })}
 <p id="result-count" role="status">${pluralize(sorted.length, 'place', 'places')}</p>
 <div id="stale-notice" class="notice" role="status" hidden></div>
-${sorted.length === 0
+${opts.map ? html`<p id="map-status" class="notice" role="status" hidden></p>` : ''}
+${empty
     ? html`<div class="empty"><p><strong>No places have been published yet.</strong></p><p>The pilot is still being prepared. Please check back later.</p></div>`
-    : html`<div class="empty" id="no-match" hidden><p><strong>No places match these choices.</strong></p><p>Try removing a choice, or use Clear filters to see every place.</p></div>
-<ul class="cards" id="results">${sorted.map(locationCard)}</ul>
-<details id="insufficient" hidden><summary id="insufficient-summary"></summary>
-  <p class="small muted">There are not enough recorded visits to compare these places with your choices. That does not mean they are unsuitable.</p>
-  <ul id="insufficient-list"></ul>
-</details>`}`;
+    : html`<div class="split" id="split">
+  <div class="rail">
+    <div class="empty" id="no-match" hidden><p><strong>No places match these choices.</strong></p><p>Try removing a choice, or clear your preferences to see every place.</p></div>
+    <ul class="places" id="results" aria-label="Places">${sorted.map(placeCard)}</ul>
+    <details id="insufficient" hidden><summary id="insufficient-summary"></summary>
+      <p class="small muted">There is not enough recorded information to compare these places with your choices. That does not mean they are unsuitable.</p>
+      <ul id="insufficient-list"></ul>
+    </details>
+  </div>
+  ${mapPane}
+</div>`}
+</div>`;
 }
