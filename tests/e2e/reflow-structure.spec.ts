@@ -74,22 +74,29 @@ test.describe('keyboard', () => {
     expect(failures).toEqual([]);
   });
 
-  test('tab order follows reading order on a profile and nothing hidden is focusable', async ({ page, browserName }) => {
+  test('tab order follows reading order on a profile and everything reachable by keyboard is visible', async ({ page, browserName }) => {
     await page.goto(`/locations/${ids['library']}`);
     const order: string[] = [];
+    const invisible: string[] = [];
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press(tabKey(browserName));
-      order.push(await page.evaluate(() => (document.activeElement as HTMLElement).textContent?.trim().slice(0, 25) ?? ''));
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return { text: el.textContent?.trim().slice(0, 25) ?? '', shown: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0 };
+      });
+      order.push(info.text);
+      if (!info.shown) invisible.push(info.text);
     }
     expect(order[0]).toBe('Skip to main content');
     expect(order.slice(1, 4)).toEqual(['Sensory Map', 'Explore', 'How ratings work']);
-    const hiddenFocusable = await page.$$eval('a,button,select,input,textarea,summary,[tabindex]', (els) => els.filter((e) => { const cs = getComputedStyle(e); return (cs.display === 'none' || cs.visibility === 'hidden') && e.getAttribute('tabindex') !== '-1'; }).length);
-    expect(hiddenFocusable).toBe(0);
+    expect(invisible).toEqual([]); // no focus stops on invisible controls
   });
 
   test('touch targets for links and controls are at least 44px tall (native selects: 24px minimum in WebKit)', async ({ page, browserName }) => {
     await page.goto('/');
-    const sizes = await page.$$eval('.site-header a, .site-header select, .site-footer a, .btn', (els) => els.map((e) => ({ t: (e.textContent ?? '').trim().slice(0, 12), tag: e.tagName.toLowerCase(), h: e.getBoundingClientRect().height })));
+    const sizes = await page.$$eval('.site-header a, .site-header select, .site-footer a, .btn', (els) => els.map((e) => ({ t: (e.textContent ?? '').trim().slice(0, 12), tag: e.tagName.toLowerCase(), h: e.getBoundingClientRect().height })).filter((x) => x.h > 0)); // controls hidden by design (the narrow-screen Menu button) are covered by menu.spec.ts
     const small = sizes.filter((x) => x.h < (x.tag === 'select' ? selectMinHeight(browserName) : 43.5));
     expect(small).toEqual([]);
   });

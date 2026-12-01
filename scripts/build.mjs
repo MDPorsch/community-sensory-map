@@ -19,7 +19,7 @@ cpSync(at('apps/public/assets'), at('dist/public/assets'), { recursive: true });
 cpSync(at('apps/public/static'), at('dist/public'), { recursive: true });
 
 await build({
-  entryPoints: { theme: at('apps/public/src/client/theme.ts') },
+  entryPoints: { theme: at('apps/public/src/client/theme.ts'), menu: at('apps/public/src/client/menu.ts') },
   outdir: at('dist/public/assets/js'),
   bundle: true,
   format: 'iife',
