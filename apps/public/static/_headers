@@ -1,11 +1,19 @@
 # Security and caching headers for STATIC assets served by Workers Static Assets.
 # Dynamic responses get theirs from the Worker (packages/shared/src/http.ts). Static files are not content-hashed,
 # so caching is deliberately short (spec 02: immutable only when hashed).
+#
+# Strict-Transport-Security: this file cannot vary by environment, so it is sent with every static response. Browsers
+# ignore the header over plain HTTP (RFC 6797 section 8.1), so local development is unaffected; on the HTTPS staging and
+# production hosts it matches the Worker's policy exactly (max-age only: no includeSubDomains, no preload, because the
+# host may be shared). tests/unit/security-headers.test.ts keeps this file and the Worker in step.
+# Content-Security-Policy is deliberately not set here: the static files are scripts, styles, fonts and a text file,
+# which a CSP does not govern; every HTML document is rendered by the Worker with its own CSP (no .html asset exists).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=()
   X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
 /assets/*
   Cache-Control: public, max-age=300
 /assets/fonts/*

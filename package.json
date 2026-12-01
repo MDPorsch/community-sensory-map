@@ -31,7 +31,8 @@
     "check:browser": "npm run test:e2e && npm run test:a11y",
     "docs:traceability": "node scripts/traceability.mjs --write",
     "docs:check": "node scripts/traceability.mjs",
-    "docs:screenshots": "node scripts/screenshots.ts"
+    "docs:screenshots": "node scripts/screenshots.ts",
+    "measure:d1": "node scripts/measure-d1.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

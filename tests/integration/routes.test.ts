@@ -229,6 +229,28 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
   });
 });
 
+describe('SM-004: the same baseline on every kind of Worker response (real Worker)', () => {
+  it('pages, JSON, GeoJSON, redirects, 404s and 405s all carry it, with a request id', async () => {
+    const probes: [string, string, number][] = [
+      ['GET', '/', 200],
+      ['GET', '/api/v1/locations', 200],
+      ['GET', '/api/v1/locations.geojson', 200],
+      ['GET', '/about/', 308],
+      ['GET', '/nowhere', 404],
+      ['GET', '/api/v1/nowhere', 404],
+      ['POST', '/api/v1/locations', 405],
+    ];
+    for (const [method, path, status] of probes) {
+      const res = await get(main, path, { method });
+      expect(res.status, `${method} ${path}`).toBe(status);
+      expectBaselineHeaders(res);
+      expect(res.headers.get('x-request-id'), path).not.toBeNull();
+      expect(res.headers.get('cache-control'), path).not.toBeNull();
+      expect(res.headers.get('strict-transport-security'), `${path}: local never sends HSTS`).toBeNull();
+    }
+  });
+});
+
 describe('G-15: which requests reach the Worker and which are static assets', () => {
   it('serves hashed-free static files straight from assets with the _headers policy (Worker not involved)', async () => {
     const css = await get(main, '/assets/css/styles.css');
@@ -237,6 +259,12 @@ describe('G-15: which requests reach the Worker and which are static assets', ()
     expect(css.headers.get('x-request-id')).toBeNull(); // only the Worker adds a request id
     expect(css.headers.get('x-content-type-options')).toBe('nosniff');
     expect(css.headers.get('cache-control')).toContain('max-age=300');
+    // SM-004: static assets carry the baseline and the same HSTS value as the Worker's staging/production policy
+    // (browsers ignore it over this plain-HTTP local server; the local Worker itself, APP_ENV=local, does not send it).
+    expect(css.headers.get('strict-transport-security')).toBe('max-age=31536000');
+    expect(css.headers.get('x-frame-options')).toBe('DENY');
+    expect(css.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect((await get(main, '/guide')).headers.get('strict-transport-security')).toBeNull();
     const font = await get(main, '/assets/fonts/atkinson-hyperlegible-latin-400-normal.woff2');
     expect(font.status).toBe(200);
     expect(font.headers.get('cache-control')).toContain('max-age=86400');

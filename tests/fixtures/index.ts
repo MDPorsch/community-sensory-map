@@ -173,6 +173,10 @@ export function buildFixtures(): FixtureSet {
   const hallA = addObservation(hall, { source: 'official', date: d(60), band: 'morning', ratings: [4, 4, 4, 4, 4, 3, 5, 4], assessor: 'fixture-assessor-1', reviewer: 'fixture-reviewer-2', notes: { sound_level: 'Loud hall.', sound_predictability: 'Frequent announcements.', lighting_level: 'Bright roof lights.', lighting_quality: 'Cool white lighting.', crowd_level: 'Busy.', smell: 'Food stalls.', visual_stimulation: 'Dense signage.', exit_refuge: 'Exit across busy floor.' } });
   const hallB = addObservation(hall, { source: 'official', date: d(75), band: 'afternoon', ratings: [4, 3, 4, 4, 5, 3, 4, 4], assessor: 'fixture-assessor-2', reviewer: 'fixture-reviewer-1', notes: { sound_level: 'Loud hall.', lighting_level: 'Bright roof lights.', lighting_quality: 'Cool white lighting.', crowd_level: 'Packed at peak.', smell: 'Food stalls.', visual_stimulation: 'Moving displays.', exit_refuge: 'Exit across busy floor.' } });
   Object.assign(locations.find((l) => l.id === hall) as Row, { official_obs_1: hallA, official_obs_2: hallB, official_approval_by: 'fixture-moderator-1', official_approval_at: ts(d(50)), official_approval_note: JSON.stringify({ v: 1, partner_reference: 'FIXTURE-REF-003', exception_reason: null }) });
+  // Deliberately CONFLICTING community evidence (review finding SM-001): staff assessed the hall as loud; two visitors
+  // found it quiet at other times. The two sources must never be blended or shown under each other's label.
+  addObservation(hall, { source: 'community', date: d(12), band: 'morning', ratings: quick(1, 1, 1, N) });
+  addObservation(hall, { source: 'community', date: d(20), band: 'evening', ratings: quick(2, 2, N, N) });
   addFacilities(hall, { accessible_toilet: 'present', step_free: 'present', seating: 'absent' }, true);
 
   // 6. NO DATA venue; every facility absent (variant).

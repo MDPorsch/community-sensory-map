@@ -52,6 +52,25 @@ export function securityHeaders(opts: HeaderOptions = {}): Headers {
   return h;
 }
 
+/** HSTS is sent only by deployments that are served over HTTPS: staging and production. Anything else (local, unknown) never. */
+export function hstsEnabled(appEnv: unknown): boolean {
+  return appEnv === 'staging' || appEnv === 'production';
+}
+
+/**
+ * The single place that guarantees every response the Worker produces carries the same baseline (review finding SM-004):
+ * pages, JSON, GeoJSON, redirects, 405/404/503 errors, unconfigured responses. Individual builders still set their own
+ * values (CSP narrowing, caching, content type); this only fills what is missing and adds HSTS where the deployment
+ * calls for it, so a new response type cannot silently ship without the baseline or with a different HSTS policy.
+ * It never overrides a header a builder already set.
+ */
+export function withBaselineHeaders(res: Response, opts: { requestId: string; hsts: boolean }): Response {
+  const baseline = securityHeaders({ requestId: opts.requestId, hsts: opts.hsts });
+  const headers = new Headers(res.headers);
+  for (const [name, value] of baseline) if (!headers.has(name)) headers.set(name, value);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export function newRequestId(): string {
   return crypto.randomUUID();
 }
@@ -82,6 +101,7 @@ export const ERRORS = {
   methodNotAllowed: { code: 'METHOD_NOT_ALLOWED', message: 'This method is not allowed for this address.' },
   unavailable: { code: 'SERVICE_UNAVAILABLE', message: 'This service is temporarily unavailable. Please try again later.' },
   notConfigured: { code: 'NOT_CONFIGURED', message: 'This service is not configured yet.' },
+  internal: { code: 'INTERNAL_ERROR', message: 'Something went wrong. Please try again later.' },
 } as const;
 
 /** Wrong method => 405 with an Allow header. */

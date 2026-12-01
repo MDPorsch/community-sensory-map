@@ -41,6 +41,9 @@ export function profileDataFor(fx: FixtureSet, key: string): ProfileData {
   const d = toDomain(fx);
   const loc = fx.locations.find((l) => l.id === id) as Row;
   const facilityRows = fx.facilities.filter((f) => f.location_id === id);
+  const official = fx.observations
+    .filter((o) => o['location_id'] === id && o['source'] === 'official' && o['status'] === 'approved' && o['framework_version'] === '1.0')
+    .map((o) => ({ id: o['id'] as string, visit_date: o['visit_date'] as string, time_band: o['time_band'] as TimeBand, framework_version: '1.0', public_note: o['public_note'] as string, ratings: rowToRatings(o) }));
   return {
     location: d.locations.find((l) => l.id === id) as ProfileData['location'],
     extras: {
@@ -57,8 +60,8 @@ export function profileDataFor(fx: FixtureSet, key: string): ProfileData {
       return { facility: f, status: r['status'] as FacilityStatus, detail: r['detail'] as string, verified_on: r['verified_on'] as string | null };
     }),
     observations: d.observations.filter((o) => o.location_id === id && o.status === 'approved' && o.framework_version === '1.0'),
-    officialVisits: fx.observations
-      .filter((o) => o['location_id'] === id && o['source'] === 'official' && o['status'] === 'approved' && o['framework_version'] === '1.0')
-      .map((o) => ({ id: o['id'] as string, visit_date: o['visit_date'] as string, time_band: o['time_band'] as TimeBand, framework_version: '1.0', public_note: o['public_note'] as string, ratings: rowToRatings(o) })),
+    officialVisits: official,
+    officialVisitsTotal: official.length,
+    latestOfficialVisit: official.reduce<string | null>((a, v) => (a === null || v.visit_date > a ? v.visit_date : a), null),
   };
 }
