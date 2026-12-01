@@ -47,6 +47,7 @@
     "wrangler": "4.169.1"
   },
   "dependencies": {
+    "jose": "6.2.19",
     "leaflet": "1.9.4"
   }
 }

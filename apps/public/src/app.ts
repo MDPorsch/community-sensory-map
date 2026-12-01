@@ -62,11 +62,20 @@ function api(ctx: Ctx, data: unknown): Response {
 async function listCards(ctx: Ctx): Promise<LocationCard[]> {
   const day = today(ctx.config);
   const ttl = cacheSeconds(ctx.env['LIST_CACHE_SECONDS']);
-  const hit = ttl > 0 ? LIST_CACHE.get(day, Date.now()) : undefined;
-  if (hit) return hit;
+  let key = day;
+  if (ttl > 0) {
+    // Every public-visible change by staff (approving a contribution, publishing, archiving, editing a place) writes an audit
+    // row in the same transaction, so the newest audit id is a version of the public data. One primary-key read per request
+    // makes a moderation change show on the NEXT request, in every isolate; the 60 seconds only bounds what is not logged
+    // (for example the date rolling over). The admin Worker never needs to reach into this Worker's memory.
+    const v = await ctx.db.prepare('SELECT COALESCE(MAX(id), 0) AS v FROM moderation_log').first<{ v: number }>();
+    key = `${day}:${v?.v ?? 0}`;
+    const hit = LIST_CACHE.get(key, Date.now());
+    if (hit) return hit;
+  }
   const snap = await loadPublicSnapshot(ctx.db, day);
   const cards = buildPublicCards(snap.locations, snap.facilities, snap.observations, day);
-  if (ttl > 0) LIST_CACHE.set(day, cards, Date.now(), ttl); // only a successful read is ever cached
+  if (ttl > 0) LIST_CACHE.set(key, cards, Date.now(), ttl); // only a successful read is ever cached
   return cards;
 }
 

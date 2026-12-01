@@ -41,4 +41,35 @@ await build({
   tsconfig: at('apps/public/tsconfig.client.json'),
 });
 
-console.log('build: dist/public ready (admin assets arrive in phase P4).');
+// Staff area: the same design system (stylesheet, fonts, favicon, appearance scripts) plus its own additions. Served only after
+// the admin Worker has verified the person (assets are Worker-first), never publicly.
+cpSync(at('apps/public/assets/css'), at('dist/admin/assets/css'), { recursive: true });
+cpSync(at('apps/admin/assets/css/admin.css'), at('dist/admin/assets/css/admin.css'));
+cpSync(at('apps/public/assets/fonts'), at('dist/admin/assets/fonts'), { recursive: true });
+cpSync(at('apps/public/assets/favicon.svg'), at('dist/admin/assets/favicon.svg'));
+cpSync(at('apps/public/assets/js/theme-init.js'), at('dist/admin/assets/js/theme-init.js'));
+cpSync(at('apps/public/assets/LICENSE-lucide-ISC.txt'), at('dist/admin/assets/LICENSE-lucide-ISC.txt'));
+await build({
+  entryPoints: { theme: at('apps/public/src/client/theme.ts'), menu: at('apps/public/src/client/menu.ts') },
+  outdir: at('dist/admin/assets/js'),
+  bundle: true,
+  format: 'iife',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+  tsconfig: at('apps/public/tsconfig.client.json'),
+});
+await build({
+  entryPoints: { admin: at('apps/admin/src/client/admin.ts') },
+  outdir: at('dist/admin/assets/js'),
+  bundle: true,
+  format: 'iife',
+  target: 'es2022',
+  minify: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+  tsconfig: at('apps/admin/tsconfig.client.json'),
+});
+
+console.log('build: dist/public and dist/admin ready.');

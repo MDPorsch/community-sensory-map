@@ -45,18 +45,18 @@ export type ValidationResult<T> = { ok: true; data: T } | { ok: false; fields: F
 // ---------------------------------------------------------------------------------------------
 
 /** Error map: "required" for missing values, otherwise the field-specific message. Never echoes input. */
-function msg(text: string) {
+export function msg(text: string) {
   return { error: (iss: { input?: unknown }) => (iss.input === undefined ? 'This field is required.' : text) };
 }
 
-interface TextOptions {
+export interface TextOptions {
   min?: number;
   max: number;
   multiline?: boolean;
   label: string;
 }
 
-function text(opts: TextOptions) {
+export function text(opts: TextOptions) {
   const min = opts.min ?? 0;
   return z.string(msg(`${opts.label} must be plain text.`)).transform((raw, ctx) => {
     const r = normalizeText(raw, { multiline: opts.multiline ?? false });

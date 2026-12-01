@@ -40,9 +40,18 @@ describe('TtlCache', () => {
 });
 
 describe('the Worker cache (real handler, stub database)', () => {
-  const stub = (calls: { n: number }, fail = false) => {
-    const stmt = { bind: () => stmt, all: async () => ({ results: [] }), first: async () => null };
-    return { prepare: () => { calls.n += 1; if (fail) throw new Error('down'); return stmt; } };
+  // `n` counts the expensive list reads only; the one-row version read (moderation_log) is counted separately in `versions`.
+  const stub = (calls: { n: number; versions?: number; version?: number }, fail = false) => {
+    return {
+      prepare: (sql: string) => {
+        if (fail) throw new Error('down');
+        const isVersion = sql.includes('moderation_log');
+        if (isVersion) calls.versions = (calls.versions ?? 0) + 1;
+        else if (sql.includes('FROM observations')) calls.n += 1;
+        const stmt = { bind: () => stmt, all: async () => ({ results: [] }), first: async () => (isVersion ? { v: calls.version ?? 0 } : null) };
+        return stmt;
+      },
+    };
   };
   const env = (db: unknown, over: Record<string, string> = {}) => ({ APP_ENV: 'local', PUBLIC_ORIGIN: 'http://localhost:8787', ADMIN_ORIGIN: 'http://localhost:8788', CITY_NAME: 'X', CITY_COUNTRY: 'X', CITY_TIME_ZONE: 'Europe/London', CITY_BOUNDS_JSON: '[-30,10,-29,11]', PARTNER_NAME: 'P', SUPPORT_EMAIL: '', PRIVACY_EMAIL: '', TURNSTILE_SITE_KEY: '', MAPTILER_KEY: '', MAP_STYLE_ID: 'streets-v4', ENABLE_CONTRIBUTIONS: 'false', ENABLE_SUGGESTIONS: 'false', ENABLE_CORRECTIONS: 'false', ENABLE_COMMUNITY_LOCATIONS: 'false', DB: db, ...over }) as unknown as Env;
   const fresh = async () => {
@@ -53,7 +62,7 @@ describe('the Worker cache (real handler, stub database)', () => {
 
   it('reads the database once for requests inside the window, then again after it', async () => {
     const handle = await fresh();
-    const calls = { n: 0 };
+    const calls: { n: number; versions?: number; version?: number } = { n: 0 };
     const e = env(stub(calls));
     expect((await list(handle, e)).status).toBe(200);
     const afterFirst = calls.n;
@@ -61,11 +70,25 @@ describe('the Worker cache (real handler, stub database)', () => {
     expect((await list(handle, e)).status).toBe(200);
     expect((await handle(new Request('https://example.test/'), e)).status).toBe(200); // the page shares the same cached read
     expect(calls.n).toBe(afterFirst);
+    expect(calls.versions).toBe(3); // one cheap version read per request, nothing more
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + 61_000);
     expect((await list(handle, e)).status).toBe(200);
     vi.useRealTimers();
     expect(calls.n).toBeGreaterThan(afterFirst);
+  });
+  it('a staff change shows on the very next request: a new audit id is a new version of the public data', async () => {
+    const handle = await fresh();
+    const calls: { n: number; versions?: number; version?: number } = { n: 0, version: 5 };
+    const e = env(stub(calls));
+    await list(handle, e);
+    await list(handle, e);
+    expect(calls.n).toBe(1);
+    calls.version = 6; // a moderator approved, published or archived something
+    await list(handle, e);
+    expect(calls.n).toBe(2);
+    await list(handle, e);
+    expect(calls.n).toBe(2);
   });
   it('can be switched off (LIST_CACHE_SECONDS=0): every request reads the database', async () => {
     const handle = await fresh();
