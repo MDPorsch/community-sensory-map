@@ -1,5 +1,7 @@
 # Phase report: independent review remediation and Product Direction v2
 
+> Historical. The static design prototypes this report describes were replaced by the working application (`npm run preview`) once the direction was approved; see [P2d-frontend](P2d-frontend.md).
+
 1 December 2026. PRs [#8](https://github.com/MDPorsch/community-sensory-map/pull/8) (fixes, stacked on #7) and [#9](https://github.com/MDPorsch/community-sensory-map/pull/9) (designs and docs, stacked on #8). Nothing deployed, no cost, no credentials, nothing merged.
 
 ## 1. What has been implemented
@@ -19,7 +21,7 @@
 
 **Specification and decisions.** `spec/07-product-direction-v2.md` (new), ADR-0006, DEC-016 to 018 and DEC-043 to 049, gap items G-26 to G-30, blockers B-15 to B-17, owner gates A11 to A14, a `Superseded` status in the traceability matrix (nine requirements superseded, `PD-01` to `PD-20` and `SM-001` to `SM-UX` added; 249 requirements).
 
-**Designs for your approval** (static, no-JavaScript prototypes using the real shared code and fictional data): [docs/design/v2/](../design/v2/). Home (map and list, phone and desktop), preferences open, place profile, share-an-experience question, dark and high-contrast. Plus `plain.ts`, a small tested helper that turns the existing evidence into plain-language phrases so the designs show real wording and the rule that limited evidence is never worded as a guarantee.
+**Designs for your approval** (static, no-JavaScript prototypes using the real shared code and fictional data): (removed; see the preview). Home (map and list, phone and desktop), preferences open, place profile, share-an-experience question, dark and high-contrast. Plus `plain.ts`, a small tested helper that turns the existing evidence into plain-language phrases so the designs show real wording and the rule that limited evidence is never worded as a guarantee.
 
 ## 2. What has been tested, and the actual results
 
@@ -62,7 +64,7 @@ Doubling the old history changes the new read by under 2 %; the old read paid fo
 
 ## 5. Decisions or actions required from you
 
-1. **Approve or change the designs** in `docs/design/v2/` (open `home-map.html`). The frontend rework and the map wait for this (B-15).
+1. **Approve or change the designs.** (Done 1 Dec 2026: approved in principle; the prototypes were replaced by the working preview.)
 2. Answer the seven questions at the end of [spec/07](../../spec/07-product-direction-v2.md): preferences collapsed everywhere; the single "based on" line; fixed or per-place card characteristics; the wording to test first; photography; who the contributors are.
 3. Agree to the slimmer read model and a 60-second edge cache with the card redesign (G-26, G-27; recommended).
 4. Still pending from before: merge PR #6, then PR #7 with "Create a merge commit". The new branch will be opened as stacked PRs and I will not merge them (DEC-020).
@@ -70,4 +72,4 @@ Doubling the old history changes the new read by under 2 %; the old read paid fo
 
 ## 6. Screenshots
 
-[docs/design/v2/screenshots/](../design/v2/screenshots/): 01 and 02 home map (phone, desktop), 03 and 04 home list, 05 and 06 preferences open, 07 and 08 place profile, 09 and 10 share question, 11 home in dark, 12 profile in high contrast. The application's own screenshots are unchanged (the application has not been redesigned).
+(removed; see the preview): 01 and 02 home map (phone, desktop), 03 and 04 home list, 05 and 06 preferences open, 07 and 08 place profile, 09 and 10 share question, 11 home in dark, 12 profile in high contrast. The application's own screenshots are unchanged (the application has not been redesigned).

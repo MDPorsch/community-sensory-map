@@ -1,6 +1,6 @@
 # Blockers
 
-**Right now only the frontend rework and the map wait for you (B-15, the design approval); everything else continues.** Every open item below is an external account, approval or human activity. Development continues locally with a fictional "Example City", fictional fixtures, a local D1 database and test doubles. Nothing is deployed, nothing costs money and no credential exists in the repository. Details and exact owner actions: [docs/OWNER_GATES.md](docs/OWNER_GATES.md). Requirement-level status: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (rows marked `Gated` or `Human`).
+**Right now nothing blocks development.** Every open item below is an external account, approval or human activity. Development continues locally with a fictional "Example City", fictional fixtures, a local D1 database and test doubles. Nothing is deployed, nothing costs money and no credential exists in the repository. Details and exact owner actions: [docs/OWNER_GATES.md](docs/OWNER_GATES.md). Requirement-level status: [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) (rows marked `Gated` or `Human`).
 
 Legend — **Blocks**: what cannot be completed until this is resolved. **Workaround**: what the agent does meanwhile.
 
@@ -19,10 +19,6 @@ Legend — **Blocks**: what cannot be completed until this is resolved. **Workar
 | B-09 | Human accessibility testing: VoiceOver, NVDA, real iOS/Android, usability sessions, independent audit | Any conformance claim; release | Automated axe (WCAG 2.2 A/AA tags, 3 engines), keyboard, reflow and contrast checks; never marked done | People with the devices and assistive technology | T-X03, T-X04, DS-22 |
 | B-10 | Deployment path (owner `wrangler login` or scoped token in a protected GitHub environment) | Staging and production deployment | CI deploys nothing; no deploy script exists | Choose the path; never paste tokens in chat | OS-05, DL-09 |
 | B-11 | Release approval and post-project ownership | Production release | Not needed for development | Explicit go-ahead; named owner | OS-12, DL-17 |
-| B-12 | Decision: which place types count as outdoor or part-outdoor (official weather field required) | Official assessment form (P4) | Validator takes a `requireWeather` flag; proposed default park, transport, leisure | Confirm or change the list | G-20 |
-| B-15 | **Owner approval of the v2 mobile and desktop designs** (and of the collapsed-preferences deviation, DEC-018) | The frontend rework and the map (P2c-4); nothing else | Technical remediation, specifications, measurement and documentation proceed; the application's frontend is untouched | Review [docs/design/v2/](docs/design/v2/) and answer the seven questions at the end of [spec/07](spec/07-product-direction-v2.md) | PD-19, DEC-017, DEC-018 |
-| B-16 | Photography: licensed venue images and an agreed storage approach (a schema change needs an ADR), or a decision to ship without photos | Photos on cards and profiles | A labelled empty photo slot in the designs | Supply rights-cleared images and decide storage, or confirm none | PD-05, G-28 |
-| B-17 | Slim list read model and a short edge cache (free-tier CPU and row headroom at 250 places; list payload cap) | Confidence at the pilot ceiling; not the pilot start | Windowed reads are in; numbers in TEST_RESULTS; fine at 15 places | Agree to build both with the card redesign (recommended) | G-26, G-27, AR-20, AR-24 |
 
 ## Housekeeping (not blocking)
 
@@ -38,4 +34,6 @@ Legend — **Blocks**: what cannot be completed until this is resolved. **Workar
 | R-01 | Branch protection unavailable on a private repo (GitHub Free) | 1 Dec 2026: repository made public; `main` protected (ADR-0004) |
 | R-02 | Required status check `check` could not be added while PR #1 had no CI workflow | 1 Dec 2026: added after PR #1 merged |
 | R-03 | G-22 whether to hide rare time-of-day bands | 1 Dec 2026: owner decided not to hide them |
+| R-06 | B-15 owner approval of the v2 designs; B-16 photography; B-17 slim read model and cache | 1 Dec 2026: approved in principle with refinements (spec/07); photography deferred; lightweight list model and a 60-second public cache built |
+| R-05 | B-12: which place types need weather | 1 Dec 2026: owner decided it follows the assessed environment (indoor, part-outdoor, outdoor) declared by the assessor, not the place category; implemented in the validator |
 | R-04 | G-23 whether to build the mobile menu | 1 Dec 2026: owner asked for it; built and merged (PR #5) |
