@@ -1,14 +1,14 @@
 # Progress
 
-**As of 1 Dec 2026.** Repository: <https://github.com/MDPorsch/community-sensory-map> (public). Nothing is deployed. No cost incurred. No credentials in the repository. Companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) · [TEST_RESULTS](TEST_RESULTS.md) · [DECISIONS](DECISIONS.md) · [BLOCKERS](BLOCKERS.md).
+**As of 1 Dec 2026 (admin phase).** Repository: <https://github.com/MDPorsch/community-sensory-map> (public). Nothing is deployed. No cost incurred. No credentials in the repository. Companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) · [TEST_RESULTS](TEST_RESULTS.md) · [DECISIONS](DECISIONS.md) · [BLOCKERS](BLOCKERS.md).
 
 ## Try it
 
 ```sh
-npm run preview     # one command; open the printed address; Ctrl+C stops it and deletes its data
+npm run preview     # one command; prints TWO addresses (public site on 8787, team area on 8788); Ctrl+C stops it and deletes its data
 ```
 
-The real public Worker, local only, with **fictional** places, a clearly labelled placeholder map and sharing switched on for that server only (production flags stay `false`). It covers the whole experience: **Explore** (map and list, search, collapsed Preferences), **Understand** (a place's profile), **Share** (the compact form; submissions are stored as *pending* in the local database only).
+The real public Worker **and the real admin Worker**, local only, over one throw-away database with **fictional** places and made-up staff (a preview sign-in page replaces Cloudflare Access), a clearly labelled placeholder map and sharing switched on for that server only (production flags stay `false`). It covers the whole experience: **Explore** (map and list, search, collapsed Preferences), **Understand** (a place's profile), **Share** (the compact form; submissions are stored as *pending* in the local database only).
 
 | | |
 |---|---|
@@ -19,14 +19,28 @@ The real public Worker, local only, with **fictional** places, a clearly labelle
 | ![Profile dark](docs/screenshots/05-profile-mobile-dark.png) | ![Share](docs/screenshots/06-share-mobile.png) |
 | Profile on a phone in the dark appearance | Share: four skippable questions, defaults ready |
 
+## The team area
+
+| | |
+|---|---|
+| ![To do](docs/screenshots/admin-01-todo-desktop.png) | ![Review](docs/screenshots/admin-02-review-desktop.png) |
+| What needs doing: three counts and quick actions | Reviewing a visitor's experience: what they recorded, what the place already has, approve or reject |
+| ![Place](docs/screenshots/admin-03-place-desktop.png) | ![Assess](docs/screenshots/admin-07-assess-desktop.png) |
+| A place: publishing, details, facilities, assessments | An assessor recording an official assessment |
+| ![Phone, dark](docs/screenshots/admin-06-review-mobile-dark.png) | ![Data](docs/screenshots/admin-04-data-desktop.png) |
+| The same review screen on a phone in the dark appearance | Data and sharing: pause, downloads, backup instructions |
+
 ## State
 
 | Area | State |
 |---|---|
 | Public experience | Built to the v2 direction: home with an interactive map and list, collapsed preferences, concise cards, plain-language profiles, themes (light, dark, high contrast), mobile menu |
 | Sharing | Compact form and the intake endpoint built and tested; **off in production** until partner, ethics and privacy approvals (B-07) |
-| Read path | Lightweight list model (5.4 KB gzip for 250 places), 60-second public cache, windowed queries |
-| Not built | Admin site and moderation (P4), suggestion and correction forms, aggregation at scale and backups (P5), release work (P6) |
+| Read path | Lightweight list model (5.2 KB gzip for 250 places), list counted inside D1 (first-call processing 12 ms to 5 ms at 250 places), 60-second public cache that staff changes bypass, windowed queries |
+| Team area (admin) | Built: Cloudflare Access verification in the Worker, two roles, review queues with approve/reject/withdraw, suggested places, corrections, add and edit places, facilities and quiet space, official assessments, official verification by two assessments and a different reviewer, publish/unpublish/archive, pause, public export, activity log; every change is atomic, version-checked and audited |
+| Suggest a place, report a problem | Built (short forms, same guards as sharing); **off in production** with the other flags |
+| Map | Real-tiles path built and tested against a stubbed host; owner steps and a key check in [docs/MAPTILER_SETUP.md](docs/MAPTILER_SETUP.md) |
+| Not built | A stored list snapshot (only needed beyond about 100 places), backups and the restore drill (P5, owner-run), release work (P6) |
 | Automated tests | See [TEST_RESULTS](TEST_RESULTS.md) |
 | Human testing and co-design | **Not done**: screen readers, real devices, neurodivergent contributors (arranged through the project team and the partner). Wording and layout are provisional until then |
 
