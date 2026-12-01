@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "status": "proposed_pending_co_design",
+  "scale": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "not_assessed": null,
+  "categories": [
+    {
+      "id": "sound_level",
+      "label": "Sound level",
+      "icon": "volume-2",
+      "anchors": {
+        "1": "Near-silent: whispered conversation audible across the room.",
+        "2": "Quiet: low-volume conversation possible.",
+        "3": "Moderate: normal speaking volume needed.",
+        "4": "Loud: raised voices needed across a table.",
+        "5": "Very loud: shouting needed to be heard."
+      }
+    },
+    {
+      "id": "sound_predictability",
+      "label": "Sound predictability",
+      "icon": "audio-waveform",
+      "anchors": {
+        "1": "Very predictable: steady ambient sound.",
+        "2": "Mostly predictable: occasional door chime or similar.",
+        "3": "Mixed: some predictable sound spikes.",
+        "4": "Frequently unpredictable: announcements, alarms or dryers.",
+        "5": "Constantly unpredictable: frequent sudden loud sounds."
+      }
+    },
+    {
+      "id": "lighting_level",
+      "label": "Lighting level",
+      "icon": "sun",
+      "anchors": {
+        "1": "Dim: reading may be difficult.",
+        "2": "Low: soft ambient lighting.",
+        "3": "Moderate: general lighting.",
+        "4": "Bright: clear overhead lighting.",
+        "5": "Very bright: strong overhead lighting, glare or reflective surfaces."
+      }
+    },
+    {
+      "id": "lighting_quality",
+      "label": "Lighting quality",
+      "icon": "lightbulb",
+      "anchors": {
+        "1": "Natural daylight dominant; no visible flicker.",
+        "2": "Warm artificial lighting, steady, no visible flicker.",
+        "3": "Mixed artificial and natural lighting.",
+        "4": "Cool white artificial lighting, some reflective glare.",
+        "5": "Visible flicker, strong glare or sharp colour changes."
+      }
+    },
+    {
+      "id": "crowd_level",
+      "label": "Crowd level",
+      "icon": "users",
+      "anchors": {
+        "1": "Nearly empty: space for solitude.",
+        "2": "Few people: easy to move and find space.",
+        "3": "Moderate: some queueing or shared tables.",
+        "4": "Busy: frequent contact or difficulty finding space.",
+        "5": "Packed: difficult to move; physical contact may be unavoidable."
+      }
+    },
+    {
+      "id": "smell",
+      "label": "Smell",
+      "icon": "wind",
+      "anchors": {
+        "1": "No noticeable smell.",
+        "2": "Faint background smell.",
+        "3": "Moderate, identifiable smell.",
+        "4": "Strong, pervasive smell.",
+        "5": "Very strong, pervasive smell."
+      }
+    },
+    {
+      "id": "visual_stimulation",
+      "label": "Visual stimulation",
+      "icon": "eye",
+      "anchors": {
+        "1": "Very little movement or signage.",
+        "2": "Simple: some signage, minimal movement.",
+        "3": "Moderate: typical decor and some screens.",
+        "4": "Busy: multiple screens, patterns or frequent movement.",
+        "5": "Intense: flashing screens, dense signage or constant movement."
+      }
+    },
+    {
+      "id": "exit_refuge",
+      "label": "Exit and refuge",
+      "icon": "door-open",
+      "anchors": {
+        "1": "Immediate exit and quieter area nearby.",
+        "2": "Easy exit; some quieter indoor areas.",
+        "3": "Exit accessible; few quieter areas inside.",
+        "4": "Exit requires navigating busy space; no clear indoor refuge.",
+        "5": "Difficult to leave quickly; no refuge observed."
+      }
+    }
+  ]
+}

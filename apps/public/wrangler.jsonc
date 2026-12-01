@@ -1,0 +1,105 @@
+// Public Worker. The top-level block is LOCAL development only (fictional "Example City", mock-friendly).
+// Staging/production blocks hold owner-supplied identifiers; every value marked OWNER_SUPPLIED must be
+// replaced before deploy (scripts/verify-config.mjs --deploy <env> refuses placeholders).
+// Bindings and vars are NOT inherited by env blocks, so they are repeated deliberately.
+// Secrets (TURNSTILE_SECRET, RATE_HMAC_SECRET) are never written here: use `wrangler secret put`.
+{
+  "name": "sensory-map-local",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../dist/public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/locations/*", "/map", "/contribute/*", "/suggest", "/correction/*", "/api/*", "/about", "/guide", "/privacy", "/accessibility", "/contact", "/downloads/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sensory-map-local", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../migrations" }
+  ],
+  "vars": {
+    "APP_ENV": "local",
+    "PUBLIC_ORIGIN": "http://localhost:8787",
+    "ADMIN_ORIGIN": "http://localhost:8788",
+    "CITY_NAME": "Example City",
+    "CITY_COUNTRY": "Exampleland",
+    "CITY_TIME_ZONE": "Europe/London",
+    "CITY_BOUNDS_JSON": "[-30.0,10.0,-29.0,11.0]",
+    "PARTNER_NAME": "Example Partner (fictional)",
+    "SUPPORT_EMAIL": "",
+    "PRIVACY_EMAIL": "",
+    "TURNSTILE_SITE_KEY": "",
+    "MAPTILER_KEY": "",
+    "MAP_STYLE_ID": "streets-v4",
+    "ENABLE_CONTRIBUTIONS": "false",
+    "ENABLE_SUGGESTIONS": "false",
+    "ENABLE_CORRECTIONS": "false",
+    "ENABLE_COMMUNITY_LOCATIONS": "false"
+  },
+  "env": {
+    "staging": {
+      "name": "sensory-map-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": {
+        "directory": "../../dist/public",
+        "binding": "ASSETS",
+        "run_worker_first": ["/", "/locations/*", "/map", "/contribute/*", "/suggest", "/correction/*", "/api/*", "/about", "/guide", "/privacy", "/accessibility", "/contact", "/downloads/*"]
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sensory-map-staging", "database_id": "OWNER_SUPPLIED", "migrations_dir": "../../migrations" }
+      ],
+      "vars": {
+        "APP_ENV": "staging",
+        "PUBLIC_ORIGIN": "OWNER_SUPPLIED",
+        "ADMIN_ORIGIN": "OWNER_SUPPLIED",
+        "CITY_NAME": "OWNER_SUPPLIED",
+        "CITY_COUNTRY": "OWNER_SUPPLIED",
+        "CITY_TIME_ZONE": "OWNER_SUPPLIED",
+        "CITY_BOUNDS_JSON": "OWNER_SUPPLIED",
+        "PARTNER_NAME": "OWNER_SUPPLIED",
+        "SUPPORT_EMAIL": "OWNER_SUPPLIED",
+        "PRIVACY_EMAIL": "OWNER_SUPPLIED",
+        "TURNSTILE_SITE_KEY": "OWNER_SUPPLIED",
+        "MAPTILER_KEY": "OWNER_SUPPLIED",
+        "MAP_STYLE_ID": "streets-v4",
+        "ENABLE_CONTRIBUTIONS": "false",
+        "ENABLE_SUGGESTIONS": "false",
+        "ENABLE_CORRECTIONS": "false",
+        "ENABLE_COMMUNITY_LOCATIONS": "false"
+      }
+    },
+    "production": {
+      "name": "sensory-map",
+      "workers_dev": true,
+      "preview_urls": false,
+      "assets": {
+        "directory": "../../dist/public",
+        "binding": "ASSETS",
+        "run_worker_first": ["/", "/locations/*", "/map", "/contribute/*", "/suggest", "/correction/*", "/api/*", "/about", "/guide", "/privacy", "/accessibility", "/contact", "/downloads/*"]
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sensory-map-prod", "database_id": "OWNER_SUPPLIED", "migrations_dir": "../../migrations" }
+      ],
+      "vars": {
+        "APP_ENV": "production",
+        "PUBLIC_ORIGIN": "OWNER_SUPPLIED",
+        "ADMIN_ORIGIN": "OWNER_SUPPLIED",
+        "CITY_NAME": "OWNER_SUPPLIED",
+        "CITY_COUNTRY": "OWNER_SUPPLIED",
+        "CITY_TIME_ZONE": "OWNER_SUPPLIED",
+        "CITY_BOUNDS_JSON": "OWNER_SUPPLIED",
+        "PARTNER_NAME": "OWNER_SUPPLIED",
+        "SUPPORT_EMAIL": "OWNER_SUPPLIED",
+        "PRIVACY_EMAIL": "OWNER_SUPPLIED",
+        "TURNSTILE_SITE_KEY": "OWNER_SUPPLIED",
+        "MAPTILER_KEY": "OWNER_SUPPLIED",
+        "MAP_STYLE_ID": "streets-v4",
+        "ENABLE_CONTRIBUTIONS": "false",
+        "ENABLE_SUGGESTIONS": "false",
+        "ENABLE_CORRECTIONS": "false",
+        "ENABLE_COMMUNITY_LOCATIONS": "false"
+      }
+    }
+  }
+}

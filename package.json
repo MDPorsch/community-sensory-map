@@ -1,0 +1,35 @@
+{
+  "name": "sensory-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community sensory map: accessibility-first pilot on Cloudflare Workers + D1. Not deployed.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.23.0 <25"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "npm run types --silent && tsc -p packages/shared && tsc -p scripts && tsc -p tests && tsc -p apps/public && tsc -p apps/admin",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:coverage": "vitest run --project unit --coverage",
+    "verify-config": "node scripts/verify-config.mjs",
+    "db:migrate:local": "node scripts/db-local.mjs migrate",
+    "db:seed:local": "node scripts/db-local.mjs seed",
+    "check": "npm run verify-config && npm run lint && npm run typecheck && npm run test && npm run test:integration",
+    "types": "wrangler types --config apps/public/wrangler.jsonc apps/public/worker-configuration.d.ts > /dev/null && wrangler types --config apps/admin/wrangler.jsonc apps/admin/worker-configuration.d.ts > /dev/null"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.169.1"
+  }
+}
