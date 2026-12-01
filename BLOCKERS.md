@@ -25,6 +25,7 @@ Legend — **Blocks**: what cannot be completed until this is resolved. **Workar
 
 | ID | Item | Owner action |
 |---|---|---|
+| B-14 | PR #6 (tracking documents) is open with green CI and needs your merge or an explicit instruction that the agent may merge | Merge it ("Create a merge commit") or say the agent may merge from now on |
 | B-13 | The first, private repository `MDPorsch/sensory-map` still exists (kept untouched after the public repo was created) | Delete it in GitHub settings if no longer wanted; the agent's token has no delete permission by design |
 
 ## Resolved

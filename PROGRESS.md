@@ -25,7 +25,7 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 | P2a Public Worker and design system | ✅ | [#3](https://github.com/MDPorsch/community-sensory-map/pull/3) | [P2a](docs/reports/P2a.md) |
 | P2b Browser and axe verification | ✅ | [#4](https://github.com/MDPorsch/community-sensory-map/pull/4) | [P2b](docs/reports/P2b.md) |
 | P2c-1 Mobile menu | ✅ | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5) | [P2c menu](docs/reports/P2c-nav-menu.md) |
-| P2c-2 Tracking documents and enforced traceability | ✅ | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
+| P2c-2 Tracking documents and enforced traceability | ✅ built, CI green — **open, awaiting your merge** | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
 | P2c-3 Search and filters | ⏳ next | — | — |
 
 ## Implemented interfaces (screenshots, fictional data)

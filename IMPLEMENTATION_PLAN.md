@@ -4,7 +4,7 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 
 ## Ways of working
 
-- **Commits and branches.** Small, logically grouped commits on a feature branch, one PR per phase or sub-phase, merged into protected `main` with a **merge commit**. `main` requires a pull request and a passing `check`. No force-push (one owner-approved exception is recorded in ADR-0004). Stacked PRs are retargeted to `main` before merging.
+- **Commits and branches.** Small, logically grouped commits on a feature branch, one PR per phase or sub-phase, merged into protected `main` with a **merge commit** by the owner (the agent does not merge new PRs unless told to; see DECISIONS DEC-020). `main` requires a pull request and a passing `check`. No force-push (one owner-approved exception is recorded in ADR-0004). Stacked PRs are retargeted to `main` before merging.
 - **Definition of done.** A requirement is marked `Done` only when an automated test that covers it exists, has run and passed; `tests/unit/traceability.test.ts` enforces that every `Done` row cites a real test file. Partly built work is `Partial`; people-only checks are `Human`; provider and owner actions are `Gated`.
 - **Phase report.** At the end of each phase: what was implemented; what was tested and the actual results; outstanding issues and technical debt; deviations from the specification; decisions needed from the owner; screenshots where there is an interface. Reports live in `docs/reports/`, screenshots in `docs/screenshots/` (regenerate with `npm run docs:screenshots`).
 - **Independence.** External accounts never stop development: local D1, fictional "Example City" data and test doubles are used until production resources exist. Production deployment, any cost, and any credential in the repository are never done without explicit owner approval.
@@ -31,7 +31,7 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 | P2a | Public Worker: SSR list/profile/static pages, JSON API, design system | ✅ Done | PR #3 |
 | P2b | Playwright + axe on three engines | ✅ Done | PR #4 |
 | P2c-1 | Mobile navigation menu (owner request) | ✅ Done | PR #5 |
-| P2c-2 | Project tracking documents and enforced traceability | ✅ Done | PR #6 |
+| P2c-2 | Project tracking documents and enforced traceability | ✅ Built, CI green; PR #6 open, awaiting owner merge | PR #6 |
 | P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ⏳ Next | — |
 | P2c-4 | Lazy Leaflet map with list parity and tile-failure fallback (DS-14, AR-22) | ⏳ | — |
 | P2c-5 | Performance measurement and budgets (T-O04), profile actions (DS-16) | ⏳ | — |

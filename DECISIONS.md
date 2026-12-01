@@ -13,11 +13,11 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | DEC-014 | 1 Dec 2026 | Do **not** hide rare time-of-day bands (G-22) | Spec default kept: every band is shown and evaluated. Regression-tested. The partner's privacy review may revisit |
 | DEC-015 | 1 Dec 2026 | Maintain six tracking documents, track every requirement with tests, incremental commits, a six-point report per phase, continue independently, never deploy or spend | This set of documents; enforced by `tests/unit/traceability.test.ts` |
 
-## Working agreements (agent's reading of the instructions — tell me if wrong)
+## Working agreements
 
 | ID | Date | Agreement | Basis |
 |---|---|---|---|
-| DEC-020 | 1 Dec 2026 | The agent merges its **own** PRs with a merge commit after `check` is green on the PR, because `main` is protected (PR + passing `check` required) and the owner asked for merge commits and independent progress. Production deployment, cost and credentials are never covered by this | DEC-013, DEC-015 |
+| DEC-020 | 1 Dec 2026 | **Not adopted.** The agent does **not** merge new PRs on its own. The owner's "Create a merge commit" covered PRs #1–#5 only. When the agent tried to merge PR #6 the permission system blocked it, correctly: there is no standing instruction. New PRs stay open with green CI until the owner merges them or says explicitly that the agent may | Owner instruction of 1 Dec covered five named PRs; a block on PR #6 |
 | DEC-021 | 1 Dec 2026 | A requirement is `Done` only with a cited, existing automated test (checked by a test); partly built work stays `Partial`; people-only checks stay `Human`; provider/owner actions stay `Gated` | DEC-015 |
 
 ## Architecture decisions (ADRs)
@@ -54,4 +54,3 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | Test harness | `getPlatformProxy` and spawned `wrangler dev` instead of a Miniflare/vitest pool | Alpha/beta APIs | ADR-0002 |
 | Repo | Public repository under a different name than first created; one force-push on unmerged branches (owner-approved) | Owner request; protection and a clean public history | ADR-0004, DEC-010, DEC-011 |
 | Static assets | Short caching, not content-hashed filenames | Simplicity; spec allows short cache when not hashed | AR-20 |
-| Process | Agent merges its own PRs after green CI | Owner's instruction to merge and to proceed independently | DEC-020 |

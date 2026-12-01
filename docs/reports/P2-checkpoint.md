@@ -24,10 +24,10 @@ Requirement status (generated, [matrix](../../REQUIREMENTS_TRACEABILITY.md#summa
 - Open question G-20 (which place types need a weather entry) must be answered before the official form (P4).
 
 ## 4. Deviations from the specification
-Listed in [DECISIONS](../../DECISIONS.md#deviations-from-the-package): no ESLint, TypeScript 7, generated Workers types, `getPlatformProxy` harness, public repository under a new name (with one owner-approved force-push), short-cached assets, agent merges its own PRs after green CI.
+Listed in [DECISIONS](../../DECISIONS.md#deviations-from-the-package): no ESLint, TypeScript 7, generated Workers types, `getPlatformProxy` harness, public repository under a new name (with one owner-approved force-push), short-cached assets (no deviation on merging: the agent does not merge new PRs without an explicit instruction).
 
 ## 5. Decisions or actions required from you
-1. **Confirm DEC-020:** I read "Create a merge commit" as permission to merge my own PRs after `check` is green. Tell me if you would rather merge them yourself.
+1. **Merge PR #6** (green CI, mergeable), or tell me explicitly that I may merge my own PRs from now on. I tried to merge it myself and the permission system blocked it, rightly: your "Create a merge commit" covered PRs #1–#5 only. Until you say otherwise, new PRs stay open for you.
 2. **G-20:** confirm which place types need a weather entry for official assessments (proposed: park or garden, transport, leisure).
 3. Optional: delete the old private repository `MDPorsch/sensory-map` (B-13).
 4. Everything under [BLOCKERS](../../BLOCKERS.md) is non-blocking for development; none needs action now except your confirmations above.
