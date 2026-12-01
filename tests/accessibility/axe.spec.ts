@@ -39,6 +39,39 @@ test('axe also passes with the appearance menu changed after load', async ({ pag
   expect(await axeViolations(page)).toEqual([]);
 });
 
+// SM-001/SM-002/SM-003 states: a card re-described for another source and time of day, the out-of-date-list notice, and the
+// failure message, in every appearance.
+for (const mode of MODES) {
+  test.describe(`axe states: ${mode.name}`, () => {
+    test.use({ colorScheme: mode.colorScheme ?? 'light' });
+    test('filtered cards and the stale-list notice', async ({ page }) => {
+      await mode.setup(page);
+      await page.route('**/api/v1/locations', async (route) => {
+        const res = await route.fetch();
+        const body = (await res.json()) as { data: { locations: unknown[] } };
+        body.data.locations.pop(); // one place archived since the page was rendered
+        await route.fulfill({ response: res, json: body });
+      });
+      await page.goto('/');
+      await expect(page.locator('#stale-notice')).toBeVisible();
+      expect(await axeViolations(page)).toEqual([]);
+      await page.locator('.more-filters summary').click();
+      await page.getByRole('group', { name: 'Which information to use', exact: true }).getByLabel('Community contributions only').check();
+      await expect(page.locator('#results > li[data-filtered="true"]:not([hidden])').first()).toBeVisible();
+      expect(await axeViolations(page)).toEqual([]);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  });
+}
+
+test('axe: the filter failure message', async ({ page }) => {
+  await page.route('**/api/v1/locations', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  await page.goto('/');
+  await expect(page.locator('#filter-error')).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('canary: the axe harness really detects violations (so zero results above are meaningful)', async ({ page }) => {
   await page.goto('/guide');
   await page.evaluate(() => {

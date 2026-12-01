@@ -160,6 +160,11 @@ legend { font-weight: 700; padding-inline: .25rem; }
 .badge { display: inline-flex; align-items: center; gap: .375rem; border: 1px solid var(--border); background: var(--subtle); border-radius: 999px; padding: .125rem .75rem; font-size: .9375rem; font-weight: 700; width: fit-content; }
 .notice { border: 2px solid var(--border); border-inline-start-width: .5rem; border-radius: 8px; padding: .75rem 1rem; background: var(--surface); margin: 1rem 0; }
 .notice strong { display: block; }
+/* SM-001: when a card shows another source or one time of day, the line that says so is set apart (also stated in words). */
+.card[data-filtered="true"] [data-role="basis"] { color: var(--text); font-weight: 700; border-inline-start: .25rem solid var(--accent); padding-inline-start: .75rem; }
+/* SM-002: the page is older than the data. */
+#stale-notice { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; }
+#stale-notice p { margin: 0; }
 .empty { border: 1px dashed var(--border); border-radius: 12px; padding: 1rem; background: var(--surface); }
 
 /* ---- Profile ------------------------------------------------------------------------------- */
