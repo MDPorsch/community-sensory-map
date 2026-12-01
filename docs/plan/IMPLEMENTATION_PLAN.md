@@ -4,7 +4,7 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 
 ## Ways of working
 
-- **Branches and PRs.** One feature branch per phase (some phases split further). PRs are stacked: each targets the previous phase branch, so diffs stay reviewable. The agent never merges and never force-pushes. Because GitHub Free cannot protect `main` on a private repo (V-05), *the owner's merge is the approval gate*. Merge stacked PRs in order using "Create a merge commit" so later PRs retarget cleanly.
+- **Branches and PRs.** One feature branch per phase (some phases split further). PRs are stacked: each targets the previous phase branch, so diffs stay reviewable. The agent never merges and never force-pushes. `main` is protected (changes only by PR) and *the owner's merge is the approval gate* (ADR-0004, amended 1 Dec: the repository is public). Merge stacked PRs in order using "Create a merge commit" so later PRs retarget cleanly.
 - **Evidence.** A phase report in `docs/reports/Pn.md` lists what was built, commands run and their real results, and what was *not* done. Nothing is marked tested unless the command was executed; human assistive-technology checks are listed as not done until a person does them.
 - **Fictional data only.** Fixtures are labelled "Example City"/"Fictional …". No real venue names, no live keys, no remote D1 commands in any test script.
 - **Fail closed.** Missing write/admin config → 503 for those routes; public browse keeps working read-only.

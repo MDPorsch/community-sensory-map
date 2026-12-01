@@ -94,10 +94,20 @@ main { padding-block: 1.5rem 3rem; }
 .site-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-block: .5rem; }
 .brand { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 700; font-size: 1.25rem; color: var(--text); text-decoration: none; }
 .brand:hover { text-decoration: underline; }
+.site-menu { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; }
 .site-nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; }
 .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .site-nav a[aria-current="page"] { font-weight: 700; text-decoration-thickness: .16em; }
 .appearance { margin-inline-start: auto; display: flex; align-items: center; gap: .5rem; }
+/* Menu button: only on narrow screens and only with JavaScript. Without JS the links simply stay visible. */
+.site-header .menu-toggle { display: none; margin-inline-start: auto; } /* beats .btn, which is declared later */
+@media (max-width: 39.9375rem) {
+  .js .site-header .menu-toggle { display: inline-flex; }
+  .js .site-menu { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: .25rem; }
+  .js .site-header.menu-open .site-menu { display: flex; }
+  .js .site-nav ul { flex-direction: column; gap: 0; }
+  .js .appearance { margin-inline-start: 0; padding-block: .25rem; }
+}
 .site-footer { background: var(--surface); border-top: 1px solid var(--border); padding-block: 1.5rem; font-size: .9375rem; }
 .site-footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; margin: 0 0 1rem; }
 .site-footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }

@@ -3,7 +3,7 @@
 import { raw } from './html.ts';
 import type { SafeHtml } from './html.ts';
 
-export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'external-link', 'check', 'x'] as const;
+export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'menu', 'external-link', 'check', 'x'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
 export function isIconName(v: string): v is IconName {
@@ -20,6 +20,7 @@ const INNER: Record<IconName, string> = {
   'eye': '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" />',
   'door-open': '<path d="M10 21H2" /> <path d="M10 3H7a2 2 0 00-2 2v16" /> <path d="M14 12h.01" /> <path d="M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z" /> <path d="M22 21h-3" />',
   'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" />',
+  'menu': '<path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" />',
   'external-link': '<path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />',
   'check': '<path d="M20 6 9 17l-5-5" />',
   'x': '<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
@@ -27,7 +28,9 @@ const INNER: Record<IconName, string> = {
 
 /** Decorative inline icon. Stroke follows currentColor so it adapts to every theme and forced colours. */
 export function icon(name: IconName, size = 24): SafeHtml {
+  const inner = INNER[name];
+  if (inner === undefined) throw new Error(`unknown icon: ${name}`); // never render the text "undefined"
   return raw(
-    `<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${INNER[name]}</svg>`,
+    `<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`,
   );
 }

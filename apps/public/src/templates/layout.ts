@@ -43,20 +43,23 @@ ${config.appEnv === 'production' ? '' : raw('<meta name="robots" content="noinde
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-<header class="site-header">
+<header class="site-header" id="site-header">
   <div class="container">
     <a class="brand" href="/">${icon('map-pin', 24)}<span>Sensory Map</span></a>
-    <nav class="site-nav" aria-label="Main">
-      <ul>${NAV.map((n) => raw(`<li><a href="${n.href}"${current(o.path, n.href)}>${n.label}</a></li>`))}</ul>
-    </nav>
-    <div class="appearance js-only">
-      <label for="theme">Appearance</label>
-      <select id="theme" name="theme">
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-        <option value="contrast">High contrast</option>
-      </select>
+    <button type="button" class="btn secondary menu-toggle js-only" id="menu-toggle" aria-expanded="false" aria-controls="site-menu">${icon('menu', 20)}<span>Menu</span></button>
+    <div class="site-menu" id="site-menu">
+      <nav class="site-nav" aria-label="Main">
+        <ul>${NAV.map((n) => raw(`<li><a href="${n.href}"${current(o.path, n.href)}>${n.label}</a></li>`))}</ul>
+      </nav>
+      <div class="appearance js-only">
+        <label for="theme">Appearance</label>
+        <select id="theme" name="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="contrast">High contrast</option>
+        </select>
+      </div>
     </div>
   </div>
 </header>
@@ -76,6 +79,7 @@ ${o.main}
   </div>
 </footer>
 <script src="/assets/js/theme.js" defer></script>
+<script src="/assets/js/menu.js" defer></script>
 ${(o.scripts ?? []).map((s) => raw(`<script type="module" src="${s}"></script>`))}
 </body>
 </html>
