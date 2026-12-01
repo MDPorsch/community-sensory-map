@@ -1,0 +1,12 @@
+# Security and caching headers for STATIC assets served by Workers Static Assets.
+# Dynamic responses get theirs from the Worker (packages/shared/src/http.ts). Static files are not content-hashed,
+# so caching is deliberately short (spec 02: immutable only when hashed).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=()
+  X-Frame-Options: DENY
+/assets/*
+  Cache-Control: public, max-age=300
+/assets/fonts/*
+  Cache-Control: public, max-age=86400

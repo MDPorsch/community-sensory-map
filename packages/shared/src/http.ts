@@ -89,8 +89,8 @@ export function methodNotAllowedJson(allow: readonly string[], requestId: string
   return errorResponse(405, ERRORS.methodNotAllowed, requestId, { Allow: allow.join(', ') });
 }
 
-export function redirect(location: string, status: 301 | 308 = 308): Response {
-  const h = securityHeaders({ cache: 'no-store' });
+export function redirect(location: string, status: 301 | 308 = 308, requestId?: string): Response {
+  const h = securityHeaders(requestId ? { cache: 'no-store', requestId } : { cache: 'no-store' });
   h.set('Location', location);
   return new Response(null, { status, headers: h });
 }

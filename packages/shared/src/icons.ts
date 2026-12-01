@@ -6,6 +6,10 @@ import type { SafeHtml } from './html.ts';
 export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'external-link', 'check', 'x'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
+export function isIconName(v: string): v is IconName {
+  return (ICON_NAMES as readonly string[]).includes(v);
+}
+
 const INNER: Record<IconName, string> = {
   'volume-2': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
   'audio-waveform': '<path d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" />',

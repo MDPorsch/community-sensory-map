@@ -1,0 +1,84 @@
+import { html, raw } from '../../../../packages/shared/src/html.ts';
+import type { SafeHtml } from '../../../../packages/shared/src/html.ts';
+import { icon } from '../../../../packages/shared/src/icons.ts';
+import { FRAMEWORK_VERSION } from '../../../../packages/shared/src/framework.ts';
+import type { PublicConfig } from '../../../../packages/shared/src/config.ts';
+
+export interface PageOptions {
+  /** Page name; the document title becomes "Page name | Sensory Map". */
+  title: string;
+  description?: string;
+  config: PublicConfig;
+  /** Current path, used for aria-current in the navigation. */
+  path: string;
+  main: SafeHtml;
+  /** Extra same-origin scripts (module bundles) for this page. */
+  scripts?: readonly string[];
+}
+
+const NAV = [
+  { href: '/', label: 'Explore' },
+  { href: '/guide', label: 'How ratings work' },
+  { href: '/about', label: 'About' },
+] as const;
+
+function current(path: string, href: string): string {
+  const active = href === '/' ? path === '/' || path.startsWith('/locations/') : path === href;
+  return active ? ' aria-current="page"' : '';
+}
+
+export function layout(o: PageOptions): string {
+  const { config } = o;
+  const doc = html`<!doctype html>
+<html lang="en-GB" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${o.title} | Sensory Map</title>
+${o.description ? html`<meta name="description" content="${o.description}">` : ''}
+${config.appEnv === 'production' ? '' : raw('<meta name="robots" content="noindex, nofollow">')}
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/css/styles.css">
+<script src="/assets/js/theme-init.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/">${icon('map-pin', 24)}<span>Sensory Map</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>${NAV.map((n) => raw(`<li><a href="${n.href}"${current(o.path, n.href)}>${n.label}</a></li>`))}</ul>
+    </nav>
+    <div class="appearance js-only">
+      <label for="theme">Appearance</label>
+      <select id="theme" name="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="contrast">High contrast</option>
+      </select>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <div class="container">
+${o.main}
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <ul>
+      <li><a href="/accessibility">Accessibility</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/contact">Contact</a></li>
+    </ul>
+    <p>Sensory Map is run with ${config.partnerName}. Information comes from recorded visits and is not a guarantee. Rating framework version ${FRAMEWORK_VERSION}.</p>
+  </div>
+</footer>
+<script src="/assets/js/theme.js" defer></script>
+${(o.scripts ?? []).map((s) => raw(`<script type="module" src="${s}"></script>`))}
+</body>
+</html>
+`;
+  return doc.toString();
+}
