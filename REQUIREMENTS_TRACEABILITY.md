@@ -13,8 +13,8 @@ Last reviewed: 1 Dec 2026, after the independent engineering review (SM-001 to S
 |---|---:|---:|---|
 | Done | 117 | 46% | Implemented and covered by automated tests that have been run and passed |
 | Done-doc | 6 | 2% | A documentation or process requirement, met by the cited document (no code to test) |
-| Partial | 64 | 25% | Some of the requirement is implemented and tested; the rest is not |
-| Todo | 28 | 11% | Not implemented yet; planned in a later phase and not blocked |
+| Partial | 65 | 26% | Some of the requirement is implemented and tested; the rest is not |
+| Todo | 27 | 11% | Not implemented yet; planned in a later phase and not blocked |
 | Gated | 22 | 9% | Needs an owner, partner or provider action before it can be completed |
 | Human | 7 | 3% | Can only be verified by people (assistive technology, devices, co-design); never marked done by automation |
 | Superseded | 9 | 4% | Replaced by the owner's Product Direction v2 (spec/07); the replacing PD- requirement is named; kept for provenance, not outstanding |
@@ -36,7 +36,7 @@ Last reviewed: 1 Dec 2026, after the independent engineering review (SM-001 to S
 | T-A01 | 06 A01 | Admin auth: unauthenticated asset/API denied, forged JWT, wrong aud/issuer/alg/exp/email, missing config, role separation | Done | `apps/admin/src/auth.ts`, `apps/admin/src/app.ts`, `packages/shared/src/config.ts` | `tests/integration/admin-auth.test.ts` |
 | T-A02 | 06 A02 | Public Worker has no admin route, draft/archived/queue IDOR fails, role/source/status injection rejected | Partial | `apps/public/src/app.ts`, `packages/shared/src/validation.ts` | `tests/integration/routes.test.ts`, `tests/integration/db-read.test.ts`, `tests/unit/validation.test.ts` |
 | T-A03 | 06 A03 | CSRF Origin/MIME, oversized body, SQLi and XSS payloads escaped, bad URL schemes, traversal | Partial | `packages/shared/src/html.ts`, `apps/public/src/app.ts`, `apps/public/src/intake.ts` | `tests/unit/html-canonical.test.ts`, `tests/integration/routes.test.ts`, `tests/e2e/theme-nojs.spec.ts`, `tests/integration/intake.test.ts` |
-| T-A04 | 06 A04 | Turnstile invalid/expired/replayed/wrong hostname/action and network error leave no insert | Partial | `apps/public/src/turnstile.ts` | `tests/unit/turnstile.test.ts`, `tests/integration/intake.test.ts`, `tests/integration/requests.test.ts` |
+| T-A04 | 06 A04 | Turnstile invalid/expired/replayed/wrong hostname/action and network error leave no insert | Partial | `apps/public/src/turnstile.ts`, `apps/public/src/client/request.ts` | `tests/unit/turnstile.test.ts`, `tests/e2e/turnstile-widget.spec.ts`, `tests/integration/intake.test.ts`, `tests/integration/requests.test.ts`, `tests/integration/isolation.test.ts` |
 | T-A05 | 06 A05 | Duplicate request id same payload same receipt, changed payload 409, concurrent submissions once, retry after lost response | Partial | `packages/shared/src/canonical.ts`, `apps/public/src/intake.ts` | `tests/unit/html-canonical.test.ts`, `tests/integration/intake.test.ts`, `tests/e2e/share.spec.ts` |
 | T-A06 | 06 A06 | Atomic queue/day/key/location caps under parallel writes, pause race, counter expiry, no raw IP logs, 429 Retry-After | Todo | `packages/shared/src/intake.ts` | `tests/integration/intake.test.ts`, `tests/unit/ttl-cache.test.ts` |
 | T-A07 | 06 A07 | Two moderators race one version gives one winner and one audit row, suggestion approval leaves no orphan, atomic facility update, rollback | Done | `apps/admin/src/store.ts`, `migrations/0001_initial.sql` | `tests/integration/admin-moderation.test.ts`, `tests/integration/schema.test.ts` |
@@ -51,9 +51,9 @@ Last reviewed: 1 Dec 2026, after the independent engineering review (SM-001 to S
 | T-X02 | 06 X02 | Keyboard-only tasks, visible unobscured focus, skip link, no trap, native radios, error summary, map bypass | Partial | `apps/public/assets/css/styles.css` | `tests/e2e/reflow-structure.spec.ts`, `tests/e2e/menu.spec.ts` |
 | T-X03 | 06 X03 | VoiceOver macOS/iOS and NVDA/Windows testing of labels, announcements, tables, forms, map alternative | Human | — | — |
 | T-X04 | 06 X04 | Real iOS/Android, portrait/landscape, 320px/360px, 200% text, 400% zoom, touch targets, all themes | Human | — | — |
-| T-O01 | 06 O01 | Staging/production separation, no live data, deploy only reviewed main, failed tests block deploy, bindings and secret names verified | Gated | `scripts/lib/config-rules.ts`, `.github/workflows/ci.yml` | `tests/unit/config-rules.test.ts` |
-| T-O02 | 06 O02 | Tile quota/error, D1 failure, missing secrets, malformed public config, timeouts, rate limits degrade honestly with no write bypass | Partial | `apps/public/src/app.ts`, `packages/shared/src/config.ts` | `tests/integration/routes.test.ts`, `tests/unit/config.test.ts` |
-| T-O03 | 06 O03 | Export and restore into an isolated DB, release rollback with compatible schema, no lost moderation history | Todo | — | — |
+| T-O01 | 06 O01 | Staging/production separation, no live data, deploy only reviewed main, failed tests block deploy, bindings and secret names verified | Gated | `scripts/lib/config-rules.ts`, `.github/workflows/ci.yml`, `.github/workflows/staging.yml`, `scripts/lib/staging-overlay.ts` | `tests/unit/config-rules.test.ts`, `tests/unit/staging-overlay.test.ts`, `tests/unit/staging-guards.test.ts`, `tests/integration/isolation.test.ts` |
+| T-O02 | 06 O02 | Tile quota/error, D1 failure, missing secrets, malformed public config, timeouts, rate limits degrade honestly with no write bypass | Partial | `apps/public/src/app.ts`, `packages/shared/src/config.ts` | `tests/integration/routes.test.ts`, `tests/integration/isolation.test.ts`, `tests/integration/cache-invalidation.test.ts`, `tests/e2e/maptiler.spec.ts`, `tests/e2e/turnstile-widget.spec.ts` |
+| T-O03 | 06 O03 | Export and restore into an isolated DB, release rollback with compatible schema, no lost moderation history | Partial | `scripts/lib/staging-seed.ts` | `tests/integration/restore-rehearsal.test.ts`, `tests/integration/staging-seed.test.ts` |
 | T-O04 | 06 O04 | Page weight under 500KB, usable under 2s on a defined 4G profile, LCP 2.5s or less, CLS 0.1 or less, Lighthouse 90 or more, list payload 100KB or less (see G-26, G-27) | Partial | `packages/shared/src/list-model.ts`, `packages/shared/src/db.ts`, `scripts/measure-payload.ts`, `scripts/measure-cpu.ts` | `tests/integration/db-volume.test.ts`, `tests/integration/aggregate-sql.test.ts` |
 
 ## AGENTS.md — engineering mandate

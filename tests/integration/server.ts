@@ -13,6 +13,7 @@ import { fixtureInserts, renderSeedSql } from '../fixtures/index.ts';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const CONFIG = 'apps/public/wrangler.jsonc';
+const PUBLIC_CONFIG = CONFIG;
 
 /** Process groups of every server this module started, so nothing can outlive the test process. */
 const running = new Set<number>();
@@ -32,6 +33,8 @@ export interface Server {
   stop: () => Promise<void>;
   /** Run one SQL statement against THIS server's throw-away local database and return its rows (tests only). */
   query: (sql: string) => Record<string, unknown>[];
+  /** Where this server keeps its throw-away database (for export/restore rehearsals). */
+  persist: string;
 }
 
 export interface StartOptions {
@@ -48,6 +51,8 @@ export interface StartOptions {
    * server's own address, and intake un-paused. The committed configuration keeps every flag "false".
    */
   sharing?: boolean;
+  /** Which Worker to run (default: the public one), for example 'apps/admin/wrangler.jsonc'. */
+  config?: string;
   /** A fixed port (the preview); tests use a free one. */
   port?: number;
   /** Move every fixture visit date forward by this many days (the preview wants "recent" data on any day). */
@@ -78,6 +83,7 @@ export function buildAssets(): void {
 }
 
 export async function startServer(opts: StartOptions = {}): Promise<Server> {
+  const CONFIG = opts.config ?? PUBLIC_CONFIG;
   const dir = mkdtempSync(join(tmpdir(), 'sensory-map-test-'));
   const persist = join(dir, 'state');
   const port = opts.port ?? (await freePort());
@@ -142,7 +148,7 @@ export async function startServer(opts: StartOptions = {}): Promise<Server> {
     const out = JSON.parse(r.stdout) as { results?: Record<string, unknown>[] }[];
     return out[0]?.results ?? [];
   };
-  return { base, stop: cleanup, query };
+  return { base, stop: cleanup, query, persist };
 }
 
 
@@ -196,10 +202,14 @@ export async function makeSigner(): Promise<Signer> {
 
 export interface Stack {
   pub: Server;
+  /** A second public Worker process over the same database (separate memory), when asked for. */
+  pub2?: Server;
   admin: Server;
   signer: Signer;
   query: (sql: string) => Record<string, unknown>[];
   stop: () => Promise<void>;
+  /** The one database both Workers share. */
+  persist: string;
 }
 
 export interface StackOptions {
@@ -208,6 +218,8 @@ export interface StackOptions {
   /** Let people sign in from the admin sign-in page (the preview). Tests sign tokens themselves. */
   signInPage?: boolean;
   ports?: { pub: number; admin: number };
+  /** Also start a second public Worker process on the same database, to prove changes show in every process. */
+  secondPublic?: boolean;
   shiftDays?: number;
   extraSql?: string;
   /** Extra variables for either Worker. */
@@ -272,6 +284,9 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
 
   const cities = { CITY_BOUNDS_JSON: '[-30.0,10.0,-29.0,11.0]' };
   const pubLaunch = await launch('apps/public/wrangler.jsonc', pubPort, { PUBLIC_ORIGIN: pubBase, ADMIN_ORIGIN: adminBase, ...flagVars, ...cities, ...(opts.pubVars ?? {}) }, `${pubBase}/api/v1/config`);
+  const pub2Port = opts.secondPublic ? await freePort() : 0;
+  const pub2Base = `http://127.0.0.1:${pub2Port}`;
+  const pub2Launch = opts.secondPublic ? await launch('apps/public/wrangler.jsonc', pub2Port, { PUBLIC_ORIGIN: pub2Base, ADMIN_ORIGIN: adminBase, ...flagVars, ...cities, ...(opts.pubVars ?? {}) }, `${pub2Base}/api/v1/config`) : null;
   let adminLaunch: { stop: () => void };
   try {
     adminLaunch = await launch(
@@ -294,9 +309,10 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
   const stop = async (): Promise<void> => {
     adminLaunch.stop();
     pubLaunch.stop();
+    pub2Launch?.stop();
     await new Promise((r) => setTimeout(r, 500));
     rmSync(dir, { recursive: true, force: true });
   };
   const nothing = async (): Promise<void> => undefined;
-  return { pub: { base: pubBase, stop: nothing, query }, admin: { base: adminBase, stop: nothing, query }, signer, query, stop };
+  return { pub: { base: pubBase, stop: nothing, query, persist }, ...(opts.secondPublic ? { pub2: { base: pub2Base, stop: nothing, query, persist } } : {}), admin: { base: adminBase, stop: nothing, query, persist }, signer, query, stop, persist };
 }

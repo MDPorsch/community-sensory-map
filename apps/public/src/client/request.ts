@@ -12,6 +12,7 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
   const requestId = crypto.randomUUID();
   const send = document.getElementById('send') as HTMLButtonElement | null;
   let widgetToken = '';
+  let widgetFailed = false; // the check reported that it cannot run: waiting would not help
 
   const fail = (message: string): void => {
     errorBox.textContent = message;
@@ -39,7 +40,27 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
     script.async = true;
     script.onload = () => {
       const ts = (window as unknown as { turnstile?: { render: (el: string, o: Record<string, unknown>) => void } }).turnstile;
-      ts?.render('#turnstile', { sitekey: form.dataset['sitekey'] ?? '', action: form.dataset['action'] ?? '', callback: (token: string) => (widgetToken = token), 'expired-callback': () => (widgetToken = '') });
+      ts?.render('#turnstile', {
+        sitekey: form.dataset['sitekey'] ?? '',
+        action: form.dataset['action'] ?? '',
+        // Managed mode decides for itself; "interaction-only" shows nothing at all unless a person is asked to do something,
+        // so most people never see the check. It follows the page's light or dark appearance.
+        appearance: 'interaction-only',
+        theme: 'auto',
+        'refresh-expired': 'auto',
+        callback: (token: string) => {
+          widgetToken = token;
+          widgetFailed = false;
+        },
+        'expired-callback': () => (widgetToken = ''),
+        'error-callback': () => {
+          widgetToken = '';
+          widgetFailed = true;
+          fail('The check that this is a person could not run. Please try again, or contact us instead.');
+          return true;
+        },
+        'timeout-callback': () => (widgetToken = ''),
+      });
     };
     script.onerror = () => fail('The check that this is a person could not load. Please try again later.');
     document.head.append(script);
@@ -68,7 +89,6 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
   const submit = async (): Promise<void> => {
     clearErrors();
     const kind = form.dataset['kind'];
-    const token = mode === 'widget' ? widgetToken : TEST_DOUBLE_TOKEN;
     // Plain-language checks first, next to the field; the server checks everything again.
     const local: Record<string, string> = {};
     if (kind === 'suggestion') {
@@ -82,7 +102,11 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
       showFieldErrors(local);
       return fail('Some answers need another look.');
     }
-    if (token === '') return fail('Please complete the check that this is a person.');
+    // The check usually finishes by itself while the person fills the form; if they were quick, give it a few seconds.
+    for (let waited = 0; mode === 'widget' && widgetToken === '' && !widgetFailed && waited < 8000; waited += 200) await new Promise((r) => setTimeout(r, 200));
+    const token = mode === 'widget' ? widgetToken : TEST_DOUBLE_TOKEN;
+    if (token === '' && widgetFailed) return fail('The check that this is a person could not run. Please try again, or contact us instead.');
+    if (token === '') return fail('Please complete the check that this is a person. If a box has appeared, tick it, then press Send again.');
 
     const body = kind === 'suggestion'
       ? { request_id: requestId, name: value('name'), address: value('address'), category: value('category'), note: value('note'), turnstile_token: token }

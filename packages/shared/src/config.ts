@@ -107,6 +107,11 @@ export function parsePublicConfig(env: Record<string, unknown>): ConfigResult {
   const supportEmail = email(env, 'SUPPORT_EMAIL', problems);
   const privacyEmail = email(env, 'PRIVACY_EMAIL', problems);
 
+  // Outside local and test there is no test double: without a real Turnstile site key nothing a visitor can send is switched
+  // on, whatever the flags say, so a form can never be offered with no person check behind it. Browsing is unaffected.
+  const sharingPossible = appEnv === 'local' || appEnv === 'test' || optional(env, 'TURNSTILE_SITE_KEY') !== null;
+  for (const key of ['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS']) if (!sharingPossible) flagValues[key] = false;
+
   if (problems.length > 0 || !bounds) return { ok: false, problems: problems.length > 0 ? problems : ['configuration is invalid'] };
 
   return {

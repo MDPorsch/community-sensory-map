@@ -54,6 +54,7 @@ export function shell(o: Shell): string {
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
+${o.config.appEnv === 'staging' ? html`<p class="env-banner" role="note">Test version: everything in this team area is made up.</p>` : ''}
 <header class="site-header" id="site-header">
   <div class="container">
     <a class="brand" href="/"><span class="ico">${icon('leaf', 22)}</span><span>Sensory Map</span></a>

@@ -46,6 +46,7 @@ ${config.appEnv === 'production' ? '' : raw('<meta name="robots" content="noinde
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
+${config.appEnv === 'staging' ? html`<p class="env-banner" role="note">Test version: the places and reports on this site are made up. Please do not rely on them.</p>` : ''}
 <header class="site-header" id="site-header">
   <div class="container">
     <a class="brand" href="/"><span class="ico">${icon('leaf', 22)}</span><span>Sensory Map</span></a>

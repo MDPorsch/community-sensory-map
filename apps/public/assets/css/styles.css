@@ -334,3 +334,9 @@ summary { font-weight: 700; cursor: pointer; min-height: 2.75rem; display: flex;
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 .suggest-link { margin-top: 1.5rem; color: var(--muted); }
+
+/* Shown only on the staging site, so nobody mistakes made-up places for real ones. */
+.env-banner { margin: 0; padding: .5rem 1rem; background: var(--note-bg); color: var(--note-ink); font-size: .9375rem; text-align: center; }
+/* Short forms: fields use the width they are given, so a phone is not left with half-width boxes. */
+.share input[type="text"], .share textarea { width: 100%; max-width: 36rem; }
+.share select { width: 100%; max-width: 24rem; }

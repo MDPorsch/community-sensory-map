@@ -27,10 +27,10 @@ Legend: 🔴 blocks release · 🟠 blocks staging · 🟡 blocks a feature · �
 
 | # | Item | Blocks | What to supply |
 |---|---|---|---|
-| B1 | 🟠 Cloudflare account (org-owned, MFA, `workers.dev` subdomain) | Any deployment | Account ID (identifier), Workers names/URLs once created |
+| B1 | ✅ **Provided 2 Dec 2026** (account id and workers.dev subdomain; kept in the git-ignored `staging.env`). Remaining: approve the staging plan | Any deployment | `npm run staging -- plan`, then "approved" |
 | B2 | 🟠 D1 databases `sensory-map-prod` and `sensory-map-staging` | Staging/prod | Database names and IDs (not secrets) |
 | B3 | 🟠 Cloudflare Access (free Zero Trust, email OTP) protecting the **admin** Worker, separate staging app | Admin, all writes | Team issuer URL and one AUD per environment; two test emails (one allowed, one not). If Access is unavailable: admin/writes stay disabled — no homemade passwords |
-| B4 | 🟠 Turnstile widgets (prod + staging, exact hostnames) | Public intake | Site keys (public). Secret keys go straight into `wrangler secret put` |
+| B4 | 🟠 Turnstile: **staging widget created 2 Dec 2026** (Managed mode, staging hostname only; secret in your Keychain). Production widget still to do, separately | Public intake | Approval to create the production widget when production is approved |
 | B5 | 🟡 MapTiler free account, origin-restricted key per environment, terms check for non-commercial charity use | Live basemap | Public keys + allowed hosts. Without it: list-first mode, map shows "unavailable" |
 | B6 | 🟠 Deployment path: `wrangler login` run by you **or** a scoped API token in a protected GitHub environment | Deploy | Choose one; never paste tokens in chat |
 | B7 | ⚪ Moderator emails via protected admin configuration | Admin roles | `STAFF_ALLOWLIST_JSON` as a Worker secret |
