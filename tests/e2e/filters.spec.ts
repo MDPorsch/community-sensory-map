@@ -46,12 +46,18 @@ test.describe('search and sort', () => {
     await page.selectOption('#sort', 'az');
     await expect.poll(() => visibleNames(page)).toEqual(az);
   });
-  test('typing never steals focus and does not touch the URL or storage', async ({ page }) => {
+  test('typing never steals focus, sends nothing, and does not touch the URL or storage', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
     await search(page).pressSequentially('lib');
     await expect(count(page)).toHaveText('1 place matches.');
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('q');
     expect(page.url()).toBe(`${new URL(page.url()).origin}/`);
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+    await pick(page, 'Sound level', '2: Quiet');
+    await page.selectOption('#sort', 'za');
+    await expect(count(page)).toContainText('places match.');
+    expect(requests).toEqual([]); // the query and every choice stay in the browser: no request of any kind was made
   });
 });
 
