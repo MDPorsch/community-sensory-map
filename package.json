@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "lint": "node scripts/lint.mjs",
-    "typecheck": "npm run types --silent && tsc -p packages/shared && tsc -p scripts && tsc -p tests && tsc -p apps/public && tsc -p apps/public/tsconfig.client.json && tsc -p apps/admin",
+    "typecheck": "npm run types --silent && tsc -p packages/shared && tsc -p scripts && tsc -p tests && tsc -p tests/tsconfig.browser.json && tsc -p apps/public && tsc -p apps/public/tsconfig.client.json && tsc -p apps/admin",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --project unit --coverage",
@@ -25,9 +25,14 @@
     "types": "wrangler types --config apps/public/wrangler.jsonc apps/public/worker-configuration.d.ts > /dev/null && wrangler types --config apps/admin/wrangler.jsonc apps/admin/worker-configuration.d.ts > /dev/null",
     "build": "node scripts/build.mjs",
     "dev:public": "npm run build --silent && wrangler dev --config apps/public/wrangler.jsonc --persist-to .wrangler/state --port 8787",
-    "dev:admin": "npm run build --silent && wrangler dev --config apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788"
+    "dev:admin": "npm run build --silent && wrangler dev --config apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788",
+    "test:e2e": "playwright test tests/e2e",
+    "test:a11y": "playwright test tests/accessibility",
+    "check:browser": "npm run test:e2e && npm run test:a11y"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",

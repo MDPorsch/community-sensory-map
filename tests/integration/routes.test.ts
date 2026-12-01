@@ -3,19 +3,12 @@
 // O02 (bad config and database failure degrade honestly), U01 (no-JS list/profile are real HTML), spec 02/03 conventions.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildFixtures, PRIVATE_MARKERS } from '../fixtures/index.ts';
+import { HOSTILE_ID, HOSTILE_SQL } from '../fixtures/hostile.ts';
 import { buildAssets, startServer } from './server.ts';
 import type { Server } from './server.ts';
 
 const fx = buildFixtures();
 const id = (k: string) => fx.names[k] as string;
-const HOSTILE_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
-// A published place whose name/address look like markup/attributes: it must always be escaped at the sink.
-const EXTRA_SQL = `
-INSERT INTO locations (id, name, address, category, longitude, latitude, status, verification, operational_status, public_summary, refuge_status, refuge_note, created_at, updated_at, version)
-VALUES ('${HOSTILE_ID}', '<img src=x onerror=alert(1)> & "Quotes"', '" onmouseover="alert(2)" x=''', 'other', -29.5, 10.5, 'published', 'community', 'unknown', '<script>alert(3)</script>', 'unknown', '', '2026-11-01T10:00:00Z', '2026-11-01T10:00:00Z', 1);
-INSERT INTO facilities (location_id, facility) VALUES ('${HOSTILE_ID}', 'seating');
-`;
-
 let main: Server;
 let noDb: Server;
 let badConfig: Server;
@@ -25,7 +18,7 @@ beforeAll(async () => {
   buildAssets();
   // Sequential on purpose: if one fails to start, everything already running is stopped (no leaked servers).
   try {
-    for (const opts of [{ extraSql: EXTRA_SQL }, { migrate: false }, { vars: { CITY_TIME_ZONE: 'Mars/Base' } }]) {
+    for (const opts of [{ extraSql: HOSTILE_SQL }, { migrate: false }, { vars: { CITY_TIME_ZONE: 'Mars/Base' } }]) {
       started.push(await startServer(opts));
     }
   } catch (e) {
