@@ -18,7 +18,7 @@ Actual results of commands run from the repository root under Node 24.23.0 on 1 
 | Dependencies | `npm audit --audit-level=high` | all direct and transitive | 0 vulnerabilities |
 | Leak check | `pgrep -f 'sensory-map-test-\|workerd serve'` after the run | test servers | 0 left running |
 
-**Total executed locally: 1,223 tests** (709 + 100 + 238 + 176). The branch `fix/review-sm-001-005` has not been through CI yet (no PR is open for it); WebKit runs there. Continuous integration on GitHub (Ubuntu, all three engines incl. WebKit): PRs #1–#6 and `main` after the merges — all green; the result for this branch is recorded on its PR.
+**Total executed locally: 1,223 tests** (709 + 100 + 238 + 176). **Continuous integration (Ubuntu, all three engines including WebKit):** PR #8 (the review fixes) and PR #9 (designs and docs) both green on 1 Dec 2026 (7m06s and 6m52s). On #8: 18 unit files, 6 integration files (100 tests), end-to-end **357 passed** (119 × 3 engines) and axe **264 passed** (88 × 3 engines), 0 failed. Continuous integration on GitHub (Ubuntu, all three engines incl. WebKit): PRs #1–#6 and `main` after the merges — all green; the result for this branch is recorded on its PR.
 
 ## Coverage (unit tests only)
 
@@ -44,7 +44,7 @@ Actual results of commands run from the repository root under Node 24.23.0 on 1 
 | 1 Dec | P2c-1 menu | 440 | 77 | 219 | 246 | CI green (5m45s) |
 | 1 Dec | P2c-2 tracking | 475 | 85 | 219 | 246 | + dependency allowlist, db-local guards, G-22 regression, traceability checker (3 engines, before the filters) |
 | 1 Dec | P2c-3 filters | 475 | 85 | 96 × 2 | 82 × 2 | + 23 filter tests per engine; Chromium and Firefox local, WebKit in CI (screen locked locally) |
-| 1 Dec | Review SM-001..005 | 709 | 100 | 119 × 2 | 88 × 2 | + card view, snapshot, header matrix, plain language, design tokens; volume, drift; 23 integrity tests and 6 axe states per engine. Chromium and Firefox local; not yet through CI |
+| 1 Dec | Review SM-001..005 | 709 | 100 | 119 × 2 | 88 × 2 | + card view, snapshot, header matrix, plain language, design tokens; volume, drift; 23 integrity tests and 6 axe states per engine. Chromium and Firefox local; CI green on three engines (357 e2e + 264 axe on #8) |
 
 ## Review remediation: what the new tests prove (1 Dec 2026)
 

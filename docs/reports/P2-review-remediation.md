@@ -1,6 +1,6 @@
 # Phase report: independent review remediation and Product Direction v2
 
-1 December 2026. Branch `fix/review-sm-001-005` (stacked on PR #7). Nothing deployed, no cost, no credentials, nothing merged.
+1 December 2026. PRs [#8](https://github.com/MDPorsch/community-sensory-map/pull/8) (fixes, stacked on #7) and [#9](https://github.com/MDPorsch/community-sensory-map/pull/9) (designs and docs, stacked on #8). Nothing deployed, no cost, no credentials, nothing merged.
 
 ## 1. What has been implemented
 
@@ -29,7 +29,7 @@
 | Unit (+ coverage) | **709 passed** (was 475); 95.3 % statements, 93.0 % branches, floor 85 % |
 | Integration (real D1 emulator and real `wrangler dev`) | **100 passed** (was 85) |
 | Browser, Chromium and Firefox, locally | e2e **238** and axe **176**, all passed (was 192 and 164) |
-| WebKit and the three-engine CI run | **Not run for this branch yet** (no PR open; the Mac's screen-lock problem is unchanged, G-25) |
+| CI on GitHub, all three engines including WebKit | PR #8 and PR #9 **green**; on #8 end-to-end 357 and axe 264 passed (119 and 88 per engine), 0 failed. WebKit is not run locally (G-25) |
 | Mutation checks | Disabling the header fix fails 40 of 73 header tests; reverting the driven join fails the plan and both cost tests |
 
 **D1 cost of the list read, measured** (local emulator, synthetic data, one run; `npm run measure:d1`):
@@ -49,7 +49,7 @@ Doubling the old history changes the new read by under 2 %; the old read paid fo
 - The real edge's HSTS behaviour cannot be verified without a deployment; the check to run afterwards is A14 in the owner gates.
 - The current card still shows the old layout; it is about to be replaced (the logic underneath is reusable).
 - Human work is still outstanding: screen readers, real devices, co-design, the formal audit.
-- Not yet through CI; PRs #6 and #7 are still waiting for your merge.
+- PRs #6 and #7 are still waiting for your merge; #8 and #9 stack on them.
 
 ## 4. Architectural or design deviations from the specification
 
