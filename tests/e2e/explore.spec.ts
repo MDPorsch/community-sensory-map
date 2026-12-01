@@ -317,6 +317,8 @@ test.describe('phone width', () => {
     await expect(page.locator('#prefs')).toBeHidden();
     const mid = await page.$$eval('#view-switch, #prefs-toggle', (els) => els.map((e) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
     expect(Math.abs((mid[0] as number) - (mid[1] as number))).toBeLessThan(2); // one row
+    const right = await page.$eval('#prefs-toggle', (e) => e.getBoundingClientRect().right);
+    expect(right).toBeLessThan(390 - 16 + 1); // with room to spare inside the page margin, so font metrics cannot wrap it
     await expect(page.locator('#results')).toBeHidden(); // map view on a phone shows the map, not both
     await page.getByRole('button', { name: /^Fictional Orchard Park, Park or garden\./ }).focus();
     await page.keyboard.press('Enter');

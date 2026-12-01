@@ -172,7 +172,9 @@ legend { font-weight: 700; padding: 0; margin-bottom: .5rem; display: flex; alig
 .prefs-btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: 0 .9rem; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .prefs-btn .count { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding-inline: .35rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .875rem; }
 @media (max-width: 30rem) {
-  .switch button { padding: 0 .6rem; gap: .35rem; }
+  /* Map | List and Preferences must share one row on a phone whatever the font metrics: words only, no icons in the switch. */
+  .switch button { padding: 0 .75rem; }
+  .switch .icon { display: none; }
   .prefs-btn { padding: 0 .7rem; gap: .4rem; }
 }
 .prefs-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
