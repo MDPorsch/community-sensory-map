@@ -3,7 +3,7 @@
 import { raw } from './html.ts';
 import type { SafeHtml } from './html.ts';
 
-export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'menu', 'external-link', 'check', 'x'] as const;
+export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'menu', 'external-link', 'check', 'x', 'search', 'map', 'list', 'sliders-horizontal', 'chevron-down', 'leaf', 'arrow-right', 'message-circle', 'clock', 'info'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
 export function isIconName(v: string): v is IconName {
@@ -24,6 +24,16 @@ const INNER: Record<IconName, string> = {
   'external-link': '<path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />',
   'check': '<path d="M20 6 9 17l-5-5" />',
   'x': '<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
+  'search': '<path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" />',
+  'map': '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" />',
+  'list': '<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />',
+  'sliders-horizontal': '<path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" />',
+  'chevron-down': '<path d="m6 9 6 6 6-6" />',
+  'leaf': '<path d="M11 20a10 10 0 0010-10 25.9 25.9 0 00-1.04-7.281 1 1 0 00-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0011 20" /> <path d="M2 21a5 5 0 012.911-4.544C7.613 15.212 8.351 15.24 11 13" />',
+  'arrow-right': '<path d="M5 12h14" /> <path d="m12 5 7 7-7 7" />',
+  'message-circle': '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />',
+  'clock': '<circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" />',
+  'info': '<circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" />',
 };
 
 /** Decorative inline icon. Stroke follows currentColor so it adapts to every theme and forced colours. */

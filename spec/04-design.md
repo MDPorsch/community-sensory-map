@@ -1,3 +1,5 @@
+> **Superseded in part (1 December 2026).** The owner's Product Direction Change replaces the public-facing design in this document wherever it conflicts, notably the Explore page, cards, filters, profile layout, map placement and the contribution flow. See [07-product-direction-v2.md](07-product-direction-v2.md) for the supersession table and the replacing requirements (`PD-01` to `PD-20`). Accessibility, contrast, reflow, keyboard, no-JavaScript and security requirements below remain in force.
+
 # 04 — Product design and accessibility specification
 
 ## Visual direction

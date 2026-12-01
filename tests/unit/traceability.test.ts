@@ -49,6 +49,18 @@ describe('the rule: Done needs automated tests', () => {
   });
 });
 
+describe('Superseded: replaced by the owner direction, never silently', () => {
+  const sup = (id: string, req: string) => `| ${id} | src | ${req} | Superseded | — | — |`;
+  it('must name the replacing PD requirement', () => {
+    expect(check(table(sup('DS-10', 'Explore page (replaced)'))).join(' ')).toMatch(/must name the replacing requirement/);
+    expect(check(table(sup('DS-10', 'Explore page (replaced by PD-06)')))).toEqual([]);
+  });
+  it('is counted separately and is not outstanding work', () => {
+    const rows = parseMatrix(table(sup('DS-10', 'x (PD-06)'), row('A-2', 'Todo')));
+    expect(summarize(rows)).toMatchObject({ Superseded: 1, Todo: 1, total: 2 });
+  });
+});
+
 describe('summary block', () => {
   const rows = parseMatrix(table(row('A-1', 'Done', '—', '`tests/unit/x.test.ts`'), row('A-2', 'Todo'), row('A-3', 'Todo')));
   it('counts per status', () => expect(summarize(rows)).toMatchObject({ Done: 1, Todo: 2, total: 3 }));

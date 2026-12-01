@@ -4,20 +4,21 @@ Every requirement in the supplied engineering package (`AGENTS.md`, `spec/01`–
 
 **The rule, enforced by `tests/unit/traceability.test.ts` and `npm run docs:check`:** a row may be `Done` only if it cites at least one automated test file that exists. Every file cited anywhere must exist. A requirement that is partly built stays `Partial`. People-only checks stay `Human`. Provider/owner actions stay `Gated`. After editing, run `npm run docs:traceability` to refresh the summary.
 
-Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mobile menu). Companion documents: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [PROGRESS](PROGRESS.md), [DECISIONS](DECISIONS.md), [BLOCKERS](BLOCKERS.md), [TEST_RESULTS](TEST_RESULTS.md).
+Last reviewed: 1 Dec 2026, after the independent engineering review (SM-001 to SM-005 resolved) and the Product Direction Change (spec/07, PD-01 to PD-20, nine requirements superseded). Companion documents: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md), [PROGRESS](PROGRESS.md), [DECISIONS](DECISIONS.md), [BLOCKERS](BLOCKERS.md), [TEST_RESULTS](TEST_RESULTS.md).
 
 ## Summary
 
 <!-- summary:start -->
 | Status | Count | Share | Meaning |
 |---|---:|---:|---|
-| Done | 86 | 39% | Implemented and covered by automated tests that have been run and passed |
-| Done-doc | 4 | 2% | A documentation or process requirement, met by the cited document (no code to test) |
-| Partial | 58 | 26% | Some of the requirement is implemented and tested; the rest is not |
-| Todo | 49 | 22% | Not implemented yet; planned in a later phase and not blocked |
-| Gated | 21 | 9% | Needs an owner, partner or provider action before it can be completed |
-| Human | 5 | 2% | Can only be verified by people (assistive technology, devices, co-design); never marked done by automation |
-| **Total** | **223** | | |
+| Done | 88 | 35% | Implemented and covered by automated tests that have been run and passed |
+| Done-doc | 5 | 2% | A documentation or process requirement, met by the cited document (no code to test) |
+| Partial | 60 | 24% | Some of the requirement is implemented and tested; the rest is not |
+| Todo | 55 | 22% | Not implemented yet; planned in a later phase and not blocked |
+| Gated | 25 | 10% | Needs an owner, partner or provider action before it can be completed |
+| Human | 7 | 3% | Can only be verified by people (assistive technology, devices, co-design); never marked done by automation |
+| Superseded | 9 | 4% | Replaced by the owner's Product Direction v2 (spec/07); the replacing PD- requirement is named; kept for provenance, not outstanding |
+| **Total** | **249** | | |
 <!-- summary:end -->
 
 ## Acceptance tests (spec 06 "Required tests")
@@ -26,7 +27,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 |---|---|---|---|---|---|
 | T-D01 | 06 D01 | Invalid coordinates/enums, null vs 0, string/float ratings, impossible/future/old dates, unknown keys are rejected | Done | `packages/shared/src/validation.ts`, `packages/shared/src/dates.ts` | `tests/unit/validation.test.ts`, `tests/unit/dates.test.ts`, `tests/integration/schema.test.ts` |
 | T-D02 | 06 D02 | Quick keys exactly 4, detailed exactly 8, hidden extra keys and all-null rejected, note limits, nine facilities in official | Done | `packages/shared/src/validation.ts` | `tests/unit/validation.test.ts` |
-| T-D03 | 06 D03 | Approved-only, same-framework-only, published-only, inclusive 365-day window, null is not zero, old official history visible | Done | `packages/shared/src/aggregation.ts`, `packages/shared/src/read-model.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts`, `tests/integration/routes.test.ts` |
+| T-D03 | 06 D03 | Approved-only, same-framework-only, published-only, inclusive 365-day window, null is not zero, old official history visible | Done | `packages/shared/src/aggregation.ts`, `packages/shared/src/read-model.ts`, `packages/shared/src/db.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts`, `tests/integration/routes.test.ts`, `tests/integration/db-volume.test.ts` |
 | T-D04 | 06 D04 | Histogram medians: [0,2,0,0,2] gives 2 to 5, [1,0,0,0,0] gives 1, all null has no median, [0,2,2,0,0] gives 2 to 3 | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts` |
 | T-D05 | 06 D05 | Source split, per-dimension vs per-submission counts, no unique-people claim, official and community never averaged, empty band is insufficient | Done | `packages/shared/src/aggregation.ts`, `packages/shared/src/filtering.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/filtering.test.ts` |
 | T-D06 | 06 D06 | Filter values OR, dimensions AND, mask semantics, null is insufficient, no filters returns all, no false match across separate visits | Done | `packages/shared/src/filtering.ts` | `tests/unit/filtering.test.ts` |
@@ -53,7 +54,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | T-O01 | 06 O01 | Staging/production separation, no live data, deploy only reviewed main, failed tests block deploy, bindings and secret names verified | Gated | `scripts/lib/config-rules.ts`, `.github/workflows/ci.yml` | `tests/unit/config-rules.test.ts` |
 | T-O02 | 06 O02 | Tile quota/error, D1 failure, missing secrets, malformed public config, timeouts, rate limits degrade honestly with no write bypass | Partial | `apps/public/src/app.ts`, `packages/shared/src/config.ts` | `tests/integration/routes.test.ts`, `tests/unit/config.test.ts` |
 | T-O03 | 06 O03 | Export and restore into an isolated DB, release rollback with compatible schema, no lost moderation history | Todo | — | — |
-| T-O04 | 06 O04 | Page weight under 500KB, usable under 2s on a defined 4G profile, LCP 2.5s or less, CLS 0.1 or less, Lighthouse 90 or more, list payload 100KB or less | Todo | — | — |
+| T-O04 | 06 O04 | Page weight under 500KB, usable under 2s on a defined 4G profile, LCP 2.5s or less, CLS 0.1 or less, Lighthouse 90 or more, list payload 100KB or less (see G-26, G-27) | Todo | — | — |
 
 ## AGENTS.md — engineering mandate
 
@@ -80,7 +81,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | PR-04 | 01 Scope | Separate default-off flag for community-only locations; approved suggestions stay draft when off | Partial | `packages/shared/src/config.ts` | `tests/unit/config.test.ts` |
 | PR-05 | 01 Scope | Official mode: authenticated assessors enter, review and approve; two-day/two-band rules; no automatic badge | Todo | — | — |
 | PR-06 | 01 Scope | Excluded: accounts, uploads, geocoding, tracking, live data, predictions, auto-publishing, paid features, multi-city, user HTML | Done | `package.json`, `apps/public/src/templates/layout.ts` | `tests/unit/dependencies.test.ts`, `tests/integration/routes.test.ts` |
-| PR-07 | 01 Journeys | Visitor: list first, search and filter, cards, profile, optional map, guide, contact; no onboarding modal or account wall | Partial | `apps/public/src/templates/explore.ts`, `apps/public/src/templates/profile.ts` | `tests/e2e/theme-nojs.spec.ts`, `tests/integration/routes.test.ts` |
+| PR-07 | 01 Journeys | Visitor: list first, search and filter, cards, profile, optional map, guide, contact; no onboarding modal or account wall (replaced by PD-06: map and list equal, concise cards) | Superseded | `apps/public/src/templates/explore.ts`, `apps/public/src/templates/profile.ts` | `tests/e2e/theme-nojs.spec.ts`, `tests/integration/routes.test.ts` |
 | PR-08 | 01 Journeys | Contributor journeys: share experience (quick/detailed, preview), suggest a place with duplicate search, correction | Todo | — | — |
 | PR-09 | 01 Journeys | Moderator journey: sign in, queue, compare, approve or reject with reason, edit official fields, audit log | Todo | — | — |
 | PR-10 | 01 Roles | Staff allowlist roles; assessor cannot approve own observation; official publication needs a distinct second reviewer; partner approval recorded explicitly | Partial | `migrations/0001_initial.sql` | `tests/integration/schema.test.ts` |
@@ -103,10 +104,10 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | PR-27 | 01 Facilities | Refuge status maintained separately with note and date, never derived from the exit score | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts` |
 | PR-28 | 01 Aggregation | Official and community are separate evidence sets; only approved current-framework observations on published locations; no trend claims | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts`, `tests/integration/db-read.test.ts` |
 | PR-29 | 01 Aggregation | Community shows median categories (two middle categories when even), range, distribution, count, latest date; never decimals | Done | `packages/shared/src/aggregation.ts`, `packages/shared/src/present.ts` | `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts` |
-| PR-30 | 01 Aggregation | 365-day inclusive window; older records excluded from summary; official history kept | Done | `packages/shared/src/dates.ts`, `packages/shared/src/read-model.ts` | `tests/unit/dates.test.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts` |
+| PR-30 | 01 Aggregation | 365-day inclusive window; older records excluded from summary; official history kept | Done | `packages/shared/src/dates.ts`, `packages/shared/src/read-model.ts`, `packages/shared/src/db.ts` | `tests/unit/dates.test.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/present-readmodel.test.ts`, `tests/integration/db-volume.test.ts` |
 | PR-31 | 01 Aggregation | No score when count is zero; counts are contributions, not people; volume labels 1-4, 5-14, 15-29, 30+ | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts` |
-| PR-32 | 01 Aggregation | Show official evidence by default for verified sites; user can choose community | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/filtering.test.ts` |
-| PR-33 | 01 Filtering | Conservative predicate against one evidence set; time band restricts; insufficient data reported; OR within, AND across; facilities use maintained statuses | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
+| PR-32 | 01 Aggregation | Show official evidence by default for verified sites; user can choose community | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts`, `packages/shared/src/card-view.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/aggregation.test.ts`, `tests/unit/filtering.test.ts`, `tests/unit/card-view.test.ts`, `tests/e2e/filters-integrity.spec.ts` |
+| PR-33 | 01 Filtering | Conservative predicate against one evidence set; time band restricts; insufficient data reported; OR within, AND across; facilities use maintained statuses | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts`, `tests/e2e/filters-integrity.spec.ts` |
 | PR-34 | 01 Filtering | No ranking; stable alphabetical order; diacritic-insensitive search; query never transmitted or stored | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
 | PR-35 | 01 Filtering | Cap of 250 published locations; refuse further publication with an admin warning | Partial | `packages/shared/src/db.ts` | `tests/integration/db-read.test.ts` |
 | PR-36 | 01 Moderation | Reject spam, duplicates, private places, personal data; clear pending message and non-identifying receipt; human alternative if CAPTCHA inaccessible | Todo | — | — |
@@ -134,15 +135,15 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | AR-13 | 02 Config | .dev.vars git-ignored with an example only; no remote=true bindings; test-only mock Turnstile/Access refused in production | Partial | `.dev.vars.example`, `scripts/lib/lint-rules.ts` | `tests/unit/lint-rules.test.ts` |
 | AR-14 | 02 Config | Public run_worker_first lists dynamic routes; admin run_worker_first is true; asset routing semantics verified | Done | `apps/public/wrangler.jsonc`, `scripts/lib/config-rules.ts` | `tests/unit/config-rules.test.ts`, `tests/integration/routes.test.ts` |
 | AR-15 | 02 Config | Unknown routes 404 with no SPA fallback; GET/HEAD only on pages; 405 with Allow; one trailing-slash 308; POST never redirected | Done | `apps/public/src/app.ts`, `packages/shared/src/http.ts` | `tests/integration/routes.test.ts`, `tests/unit/http.test.ts` |
-| AR-16 | 02 Config | Security headers on SSR responses (Worker) and static assets (_headers) | Done | `apps/public/static/_headers`, `packages/shared/src/http.ts` | `tests/integration/routes.test.ts` |
-| AR-17 | 02 Reads | Bounded indexed reads, no N+1, shared aggregation for list and profile | Done | `packages/shared/src/db.ts`, `packages/shared/src/aggregation.ts` | `tests/integration/db-read.test.ts` |
+| AR-16 | 02 Config | Security headers on SSR responses (Worker) and static assets (_headers) | Done | `apps/public/static/_headers`, `packages/shared/src/http.ts` | `tests/integration/routes.test.ts`, `tests/unit/security-headers.test.ts` |
+| AR-17 | 02 Reads | Bounded indexed reads, no N+1, shared aggregation for list and profile | Done | `packages/shared/src/db.ts`, `packages/shared/src/aggregation.ts`, `tests/integration/volume.ts` | `tests/integration/db-read.test.ts`, `tests/integration/db-volume.test.ts` |
 | AR-18 | 02 Reads | List exposes per-dimension masks and unknown counts, never individual community records or dates | Done | `packages/shared/src/aggregation.ts` | `tests/unit/aggregation.test.ts`, `tests/integration/routes.test.ts` |
-| AR-19 | 02 Reads | SSR list from the same read model; no raw JSON in inline scripts; client fetches the API | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/explore.ts` | `tests/e2e/filters.spec.ts`, `tests/integration/routes.test.ts` |
-| AR-20 | 02 Reads | Static caching immutable only if hashed; Cache API for public reads at most 60 seconds; emergency unpublish procedure | Partial | `apps/public/static/_headers` | `tests/integration/routes.test.ts` |
+| AR-19 | 02 Reads | SSR list from the same read model; no raw JSON in inline scripts; client fetches the API | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/explore.ts`, `packages/shared/src/snapshot.ts` | `tests/e2e/filters.spec.ts`, `tests/integration/routes.test.ts`, `tests/unit/snapshot.test.ts`, `tests/e2e/filters-integrity.spec.ts`, `tests/integration/db-snapshot-drift.test.ts` |
+| AR-20 | 02 Reads | Static caching immutable only if hashed; Cache API for public reads at most 60 seconds; emergency unpublish procedure; an edge cache is now needed for the 250-place ceiling (G-26) | Partial | `apps/public/static/_headers` | `tests/integration/routes.test.ts` |
 | AR-21 | 02 Reads | Database unavailable gives a clear 503 with retry and contact; never fake or stale data | Done | `apps/public/src/app.ts` | `tests/integration/routes.test.ts` |
 | AR-22 | 02 Resilience | Lazy single-layer map, zoom limit 18, restricted bounds, attribution visible, tile failure never blocks the list | Todo | — | — |
 | AR-23 | 02 Reads | Only the theme in localStorage; no persisted drafts or preference analytics; no service worker or offline tiles | Done | `apps/public/src/client/theme.ts` | `tests/e2e/theme-nojs.spec.ts` |
-| AR-24 | 02 Resilience | Pilot caps: 50 accepted submissions per day, 10 per key per day, 3 per key per location per day, 100 pending, 16 KiB bodies, list payload 100KB | Todo | — | — |
+| AR-24 | 02 Resilience | Pilot caps: 50 accepted submissions per day, 10 per key per day, 3 per key per location per day, 100 pending, 16 KiB bodies, list payload 100KB (measured 7.7 KB per place, so 1.9 MB at 250: G-27) | Todo | — | — |
 | AR-25 | 02 Commands | Root commands dev, build, lint, typecheck, test, integration, e2e, a11y, migrate, seed, check, deploy | Partial | `package.json` | `tests/unit/dependencies.test.ts` |
 | AR-26 | 02 Commands | verify-config fails on placeholders, tracked secrets, mixed environments, unsupported flags | Done | `scripts/verify-config.mjs`, `scripts/lib/config-rules.ts` | `tests/unit/config-rules.test.ts`, `tests/unit/lint-rules.test.ts` |
 | AR-27 | 02 Commands | Local D1 shared by both Workers on ports 8787/8788; tests use an isolated ephemeral DB | Done | `scripts/db-local.mjs`, `tests/integration/harness.ts` | `tests/integration/schema.test.ts`, `tests/integration/routes.test.ts` |
@@ -189,7 +190,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 
 | ID | Source | Requirement | Status | Implementation | Tests |
 |---|---|---|---|---|---|
-| DS-01 | 04 Direction | Calm civic style: no gradients, shadows, glass, animation, auto-play, modal on arrival; text wordmark when no partner logo | Partial | `apps/public/assets/css/styles.css`, `apps/public/src/templates/layout.ts` | `tests/e2e/theme-nojs.spec.ts` |
+| DS-01 | 04 Direction | Calm civic style: no gradients, shadows, glass, animation, auto-play, modal on arrival; text wordmark when no partner logo (replaced by PD-03: warm ivory/sage/forest; the restraint on motion, auto-play and modals is kept) | Superseded | `apps/public/assets/css/styles.css`, `apps/public/src/templates/layout.ts` | `tests/e2e/theme-nojs.spec.ts` |
 | DS-02 | 04 Tokens | Token table for light, dark, high contrast; contrast 4.5 text and 3 UI | Done | `apps/public/assets/css/styles.css` | `tests/unit/contrast.test.ts` |
 | DS-03 | 04 Tokens | Rating scale uses outlined segments with printed number and label, never hue alone | Done | `apps/public/src/templates/components.ts`, `apps/public/assets/css/styles.css` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts`, `tests/unit/contrast.test.ts` |
 | DS-04 | 04 Tokens | Theme selector System, Light, Dark, High contrast; only appearance stored; works with storage blocked | Done | `apps/public/src/client/theme.ts`, `apps/public/assets/js/theme-init.js` | `tests/e2e/theme-nojs.spec.ts` |
@@ -198,14 +199,14 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | DS-07 | 04 Tokens | Typography, spacing and radii; 3px focus with offset; 48px primary buttons; targets 44px | Partial | `apps/public/assets/css/styles.css` | `tests/e2e/reflow-structure.spec.ts`, `tests/e2e/menu.spec.ts` |
 | DS-08 | 04 Layout | Reflow at 320 and 360px; breakpoints 640 and 1024; no horizontal scroll | Done | `apps/public/assets/css/styles.css` | `tests/e2e/reflow-structure.spec.ts`, `tests/e2e/menu.spec.ts` |
 | DS-09 | 04 Navigation | Skip link first, wordmark, links, mobile disclosure, footer, one h1, breadcrumb, page title format, header not fixed | Done | `apps/public/src/templates/layout.ts`, `apps/public/src/client/menu.ts` | `tests/e2e/menu.spec.ts`, `tests/e2e/reflow-structure.spec.ts` |
-| DS-10 | 04 Explore | Explore page: h1, intro sentence, result count, A-Z order, cards two columns from 1024px, empty states | Done | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
-| DS-11 | 04 Explore | Search input, quick filters, more filters (all dimensions, type, time, source, facilities), Clear filters, live result count | Done | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
-| DS-12 | 04 Explore | Card shows name, type, address, source label, sound/light/crowd text and icon, refuge fact, last observed; no implied score; closure notice | Done | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
+| DS-10 | 04 Explore | Explore page: h1, intro sentence, result count, A-Z order, cards two columns from 1024px, empty states (replaced by PD-06: home is search, a Map/List switch and optional preferences) | Superseded | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
+| DS-11 | 04 Explore | Search input, quick filters, more filters (all dimensions, type, time, source, facilities), Clear filters, live result count (replaced by PD-08: preferences collapsed by default; the filter engine is kept) | Superseded | `apps/public/src/client/explore.ts`, `apps/public/src/templates/filters.ts`, `packages/shared/src/filtering.ts` | `tests/e2e/filters.spec.ts`, `tests/unit/filtering.test.ts` |
+| DS-12 | 04 Explore | Card shows name, type, address, source label, sound/light/crowd text and icon, refuge fact, last observed; no implied score; closure notice (replaced by PD-09: essential-only cards; the no-implied-score and closure-notice rules are kept) | Superseded | `apps/public/src/templates/explore.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
 | DS-13 | 04 Explore | Filter state only in memory (done), preserved across list and map toggles (needs the map); no personal filter query parameters (done) | Partial | `apps/public/src/client/explore.ts` | `tests/e2e/filters.spec.ts` |
-| DS-14 | 04 Map | Map view: lazy Leaflet, 40/60 split, keyboard-operable, parallel list, attribution, error status and retry | Todo | — | — |
-| DS-15 | 04 Profile | Profile: source label, summary, eight sections, official visits, community tables, facilities, disclaimer, stale banner, neutral 404 | Done | `apps/public/src/templates/profile.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts`, `tests/e2e/reflow-structure.spec.ts` |
-| DS-16 | 04 Profile | Profile actions: Share your experience, Show on map, copy link with fallback | Todo | — | — |
-| DS-17 | 04 Contribute | Share-your-experience page with radio fieldsets, preview, Turnstile, receipt, error summary | Todo | — | — |
+| DS-14 | 04 Map | Map view: lazy Leaflet, 40/60 split, keyboard-operable, parallel list, attribution, error status and retry (replaced by PD-07: map on the home screen; every map criterion is kept) | Superseded | — | — |
+| DS-15 | 04 Profile | Profile: source label, summary, eight sections, official visits, community tables, facilities, disclaimer, stale banner, neutral 404 (replaced by PD-10 to PD-12: description first, detail in expandable sections) | Superseded | `apps/public/src/templates/profile.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts`, `tests/e2e/reflow-structure.spec.ts` |
+| DS-16 | 04 Profile | Profile actions: Share your experience, Show on map, copy link with fallback (replaced by PD-12: one primary action) | Superseded | — | — |
+| DS-17 | 04 Contribute | Share-your-experience page with radio fieldsets, preview, Turnstile, receipt, error summary (replaced by PD-13: short skippable questions) | Superseded | — | — |
 | DS-18 | 04 Suggest | Suggest a place and correction pages with preview and receipt | Todo | — | — |
 | DS-19 | 04 Supporting | Guide, About, Privacy, Accessibility, Contact, 404; Downloads only for an actual file | Partial | `apps/public/src/templates/pages.ts` | `tests/integration/routes.test.ts`, `tests/accessibility/axe.spec.ts` |
 | DS-20 | 04 Admin | Admin UI: queue, review, location and facility editors, official assessment, publication, settings, export | Todo | — | — |
@@ -233,7 +234,7 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | SC-12 | 05 Headers | nosniff, strict-origin-when-cross-origin, Permissions-Policy, X-Frame-Options, specified CSP on every dynamic response | Done | `packages/shared/src/http.ts` | `tests/unit/http.test.ts`, `tests/integration/routes.test.ts` |
 | SC-13 | 05 Headers | Turnstile and MapTiler origins in the CSP only on routes that need them | Partial | `packages/shared/src/http.ts` | `tests/unit/http.test.ts` |
 | SC-14 | 05 Headers | Admin responses no-store and noindex | Todo | — | — |
-| SC-15 | 05 Headers | HSTS only where safe, no includeSubDomains or preload; no credentials in query strings | Done | `packages/shared/src/http.ts` | `tests/unit/http.test.ts` |
+| SC-15 | 05 Headers | HSTS only where safe, no includeSubDomains or preload; no credentials in query strings | Done | `packages/shared/src/http.ts` | `tests/unit/http.test.ts`, `tests/unit/security-headers.test.ts`, `tests/integration/routes.test.ts` |
 | SC-16 | 05 Headers | Local fonts and assets, no CDN scripts except Turnstile; verified in a real browser | Done | `apps/public/src/templates/layout.ts` | `tests/e2e/theme-nojs.spec.ts`, `tests/integration/routes.test.ts` |
 | SC-17 | 05 Privacy | No accounts, analytics, geolocation, diagnoses or contact data collected; only the theme in localStorage | Done | `apps/public/src/templates/pages.ts` | `tests/e2e/theme-nojs.spec.ts`, `tests/unit/dependencies.test.ts` |
 | SC-18 | 05 Privacy | Retention schedule, purge runbook, deletion register, provider retention documented | Todo | — | — |
@@ -268,6 +269,44 @@ Last reviewed: 1 Dec 2026, after the merge of PRs #1–#5 (P0, P1, P2a, P2b, mob
 | DL-17 | 06 Handover | Release gate: approvals, 10 to 15 verified places or an agreed reduction, no critical defects, tests recorded, real contacts, restore drill, owner authorisation | Gated | `docs/OWNER_GATES.md` | — |
 | DL-18 | 06 Handover | Release note with commit, URLs if deployed, flags, schema version, open defects, all test results | Todo | — | — |
 | DL-19 | 06 Handover | Privacy and accessibility drafts, data dictionary, known limitations, handover checklist, demo instructions | Partial | `docs/data-dictionary/README.md`, `apps/public/src/templates/pages.ts` | `tests/integration/routes.test.ts` |
+
+## Independent engineering review (1 Dec 2026)
+
+| ID | Source | Requirement | Status | Implementation | Tests |
+|---|---|---|---|---|---|
+| SM-001 | Review SM-001 | The evidence a card displays (source and time band) is the evidence the filter evaluated, labelled as such; official and community never blended; regression tests with conflicting official and community observations | Done | `packages/shared/src/card-view.ts`, `apps/public/src/client/explore.ts`, `apps/public/src/templates/explore.ts` | `tests/unit/card-view.test.ts`, `tests/e2e/filters-integrity.spec.ts`, `tests/accessibility/axe.spec.ts` |
+| SM-002 | Review SM-002 | SSR and API snapshots are reconciled: no match is reported without a visible card; archival hides a card, publication is reported not invented, changed evidence is detected; tested between requests | Done | `packages/shared/src/snapshot.ts`, `apps/public/src/client/explore.ts` | `tests/unit/snapshot.test.ts`, `tests/integration/db-snapshot-drift.test.ts`, `tests/e2e/filters-integrity.spec.ts` |
+| SM-003 | Review SM-003 | The read model is validated before filtering; if filtering fails the complete SSR list, order, count and visibility are restored; malformed nested payloads and partial rendering failures are tested | Done | `packages/shared/src/snapshot.ts`, `apps/public/src/client/explore.ts` | `tests/unit/snapshot.test.ts`, `tests/e2e/filters-integrity.spec.ts` |
+| SM-004 | Review SM-004 | One security-header policy across HTML, JSON, GeoJSON, redirects, errors and static assets; HSTS verified for local, staging and production configuration (the real edge is verified after the first deployment: docs/OWNER_GATES.md) | Done | `packages/shared/src/http.ts`, `apps/public/src/app.ts`, `apps/public/static/_headers` | `tests/unit/security-headers.test.ts`, `tests/integration/routes.test.ts` |
+| SM-005 | Review SM-005 | The 365-day window is applied in the database query; official history preserved separately; synthetic-volume tests; D1 rows and processing overhead measured | Done | `packages/shared/src/db.ts`, `packages/shared/src/read-model.ts`, `scripts/measure-d1.ts` | `tests/integration/db-volume.test.ts`, `tests/integration/db-read.test.ts` |
+| SM-UX | Review design refinement | Evaluate collapsing sensory filters by default on mobile; record the deviation and obtain approval before adopting it permanently (broadened by the owner to all viewports: PD-08) | Gated | `spec/07-product-direction-v2.md`, `docs/design/v2/design.css` | — |
+
+## 07 — Product direction v2 (PROPOSED; owner approval of the designs is pending: PD-19)
+
+Source: the owner's Product Direction Change and Instruction precedence, 1 Dec 2026, recorded in [spec/07-product-direction-v2.md](spec/07-product-direction-v2.md). Designs: [docs/design/v2/](docs/design/v2/). Every design requirement is provisional until validated with neurodivergent contributors (PD-18).
+
+| ID | Source | Requirement | Status | Implementation | Tests |
+|---|---|---|---|---|---|
+| PD-01 | 07 Acceptance | A first-time visitor finds a place and understands its sensory environment within seconds, without instruction | Human | — | — |
+| PD-02 | 07 Product | Three public actions only (Explore, Understand, Share); one primary action per view | Todo | — | — |
+| PD-03 | 07 Visual | Calm, warm, minimal visual language: ivory, sage, muted forest green, rounded shapes, generous whitespace; no dashboards, decorative motion or competing calls to action | Todo | `docs/design/v2/design.css` | — |
+| PD-04 | 07 Visual | Tokens v2 in light, dark and high contrast meet 4.5:1 text and 3:1 UI and graphics (proven for the prototype palette; production CSS not yet changed) | Partial | `docs/design/v2/design.css` | `tests/unit/design-tokens.test.ts` |
+| PD-05 | 07 Visual | Natural venue photography only where legitimately sourced; a labelled photo slot; no scraping | Gated | `docs/design/v2/place.html` | — |
+| PD-06 | 07 Home | Home is search, a Map/List switch, optional preferences and concise cards; the map is immediately discoverable; no lengthy marketing homepage | Todo | `docs/design/v2/home-map.html`, `docs/design/v2/home-list.html` | — |
+| PD-07 | 07 Home | Map and list are equally accessible and share filter state; lazy Leaflet, accessible markers, keyboard operation, attribution, tile failure never blocks the list, mock tiles until a key exists | Todo | `docs/design/v2/home-map.html` | — |
+| PD-08 | 07 Preferences | Sensory preferences collapsed by default on all screen sizes behind an accessible disclosure showing the active choices and a Clear action; seeking and avoiding supported equally; the filter engine is reused | Todo | `docs/design/v2/home-preferences.html`, `packages/shared/src/filtering.ts` | `tests/unit/filtering.test.ts` |
+| PD-09 | 07 Card | A card shows only the name, type, up to three descriptive lines, refuge where known, one "based on" line and one link; no numbers | Todo | `docs/design/v2/home-list.html`, `packages/shared/src/plain.ts` | `tests/unit/plain.test.ts` |
+| PD-10 | 07 Profile | A profile leads with a short understandable description and never presents limited observations as guaranteed conditions | Partial | `packages/shared/src/plain.ts`, `docs/design/v2/place.html` | `tests/unit/plain.test.ts` |
+| PD-11 | 07 Profile | Characteristics as spacious tiles with icons and descriptive labels | Todo | `docs/design/v2/place.html` | — |
+| PD-12 | 07 Profile | Scores, distributions, history, method and extra facilities in labelled expandable sections; one primary action | Todo | `docs/design/v2/place.html` | — |
+| PD-13 | 07 Share | Short skippable questions, large selection controls, descriptive answers, optional details; the five-level framework and null-is-not-zero preserved; contributions stay disabled until approved | Gated | `docs/design/v2/contribute.html` | — |
+| PD-14 | 07 Language | Descriptive words, not numbers; the verb carries how much is known (assessed, usually, seemed); varies instead of picking a side; unassessed produces no phrase; neutral between seeking and avoiding | Partial | `packages/shared/src/plain.ts` | `tests/unit/plain.test.ts` |
+| PD-15 | 07 Language | One plain "based on" line keeps official and community evidence visibly separate on cards and profiles | Partial | `packages/shared/src/plain.ts`, `packages/shared/src/card-view.ts` | `tests/unit/plain.test.ts`, `tests/unit/card-view.test.ts` |
+| PD-16 | 07 Retained | Backend architecture, database, security controls, moderation, validation, rating algorithms and the automated tests are retained; interface complexity does not follow backend complexity | Done-doc | `spec/07-product-direction-v2.md`, `DECISIONS.md` | — |
+| PD-17 | 07 Retained | Administrative functionality is separate from the public experience | Done | `apps/public/src/app.ts` | `tests/integration/routes.test.ts` |
+| PD-18 | 07 Validation | Design choices validated with neurodivergent contributors before being treated as final | Human | — | — |
+| PD-19 | 07 Process | The owner approves the mobile and desktop designs before the frontend is reworked or the map is built; the collapsed-preferences deviation (C2) is approved | Gated | `docs/design/v2/home-map.html`, `spec/07-product-direction-v2.md` | — |
+| PD-20 | 07 Enhancement | The Map/List switch and the preferences disclosure are progressive enhancements: without JavaScript the full list and all content remain readable | Todo | — | — |
 
 ## OWNER_SETUP.md — external provisioning and decisions
 

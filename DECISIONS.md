@@ -11,6 +11,9 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | DEC-012 | 1 Dec 2026 | Build the mobile navigation menu | Implemented and merged (PR #5); closes G-23 |
 | DEC-013 | 1 Dec 2026 | Merge the open PRs using "Create a merge commit" | Agent merged PRs #1–#5 in order, retargeting each stacked PR to `main` first |
 | DEC-014 | 1 Dec 2026 | Do **not** hide rare time-of-day bands (G-22) | Spec default kept: every band is shown and evaluated. Regression-tested. The partner's privacy review may revisit |
+| DEC-016 | 1 Dec 2026 | Product Direction Change: the public product is simpler, calmer and map-first; it supersedes conflicting public-facing design and UX instructions. Backend, security, data integrity, validation, algorithms and tests are retained | [spec/07](spec/07-product-direction-v2.md), [ADR-0006](docs/decisions/ADR-0006-product-direction-v2.md) |
+| DEC-017 | 1 Dec 2026 | Order of work: resolve the applicable technical findings, update the specifications, redesign, present mobile and desktop designs for approval, then continue development. **The map (P2c-4) waits for design approval** | Owner's precedence instruction; ADR-0006 |
+| DEC-018 | 1 Dec 2026 | **Proposed, not approved:** sensory preferences collapsed by default on every screen size (the review suggested mobile only). Recorded as a deviation from spec/04; not permanent until the owner approves | spec/07 C2, PD-08, PD-19 |
 | DEC-015 | 1 Dec 2026 | Maintain six tracking documents, track every requirement with tests, incremental commits, a six-point report per phase, continue independently, never deploy or spend | This set of documents; enforced by `tests/unit/traceability.test.ts` |
 
 ## Working agreements
@@ -48,6 +51,18 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | DEC-042 | When the developer's Mac screen is locked, WebKit is verified by CI only; Chromium and Firefox are run locally | G-25 |
 | DEC-040 | Safari ignores `min-height` on native selects: 24px minimum there, 44px elsewhere; tests follow each browser's real keyboard convention | G-24 |
 
+## Technical decisions from the engineering review (SM-001 to SM-005)
+
+| ID | Decision | Finding |
+|---|---|---|
+| DEC-043 | A card's text is a pure function of the card and the evidence choice (`card-view.ts`); the server renders the default, the browser recomputes the same view when the source or time of day changes. The line that says so starts "Showing ..." and is set apart | SM-001 |
+| DEC-044 | The page and the API are reconciled, not trusted: a per-card fingerprint (`data-rev`, FNV-1a, not a security hash) detects change; a place missing from the API is hidden, a new place is never invented client-side (the visitor is told to refresh); fresh data is what gets evaluated and shown. No automatic reload, so the visitor's choices are never lost | SM-002 |
+| DEC-045 | Everything that can fail runs before the page is touched; the one step that touches it is wrapped; any failure restores the captured server render (order, text, count, visibility), resets and disables the form and says so. Validation is structural and by invariants (counts add up, masks match distributions), hand-written to keep the browser bundle small | SM-003 |
+| DEC-046 | Baseline headers and HSTS are enforced at one exit point (`withBaselineHeaders`) and HSTS follows `APP_ENV` alone (staging and production only, `max-age` only, never includeSubDomains or preload); static assets carry the same value through `_headers`, which browsers ignore over plain HTTP. The real edge is verified after the first deployment (docs/OWNER_GATES.md) | SM-004 |
+| DEC-047 | The window is applied in SQL and the list join is driven from `locations` (`CROSS JOIN`) because the default plan read every approved row (measured: 1.5x better than nothing; driven from locations: 3x to 9x). The query plan, the row budget and independence from old history are pinned by tests. "Last observed" stays all-time through two `MAX()` seeks per place. Official history is read separately (newest 20, the qualifying pair, an exact count, the newest date) | SM-005 |
+| DEC-048 | `npm run measure:d1` reports rows read, bytes and processing before and after at three volumes. Windowing is necessary but not sufficient at the 250-place ceiling: G-26 and G-27 are carried into the design phase | SM-005 |
+| DEC-049 | The traceability matrix gets a `Superseded` status (must name the replacing `PD-` requirement) so replaced requirements stay visible without counting as outstanding | spec/07 |
+
 ## Deviations from the package
 
 | Where | Deviation | Why | Record |
@@ -55,4 +70,5 @@ A dated log of decisions with the reason and who made them. Longer technical dec
 | Tooling | No ESLint; TypeScript 7; no `@cloudflare/workers-types` | Compatibility and fewer dependencies | ADR-0003, ADR-0005 |
 | Test harness | `getPlatformProxy` and spawned `wrangler dev` instead of a Miniflare/vitest pool | Alpha/beta APIs | ADR-0002 |
 | Repo | Public repository under a different name than first created; one force-push on unmerged branches (owner-approved) | Owner request; protection and a clean public history | ADR-0004, DEC-010, DEC-011 |
+| Public design | **Proposed:** the owner's Product Direction Change replaces the public-facing design in spec/04 and the visitor journey in spec/01 (nine requirements Superseded, PD-01 to PD-20 added); the map is built as the homepage view after design approval | Owner direction, 1 Dec 2026 | spec/07, ADR-0006 |
 | Static assets | Short caching, not content-hashed filenames | Simplicity; spec allows short cache when not hashed | AR-20 |
