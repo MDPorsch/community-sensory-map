@@ -19,7 +19,7 @@ interface Shot {
   scheme?: 'light' | 'dark';
   theme?: 'contrast';
   menu?: boolean;
-  full?: boolean;
+  filters?: boolean;
 }
 const SHOTS: Shot[] = [
   { file: '01-explore-desktop-light.png', path: '/', width: 1280, height: 900 },
@@ -29,6 +29,8 @@ const SHOTS: Shot[] = [
   { file: '05-mobile-menu-open.png', path: '/guide', width: 360, height: 520, menu: true },
   { file: '06-profile-review-due-desktop.png', path: `/locations/${ids['park']}`, width: 1280, height: 900 },
   { file: '07-hostile-data-rendered-as-text.png', path: `/locations/${HOSTILE_ID}`, width: 1280, height: 500 },
+  { file: '08-explore-filtered-desktop.png', path: '/', width: 1280, height: 1100, filters: true },
+  { file: '09-explore-filtered-mobile.png', path: '/', width: 360, height: 900, filters: true },
 ];
 
 buildAssets();
@@ -42,6 +44,10 @@ try {
     await page.goto(server.base + s.path);
     await page.waitForLoadState('networkidle');
     if (s.menu) await page.click('#menu-toggle');
+    if (s.filters) {
+      await page.getByRole('group', { name: 'Sound level', exact: true }).getByLabel('2: Quiet', { exact: true }).check();
+      await page.waitForFunction(() => document.getElementById('result-count')?.textContent?.includes('match'));
+    }
     await page.screenshot({ path: resolve(out, s.file) });
     await ctx.close();
     console.log('wrote', s.file);
