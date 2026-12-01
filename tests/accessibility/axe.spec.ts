@@ -55,10 +55,14 @@ for (const mode of MODES) {
       await page.goto('/');
       await expect(page.locator('#stale-notice')).toBeVisible();
       expect(await axeViolations(page)).toEqual([]);
-      await page.locator('.more-filters summary').click();
-      await page.getByRole('group', { name: 'Which information to use', exact: true }).getByLabel('Community contributions only').check();
+      await page.locator('#prefs-toggle').click();
+      await page.locator('#more-prefs > summary').click();
+      await page.getByRole('group', { name: 'Where the information comes from', exact: true }).getByLabel('Visitor reports', { exact: true }).check();
       await expect(page.locator('#results > li[data-filtered="true"]:not([hidden])').first()).toBeVisible();
       expect(await axeViolations(page)).toEqual([]);
+      await page.getByRole('group', { name: 'Sound', exact: true }).getByLabel('Quiet', { exact: true }).check();
+      await expect(page.locator('#prefs-count')).toBeVisible();
+      expect(await axeViolations(page)).toEqual([]); // preferences open with a choice active
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   });

@@ -2,7 +2,7 @@
 
 Accessibility-first community sensory map for a zero-budget charity/student pilot: Cloudflare Workers (Static Assets) + D1, vanilla TypeScript/HTML/CSS, Leaflet. **Proposed baseline — not deployed, not approved, no real data.** All example data is fictional.
 
-> Status: public read path (server-rendered list and profiles, JSON API, design system, browser/axe tests, mobile menu). Search/filters, the map and the forms are next (P2c/P3); the admin Worker is a fail-closed scaffold until P4. This repository is **public**: never commit real data, keys or staff identities. See [implementation plan](IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
+> Status: public experience built to the owner's v2 direction (Explore with an interactive map, collapsed preferences and concise cards; Understand with plain-language profiles; Share, switched off in production). The admin Worker is a fail-closed scaffold until P4. **Try it: `npm run preview`.** This repository is **public**: never commit real data, keys or staff identities. See [implementation plan](IMPLEMENTATION_PLAN.md), [gap log](docs/plan/GAP_LOG.md) and [what only the owner can provide](docs/OWNER_GATES.md).
 
 ## Requirements
 
@@ -20,6 +20,7 @@ npm run check                # all gates: verify-config, lint, typecheck, unit, 
 
 | Command | What it does |
 |---|---|
+| `npm run preview` | **One usable interactive preview**: the real Worker, local only, fictional places, a placeholder map, sharing switched on for this server only. Open the printed address exactly (127.0.0.1, not localhost); Ctrl+C stops it and deletes its data |
 | `npm run check` | Every automated gate below, in order |
 | `npm run verify-config` | Structural checks on both `wrangler.jsonc` files and contract copies. `node scripts/verify-config.mjs --deploy <staging\|production>` additionally refuses placeholders |
 | `npm run lint` | Project rules: no HTML sinks/eval/`SELECT *`, exact pins, SHA-pinned actions, secret tripwire, invisible characters |

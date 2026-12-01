@@ -1,65 +1,50 @@
 # Progress
 
-**As of 1 Dec 2026.** Repository: <https://github.com/MDPorsch/community-sensory-map> (public). Nothing is deployed. No cost incurred. No credentials in the repository.
+**As of 1 Dec 2026.** Repository: <https://github.com/MDPorsch/community-sensory-map> (public). Nothing is deployed. No cost incurred. No credentials in the repository. Companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) · [TEST_RESULTS](TEST_RESULTS.md) · [DECISIONS](DECISIONS.md) · [BLOCKERS](BLOCKERS.md).
 
-Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) · [TEST_RESULTS](TEST_RESULTS.md) · [DECISIONS](DECISIONS.md) · [BLOCKERS](BLOCKERS.md).
+## Try it
 
-## At a glance
+```sh
+npm run preview     # one command; open the printed address; Ctrl+C stops it and deletes its data
+```
+
+The real public Worker, local only, with **fictional** places, a clearly labelled placeholder map and sharing switched on for that server only (production flags stay `false`). It covers the whole experience: **Explore** (map and list, search, collapsed Preferences), **Understand** (a place's profile), **Share** (the compact form; submissions are stored as *pending* in the local database only).
+
+| | |
+|---|---|
+| ![Home, desktop](docs/screenshots/01-home-map-desktop.png) | ![Home, phone](docs/screenshots/02-home-map-mobile.png) |
+| Home: search, Map and List, Preferences, the map and concise cards | Home on a phone; a pin chosen with the keyboard |
+| ![Preferences](docs/screenshots/03-home-preferences-desktop.png) | ![Profile](docs/screenshots/04-profile-desktop.png) |
+| Preferences open (collapsed by default); Quiet chosen | What to expect, "Worth knowing", eight characteristics in words |
+| ![Profile dark](docs/screenshots/05-profile-mobile-dark.png) | ![Share](docs/screenshots/06-share-mobile.png) |
+| Profile on a phone in the dark appearance | Share: four skippable questions, defaults ready |
+
+## State
 
 | Area | State |
 |---|---|
-| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu; search and filters (open PR). **The map and the forms are not built yet**, and the interface is about to be redesigned (designs awaiting approval) |
-| Shared logic | Validation, aggregation, filtering, dates, escaping, read model — complete for the public read path and fully unit-tested |
-| Admin site and moderation | Scaffold only (fails closed with 503) |
-| Public contributions | Not built (flags off, intake paused by default) |
+| Public experience | Built to the v2 direction: home with an interactive map and list, collapsed preferences, concise cards, plain-language profiles, themes (light, dark, high contrast), mobile menu |
+| Sharing | Compact form and the intake endpoint built and tested; **off in production** until partner, ethics and privacy approvals (B-07) |
+| Read path | Lightweight list model (5.4 KB gzip for 250 places), 60-second public cache, windowed queries |
+| Not built | Admin site and moderation (P4), suggestion and correction forms, aggregation at scale and backups (P5), release work (P6) |
 | Automated tests | See [TEST_RESULTS](TEST_RESULTS.md) |
-| Human testing (screen readers, real devices, co-design) | **Not done** — see [BLOCKERS](BLOCKERS.md) B-08, B-09 |
-| Requirements | Summary table in [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md#summary) (generated from the matrix) |
+| Human testing and co-design | **Not done**: screen readers, real devices, neurodivergent contributors (arranged through the project team and the partner). Wording and layout are provisional until then |
 
 ## Phase log
 
-| Phase | Result | PR | Report |
-|---|---|---|---|
-| P0 Plan, gap log, owner gates | ✅ | [#1](https://github.com/MDPorsch/community-sensory-map/pull/1) | [P0](docs/reports/P0.md) |
-| P1 Core, fixtures, tooling, CI | ✅ | [#2](https://github.com/MDPorsch/community-sensory-map/pull/2) | [P1](docs/reports/P1.md) |
-| P2a Public Worker and design system | ✅ | [#3](https://github.com/MDPorsch/community-sensory-map/pull/3) | [P2a](docs/reports/P2a.md) |
-| P2b Browser and axe verification | ✅ | [#4](https://github.com/MDPorsch/community-sensory-map/pull/4) | [P2b](docs/reports/P2b.md) |
-| P2c-1 Mobile menu | ✅ | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5) | [P2c menu](docs/reports/P2c-nav-menu.md) |
-| P2c-2 Tracking documents and enforced traceability | ✅ built, CI green — **open, awaiting your merge** | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
-| P2c-3 Search and filters | ✅ built; PR open (stacked on #6) | [#7](https://github.com/MDPorsch/community-sensory-map/pull/7) | [P2c filters](docs/reports/P2c-filters.md) |
-| P2d-1 Review findings SM-001..005 | ✅ built; CI green on three engines (e2e 357, axe 264) — **open, awaiting your merge** | [#8](https://github.com/MDPorsch/community-sensory-map/pull/8) | [P2 review remediation](docs/reports/P2-review-remediation.md) |
-| P2d-2 Product Direction v2: spec, ADR, designs | ✅ built; CI green; **awaiting your approval** | [#9](https://github.com/MDPorsch/community-sensory-map/pull/9) | [P2 review remediation](docs/reports/P2-review-remediation.md) |
-
-## Implemented interfaces (screenshots, fictional data)
-
-| | |
-|---|---|
-| ![Explore, desktop](docs/screenshots/01-explore-desktop-light.png) | ![Explore, mobile dark](docs/screenshots/02-explore-mobile-dark.png) |
-| Explore list, desktop, light | Explore list, 360px, dark |
-| ![Profile, desktop](docs/screenshots/03-profile-desktop-light.png) | ![Profile closed, mobile high contrast](docs/screenshots/04-profile-closed-mobile-high-contrast.png) |
-| Official profile, desktop | Temporarily closed place, 360px, high contrast |
-| ![Mobile menu](docs/screenshots/05-mobile-menu-open.png) | ![Review due](docs/screenshots/06-profile-review-due-desktop.png) |
-| Mobile menu open | Review-due banner; community evidence shown because official visits are older than 365 days |
-| ![Hostile data](docs/screenshots/07-hostile-data-rendered-as-text.png) | ![Filters desktop](docs/screenshots/08-explore-filtered-desktop.png) |
-| Markup-like data shown as inert text | Search and filters applied (desktop): 3 places match, 2 have too little information |
-| ![Filters mobile](docs/screenshots/09-explore-filtered-mobile.png) | |
-| Filters on a 360px phone | |
-
-## Design proposal awaiting approval
-
-Mobile and desktop designs for the simpler, map-first product: [docs/design/v2/](docs/design/v2/) (open `home-map.html` in a browser, or see the screenshots). Fictional data, no JavaScript, not served by the application.
-
-| | |
-|---|---|
-| ![Home map, phone](docs/design/v2/screenshots/01-home-map-mobile.png) | ![Home map, desktop](docs/design/v2/screenshots/02-home-map-desktop.png) |
-| Home, map view, phone | Home, map view, desktop |
-| ![Preferences, desktop](docs/design/v2/screenshots/06-preferences-desktop.png) | ![Profile, desktop](docs/design/v2/screenshots/08-place-desktop.png) |
-| Preferences open (collapsed by default) | Place profile: what to expect first, detail in expandable sections |
-
-All twelve screens (list view, share flow, dark and high contrast) are in [docs/design/v2/screenshots/](docs/design/v2/screenshots/).
+| Phase | Result | PR |
+|---|---|---|
+| P0 Plan, gap log, owner gates | ✅ | [#1](https://github.com/MDPorsch/community-sensory-map/pull/1) |
+| P1 Core, fixtures, tooling, CI | ✅ | [#2](https://github.com/MDPorsch/community-sensory-map/pull/2) |
+| P2a Public Worker and design system | ✅ | [#3](https://github.com/MDPorsch/community-sensory-map/pull/3) |
+| P2b Browser and axe verification | ✅ | [#4](https://github.com/MDPorsch/community-sensory-map/pull/4) |
+| P2c-1 to P2c-3 Menu, tracking documents, search and filters | ✅ merged | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5), [#6](https://github.com/MDPorsch/community-sensory-map/pull/6), [#7](https://github.com/MDPorsch/community-sensory-map/pull/7) |
+| P2d-1 Review findings SM-001..005 | ✅ merged | [#8](https://github.com/MDPorsch/community-sensory-map/pull/8) |
+| P2d-2 Product Direction v2: spec and decisions | ✅ merged; approved in principle | [#9](https://github.com/MDPorsch/community-sensory-map/pull/9) |
+| P2d-3 Frontend v2, the map, sharing, lightweight list model, cache | ✅ built; open for the owner | PR #11 |
 
 ## Next
 
-1. **Your approval of the designs (B-15).** Until then the frontend and the map wait.
-2. After approval: P2d-3 frontend rework (with the slimmer read model and a short edge cache), then the map as the homepage view (P2c-4), profile actions, then P3 public intake behind default-off flags.
-3. Owner merges still needed, in order: PR #6, #7, #8, #9 (stacked; "Create a merge commit"). The agent does **not** merge them (DEC-020).
+1. Your feedback on the preview. Then co-design sessions (arranged through the project team and the partner) before any choice is treated as final.
+2. P4 admin and moderation (Access JWT, roles, queue, official publication, audit), so contributions can be reviewed; then suggestion and correction forms, P5 and P6.
+3. Merging stays with you (DEC-020); the agent does not merge new PRs without an instruction.

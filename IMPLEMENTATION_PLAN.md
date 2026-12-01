@@ -35,10 +35,10 @@ Authoritative baseline: `spec/` and `contracts/` (imported unmodified in the fir
 | P2c-3 | Client search and filters with live count (DS-11, DS-13, PR-32..34) | ✅ Built, tested; PR #7 open | PR #7 |
 | P2d-1 | Independent review findings SM-001 to SM-005: card evidence, snapshot reconciliation, failure recovery, header policy, windowed reads | ✅ Built, tested locally; branch `fix/review-sm-001-005` | — |
 | P2d-2 | Product Direction v2: conflicts resolved, spec/07, ADR-0006, mobile and desktop design prototypes, plain-language rules | ✅ Built; **awaiting your approval (B-15)** | — |
-| P2d-3 | Frontend rework to the approved design: home, cards, preferences, profile, tokens v2, slimmer read model and edge cache (G-26, G-27) | ⏳ after approval | — |
-| P2c-4 | The map, as the homepage map view: lazy Leaflet, list parity, accessible markers, keyboard, attribution, tile failure, mock tiles (PD-07, AR-22) | ⏳ after approval (deferred by the owner's order of work, DEC-017) | — |
+| P2d-3 | Frontend to the approved direction: home, cards, preferences, profile, tokens v2, the map, sharing, the lightweight list model and the 60-second cache | ✅ Built, tested locally; PR open for the owner | PR #11 |
+| P2c-4 | The map as the homepage view: lazy Leaflet, list parity, accessible markers, keyboard, attribution, tile failure, placeholder tiles until a key exists (PD-07, AR-22) | ✅ Built with P2d-3 | PR #11 |
 | P2c-5 | Performance measurement and budgets (T-O04), profile actions (DS-16) | ⏳ | — |
-| P3 | Public intake: contribution, suggestion, correction; Turnstile (test double); idempotency; abuse caps; pause | ⏳ | — |
+| P3 | Public intake: contribution, suggestion, correction; Turnstile (test double); idempotency; abuse caps; pause | ◐ Contribution endpoint and form built (flags off in production); suggestion and correction not yet | PR #11 |
 | P4 | Admin: Access JWT, roles, queue, moderation, official assessment and publication, audit, export | ⏳ | — |
 | P5 | Aggregation at scale, caching, retention/purge, backup and restore drill, resilience, migration 0002 if needed | ⏳ | — |
 | P6 | Full QA, manual OWASP-style review, `MAINTENANCE.md`, privacy/accessibility drafts with real contacts, release note, handover | ⏳ (needs owner and humans) | — |

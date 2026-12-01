@@ -71,6 +71,8 @@ describe('public JSON API', () => {
     expect(data.window_days).toBe(365);
     expect(data.framework_version).toBe('1.0');
     expect(data.locations).toHaveLength(10); // nine fixtures + the hostile-name place
+    expect(raw.length / data.locations.length).toBeLessThan(900); // the lightweight list model: about 0.5 KB a place
+    expect(raw).not.toMatch(/distribution|median|total_observations/);
     const ids = data.locations.map((l) => l.id);
     expect(ids).not.toContain(id('draft'));
     expect(ids).not.toContain(id('archived'));
@@ -126,14 +128,17 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     const html = await res.text();
     expect(html).toContain('<html lang="en-GB"');
     expect(html).toContain('<title>Explore places | Sensory Map</title>');
-    expect(html).toContain('<h1>Explore places</h1>');
+    expect(html).toContain('<h1>Find a place. See what to expect.</h1>');
     expect(html).toContain('href="#main"');
-    expect((html.match(/<li class="card"/g) ?? []).length).toBe(10);
+    expect((html.match(/<li class="place"/g) ?? []).length).toBe(10);
     expect(html).toContain('Fictional Riverside Library');
     expect(html).toContain('Temporarily closed');
-    expect(html).toContain('Awaiting sensory observations');
-    expect(html).toContain('Officially assessed');
-    expect(html).toContain('No sensory observations yet.');
+    expect(html).toContain('Based on 2 visits by our team');
+    expect(html).toContain('Recorded as loud'); // the market hall: our team's visits, in plain words
+    expect(html).toContain('No sound information yet'); // a place nobody has assessed: unknown, never absence
+    expect(html).not.toMatch(/\d of 5/); // no numbers on a card
+    expect(html).toContain('id="prefs"'); // preferences exist, collapsed (the template marks the panel hidden)
+    expect(html).toMatch(/<section class="prefs" id="prefs"[^>]*hidden/);
     expect(html).toContain('noindex'); // local/staging are never indexed
     for (const marker of Object.values(PRIVATE_MARKERS)) expect(html).not.toContain(marker);
   });
@@ -157,16 +162,19 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
   it('renders a profile with sections, tables, anchors, facilities and the disclaimer', async () => {
     const html = await text(main, `/locations/${id('library')}`);
     expect(html).toContain('<h1>Fictional Riverside Library</h1>');
-    expect(html).toContain('Officially assessed');
-    expect(html).toContain('Official assessment visits');
+    expect(html).toContain('Based on 2 visits by our team');
+    expect(html).toContain('What to expect');
+    expect(html).toContain('Visits and assessments');
     expect(html).toContain('Quiet reading room; busier near the entrance.');
-    expect(html).toContain('Community contributions');
-    expect(html).toContain('Facilities and refuge');
+    expect(html).toContain('Visitor reports');
+    expect(html).toContain('Facilities and quiet space');
     expect(html).toContain('Not confirmed'); // quiet hours unknown
-    expect(html).toContain('Conditions vary by person and visit; this guide is not a guarantee.');
+    expect(html).toContain('It is not a promise about what you will find');
     // G-22 (owner decision): time-of-day bands with a single contribution are shown, not hidden
-    expect(html).toContain('Morning (before 11:00): 1 contribution');
-    expect(html).toContain('Not sure: 1 contribution');
+    expect(html).toContain('Morning (before 11:00): 1 report');
+    expect(html).toContain('Not sure: 1 report');
+    expect((html.match(/<li class="tile/g) ?? []).length).toBe(8); // all eight characteristics, in words
+    expect(html).toContain('Quiet space available');
     expect((html.match(/<h3 id="dim-/g) ?? []).length).toBe(8);
     expect(html).toContain('aria-current="page"');
     expect(html).not.toMatch(/\d\.\d+ of 5/); // never a decimal score
@@ -178,8 +186,8 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     expect(park).toContain('Review due');
     expect(park).toContain('Earlier visits (history, not current evidence)');
     const none = await text(main, `/locations/${id('leisure')}`);
-    expect(none).toContain('No sensory observations yet.');
-    expect(none).toContain('No summary recorded.');
+    expect(none).toContain('There is not enough information about this place yet.');
+    expect(none).toContain('No ratings are shown because nothing has been recorded for this place.');
     expect(none).not.toContain('Review due');
   });
   it('answers draft, archived and unknown profiles with the same neutral 404 page', async () => {

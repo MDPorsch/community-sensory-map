@@ -12,11 +12,21 @@
 import { CATEGORIES, CATEGORY_IDS, LOCATION_CATEGORY_LABELS } from './framework.ts';
 import type { CategoryId, FacilityId, FacilityStatus, LocationCategory, Rating, TimeBand } from './framework.ts';
 import { maskOfRatings, selectEvidence } from './aggregation.ts';
-import type { LocationCard, SourcePreference } from './aggregation.ts';
+import type { MaskCard, SourcePreference } from './aggregation.ts';
 import { foldForSearch } from './text.ts';
 
 export type SortOrder = 'az' | 'za';
 export type FilterTime = Exclude<TimeBand, 'unknown'>;
+
+/** What the filter reads from a place: satisfied by the full read model and by the expanded list card alike. */
+export interface FilterableCard extends MaskCard {
+  id: string;
+  name: string;
+  address: string;
+  category: LocationCategory;
+  refuge_status: FacilityStatus;
+  facilities: Record<FacilityId, FacilityStatus>;
+}
 
 export interface FilterState {
   query: string;
@@ -25,6 +35,8 @@ export interface FilterState {
   time: FilterTime | null;
   source: SourcePreference;
   facilities: Partial<Record<FacilityId, readonly FacilityStatus[]>>;
+  /** Only places where a quiet space is confirmed. Unknown is reported as "too little information", never as absent. */
+  refuge: boolean;
   sort: SortOrder;
 }
 
@@ -35,6 +47,7 @@ export const EMPTY_FILTER: FilterState = {
   time: null,
   source: 'auto',
   facilities: {},
+  refuge: false,
   sort: 'az',
 };
 
@@ -43,25 +56,25 @@ export type MatchKind = 'match' | 'mismatch' | 'insufficient' | 'excluded';
 const collator = new Intl.Collator('en-GB', { numeric: true });
 
 /** Stable alphabetical order: name (locale-aware, numeric), then id. */
-export function compareCards(a: Pick<LocationCard, 'name' | 'id'>, b: Pick<LocationCard, 'name' | 'id'>): number {
+export function compareCards(a: { name: string; id: string }, b: { name: string; id: string }): number {
   const byName = collator.compare(a.name, b.name);
   if (byName !== 0) return byName;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-export function sortCards<T extends Pick<LocationCard, 'name' | 'id'>>(cards: readonly T[], order: SortOrder): T[] {
+export function sortCards<T extends { name: string; id: string }>(cards: readonly T[], order: SortOrder): T[] {
   const sorted = [...cards].sort(compareCards);
   return order === 'za' ? sorted.reverse() : sorted;
 }
 
 /** Search haystack: name, address, and place type (label and id words). Case/diacritic-insensitive. */
-function haystack(card: LocationCard): string {
+function haystack(card: Pick<FilterableCard, 'name' | 'address' | 'category'>): string {
   return foldForSearch(
     `${card.name} ${card.address} ${LOCATION_CATEGORY_LABELS[card.category]} ${card.category.replace(/_/g, ' ')}`,
   );
 }
 
-export function matchesQuery(card: LocationCard, query: string): boolean {
+export function matchesQuery(card: Pick<FilterableCard, 'name' | 'address' | 'category'>, query: string): boolean {
   const q = foldForSearch(query);
   if (q === '') return true;
   const h = haystack(card);
@@ -76,7 +89,7 @@ export function hasSensoryFilter(f: FilterState): boolean {
   return f.time !== null || activeRatings(f).length > 0;
 }
 
-export function evaluateCard(card: LocationCard, f: FilterState): MatchKind {
+export function evaluateCard(card: FilterableCard, f: FilterState): MatchKind {
   if (f.categories.length > 0 && !f.categories.includes(card.category)) return 'excluded';
   if (!matchesQuery(card, f.query)) return 'excluded';
 
@@ -85,14 +98,20 @@ export function evaluateCard(card: LocationCard, f: FilterState): MatchKind {
     if (wanted && wanted.length > 0 && !wanted.includes(card.facilities[facility])) return 'mismatch';
   }
 
-  if (!hasSensoryFilter(f)) return 'match';
+  // Quiet space: confirmed present matches, confirmed absent does not, not confirmed cannot be judged.
+  let sawUnknown = false;
+  if (f.refuge) {
+    if (card.refuge_status === 'absent') return 'mismatch';
+    if (card.refuge_status === 'unknown') sawUnknown = true;
+  }
+
+  if (!hasSensoryFilter(f)) return sawUnknown ? 'insufficient' : 'match';
 
   const { evidence } = selectEvidence(card, f.source);
   const band = f.time !== null ? evidence.bands[f.time] : null;
   const applicable = band ? band.count : evidence.total_observations;
   if (applicable === 0) return 'insufficient';
 
-  let sawUnknown = false;
   for (const id of activeRatings(f)) {
     const allowed = maskOfRatings(f.ratings[id] ?? []);
     const observed = band
@@ -104,19 +123,19 @@ export function evaluateCard(card: LocationCard, f: FilterState): MatchKind {
   return sawUnknown ? 'insufficient' : 'match';
 }
 
-export interface FilterResult {
-  matches: LocationCard[];
+export interface FilterResult<T> {
+  matches: T[];
   /** Places that could not be evaluated for the active sensory filters (not "unsuitable"). */
-  insufficient: LocationCard[];
+  insufficient: T[];
   /** Places excluded because a known observed value or facility did not match. */
   mismatchCount: number;
   /** Places remaining after search/type narrowing. */
   consideredCount: number;
 }
 
-export function applyFilters(cards: readonly LocationCard[], f: FilterState): FilterResult {
-  const matches: LocationCard[] = [];
-  const insufficient: LocationCard[] = [];
+export function applyFilters<T extends FilterableCard>(cards: readonly T[], f: FilterState): FilterResult<T> {
+  const matches: T[] = [];
+  const insufficient: T[] = [];
   let mismatchCount = 0;
   let consideredCount = 0;
   for (const card of cards) {

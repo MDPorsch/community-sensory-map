@@ -199,12 +199,12 @@ describe('request id and token', () => {
 });
 
 describe('official observation (D02: all nine facilities, notes rule)', () => {
-  const schema = makeOfficialObservationSchema(ctx, { requireWeather: false });
+  const schema = makeOfficialObservationSchema(ctx);
   const allFacilities = Object.fromEntries(FACILITY_IDS.map((f) => [f, 'unknown']));
   const body = (over: Record<string, unknown> = {}) => ({
     mode: 'detailed', visit_date: '2026-11-10', time_band: 'midday', framework_version: '1.0',
     ratings: eight({ smell: 1 }), notes: { smell: 'No smell.', exit_refuge: 'Exit near desk.' },
-    facilities: allFacilities, unusual_conditions: 'None', ...over,
+    facilities: allFacilities, unusual_conditions: 'None', environment: 'indoor', ...over,
   });
   it('accepts a complete record', () => ok(body(), schema));
   it('requires all nine facilities, including unknown', () => {
@@ -227,10 +227,22 @@ describe('official observation (D02: all nine facilities, notes rule)', () => {
   it('requires unusual conditions to be stated explicitly', () => {
     expect(fields(body({ unusual_conditions: '' }), schema)).toHaveProperty('unusual_conditions');
   });
-  it('requires weather when the location is outdoors', () => {
-    const outdoor = makeOfficialObservationSchema(ctx, { requireWeather: true });
-    expect(fields(body(), outdoor)).toHaveProperty('weather');
-    ok(body({ weather: 'Dry' }), outdoor);
+  it('requires weather when ANY of the visit was outdoors, decided by the assessor and not by the place category', () => {
+    for (const environment of ['part_outdoor', 'outdoor']) {
+      expect(fields(body({ environment }), schema), environment).toHaveProperty('weather');
+      expect(fields(body({ environment, weather: '   ' }), schema), environment).toHaveProperty('weather');
+      ok(body({ environment, weather: 'Dry, light cloud' }), schema);
+    }
+  });
+  it('does not require weather for an indoor visit, but still accepts it when the assessor says it matters', () => {
+    ok(body({ environment: 'indoor' }), schema);
+    ok(body({ environment: 'indoor', weather: 'Heavy rain on the glass roof' }), schema);
+  });
+  it('requires the environment to be stated (indoor, part_outdoor or outdoor), never assumed from the place type', () => {
+    const b = body() as Record<string, unknown>;
+    delete b['environment'];
+    expect(fields(b, schema)).toHaveProperty('environment');
+    expect(fields(body({ environment: 'garden' }), schema)).toHaveProperty('environment');
   });
   it('rejects quick mode and community-only fields', () => {
     expect(fields(body({ mode: 'quick' }), schema)).toHaveProperty('mode');

@@ -17,9 +17,19 @@ for (const dir of ['dist/public', 'dist/admin']) {
 // Public site: assets (css, fonts, icons, theme-init.js, licences) and root files (robots.txt, _headers).
 cpSync(at('apps/public/assets'), at('dist/public/assets'), { recursive: true });
 cpSync(at('apps/public/static'), at('dist/public'), { recursive: true });
+// Leaflet's stylesheet and images, self-hosted and loaded only when the map is opened (no third-party request).
+mkdirSync(at('dist/public/assets/vendor/leaflet'), { recursive: true });
+cpSync(at('node_modules/leaflet/dist/leaflet.css'), at('dist/public/assets/vendor/leaflet/leaflet.css'));
+cpSync(at('node_modules/leaflet/dist/images'), at('dist/public/assets/vendor/leaflet/images'), { recursive: true });
 
 await build({
-  entryPoints: { theme: at('apps/public/src/client/theme.ts'), menu: at('apps/public/src/client/menu.ts'), explore: at('apps/public/src/client/explore.ts') },
+  entryPoints: {
+    theme: at('apps/public/src/client/theme.ts'),
+    menu: at('apps/public/src/client/menu.ts'),
+    explore: at('apps/public/src/client/explore.ts'),
+    map: at('apps/public/src/client/map.ts'),
+    contribute: at('apps/public/src/client/contribute.ts'),
+  },
   outdir: at('dist/public/assets/js'),
   bundle: true,
   format: 'iife',

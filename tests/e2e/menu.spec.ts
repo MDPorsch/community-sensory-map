@@ -58,7 +58,7 @@ test.describe('narrow screen with JavaScript', () => {
   test('is not a modal: no trap, the page behind stays reachable, and links navigate normally', async ({ page }) => {
     await page.goto('/');
     await button(page).click();
-    await page.getByRole('link', { name: 'How ratings work' }).click();
+    await page.getByRole('link', { name: 'How it works' }).click();
     await expect(page.locator('h1')).toHaveText('How ratings work');
     await expect(button(page)).toHaveAttribute('aria-expanded', 'false'); // a new page starts collapsed
     await expect(page.locator('main')).toBeVisible();
@@ -67,7 +67,7 @@ test.describe('narrow screen with JavaScript', () => {
   test('marks the current page and all targets are at least 44px tall', async ({ page }) => {
     await page.goto('/guide');
     await button(page).click();
-    await expect(page.locator('#site-menu a[aria-current="page"]')).toHaveText('How ratings work');
+    await expect(page.locator('#site-menu a[aria-current="page"]')).toHaveText('How it works');
     const sizes = await page.$$eval('#menu-toggle, #site-menu a', (els) => els.map((e) => e.getBoundingClientRect().height));
     expect(sizes.filter((h) => h < 43.5)).toEqual([]);
     const sel = await page.locator('#theme').evaluate((e) => e.getBoundingClientRect().height);

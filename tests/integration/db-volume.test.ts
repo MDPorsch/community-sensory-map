@@ -2,6 +2,7 @@
 // separately, and the cost of a read is bounded by the window rather than by all history), A10 (no private columns),
 // O02 prerequisite (bounded, index-driven queries). Synthetic data only; local emulator only.
 // The numbers asserted here are budgets with headroom over what scripts/measure-d1.ts reports (docs/reports/P2-review-remediation.md).
+import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WINDOW_DAYS, buildPublicCards } from '../../packages/shared/src/aggregation.ts';
 import { addDays, windowStart } from '../../packages/shared/src/dates.ts';
@@ -9,6 +10,7 @@ import { loadProfileData, loadPublicSnapshot, OFFICIAL_VISIT_DISPLAY_LIMIT } fro
 import type { ProfileData } from '../../packages/shared/src/db.ts';
 import { CATEGORY_IDS } from '../../packages/shared/src/framework.ts';
 import type { Ratings } from '../../packages/shared/src/framework.ts';
+import { toListCard } from '../../packages/shared/src/list-model.ts';
 import { buildProfile } from '../../packages/shared/src/read-model.ts';
 import { applyMigrations, openTestDb } from './harness.ts';
 import type { TestDb } from './harness.ts';
@@ -110,6 +112,22 @@ describe('SM-005: realistic synthetic volume (pilot cap: 250 places, 3 years of 
     const legacy = await measureListLegacy(t.db, TODAY);
     expect(now.processMs).toBeLessThan(legacy.processMs);
     expect(now.rowsReturned).toBeLessThan(legacy.rowsReturned / 3);
+  });
+});
+
+describe('the lightweight list payload at the pilot ceiling (250 places, 30,090 observations)', () => {
+  it('stays inside the list payload budget: well under 100 KB transferred, about half a kilobyte a place raw', async () => {
+    const snap = await loadPublicSnapshot(t.db, TODAY);
+    const cards = buildPublicCards(snap.locations, snap.facilities, snap.observations, TODAY);
+    expect(cards).toHaveLength(SHAPE.locations);
+    const body = JSON.stringify({ data: { locations: cards.map(toListCard) } });
+    const raw = body.length;
+    const gz = gzipSync(body).length;
+    const full = JSON.stringify({ data: { locations: cards } }).length;
+    expect(gz).toBeLessThan(100 * 1024); // AR-24 / T-O04: the transferred list payload
+    expect(raw / SHAPE.locations).toBeLessThan(1200);
+    expect(raw).toBeLessThan(full / 4); // against the previous full-card list model
+    process.stdout.write(`list payload at 250 places: ${raw} B raw (${Math.round(raw / SHAPE.locations)} B a place), ${gz} B gzip; the previous model was ${full} B raw\n`);
   });
 });
 

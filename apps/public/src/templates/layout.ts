@@ -16,14 +16,17 @@ export interface PageOptions {
   scripts?: readonly string[];
 }
 
-const NAV = [
-  { href: '/', label: 'Explore' },
-  { href: '/guide', label: 'How ratings work' },
-  { href: '/about', label: 'About' },
-] as const;
+/** Three destinations only. "Share an experience" appears only where sharing is switched on. */
+function navFor(config: PublicConfig): readonly { href: string; label: string }[] {
+  return [
+    { href: '/', label: 'Explore' },
+    { href: '/guide', label: 'How it works' },
+    ...(config.flags.contributions ? [{ href: '/contribute', label: 'Share an experience' }] : []),
+  ];
+}
 
 function current(path: string, href: string): string {
-  const active = href === '/' ? path === '/' || path.startsWith('/locations/') : path === href;
+  const active = href === '/' ? path === '/' || path.startsWith('/locations/') : href === '/contribute' ? path.startsWith('/contribute') : path === href;
   return active ? ' aria-current="page"' : '';
 }
 
@@ -45,11 +48,11 @@ ${config.appEnv === 'production' ? '' : raw('<meta name="robots" content="noinde
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site-header" id="site-header">
   <div class="container">
-    <a class="brand" href="/">${icon('map-pin', 24)}<span>Sensory Map</span></a>
+    <a class="brand" href="/"><span class="ico">${icon('leaf', 22)}</span><span>Sensory Map</span></a>
     <button type="button" class="btn secondary menu-toggle js-only" id="menu-toggle" aria-expanded="false" aria-controls="site-menu">${icon('menu', 20)}<span>Menu</span></button>
     <div class="site-menu" id="site-menu">
       <nav class="site-nav" aria-label="Main">
-        <ul>${NAV.map((n) => raw(`<li><a href="${n.href}"${current(o.path, n.href)}>${n.label}</a></li>`))}</ul>
+        <ul>${navFor(config).map((n) => raw(`<li><a href="${n.href}"${current(o.path, n.href)}>${n.label}</a></li>`))}</ul>
       </nav>
       <div class="appearance js-only">
         <label for="theme">Appearance</label>
@@ -71,6 +74,8 @@ ${o.main}
 <footer class="site-footer">
   <div class="container">
     <ul>
+      <li><a href="/about">About</a></li>
+      <li><a href="/guide">How ratings work</a></li>
       <li><a href="/accessibility">Accessibility</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/contact">Contact</a></li>

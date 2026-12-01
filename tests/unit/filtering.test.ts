@@ -96,6 +96,20 @@ describe('facilities and source selection', () => {
   });
 });
 
+describe('quiet-space preference: unknown is never absence', () => {
+  const card = (status: 'present' | 'absent' | 'unknown') => ({ ...cardFrom([obs({ r: { sound_level: 1 } })]), refuge_status: status });
+  it('matches only a confirmed quiet space; confirmed absent is a mismatch; not confirmed is reported as too little information', () => {
+    expect(evaluateCard(card('present'), f({ refuge: true }))).toBe('match');
+    expect(evaluateCard(card('absent'), f({ refuge: true }))).toBe('mismatch');
+    expect(evaluateCard(card('unknown'), f({ refuge: true }))).toBe('insufficient');
+  });
+  it('a known mismatch on another choice wins over an unknown quiet space, and the choice is inactive when off', () => {
+    expect(evaluateCard(card('unknown'), f({ refuge: true, ratings: { sound_level: [5] } }))).toBe('mismatch');
+    expect(evaluateCard(card('unknown'), f({ refuge: true, ratings: { sound_level: [1] } }))).toBe('insufficient');
+    expect(evaluateCard(card('unknown'), f({ ratings: { sound_level: [1] } }))).toBe('match');
+  });
+});
+
 describe('fixture-driven filtering', () => {
   const { cards } = fixtureCards();
   it('no filters returns every published place regardless of missing data', () => {

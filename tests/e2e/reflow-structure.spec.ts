@@ -90,7 +90,7 @@ test.describe('keyboard', () => {
       if (!info.shown) invisible.push(info.text);
     }
     expect(order[0]).toBe('Skip to main content');
-    expect(order.slice(1, 4)).toEqual(['Sensory Map', 'Explore', 'How ratings work']);
+    expect(order.slice(1, 4)).toEqual(['Sensory Map', 'Explore', 'How it works']);
     expect(invisible).toEqual([]); // no focus stops on invisible controls
   });
 

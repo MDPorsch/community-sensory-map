@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { HOSTILE_ID, HOSTILE_SQL } from '../tests/fixtures/hostile.ts';
+import { HOSTILE_SQL } from '../tests/fixtures/hostile.ts';
 import { buildFixtures } from '../tests/fixtures/index.ts';
 import { buildAssets, startServer } from '../tests/integration/server.ts';
 
@@ -18,23 +18,24 @@ interface Shot {
   height: number;
   scheme?: 'light' | 'dark';
   theme?: 'contrast';
-  menu?: boolean;
-  filters?: boolean;
+  full?: boolean;
+  /** After load: open Preferences and choose Quiet sound. */
+  preferences?: boolean;
+  /** After load: choose the first pin with the keyboard (shows the place over the map on a phone). */
+  pin?: boolean;
 }
 const SHOTS: Shot[] = [
-  { file: '01-explore-desktop-light.png', path: '/', width: 1280, height: 900 },
-  { file: '02-explore-mobile-dark.png', path: '/', width: 360, height: 800, scheme: 'dark' },
-  { file: '03-profile-desktop-light.png', path: `/locations/${ids['library']}`, width: 1280, height: 1500 },
-  { file: '04-profile-closed-mobile-high-contrast.png', path: `/locations/${ids['hall']}`, width: 360, height: 1100, theme: 'contrast' },
-  { file: '05-mobile-menu-open.png', path: '/guide', width: 360, height: 520, menu: true },
-  { file: '06-profile-review-due-desktop.png', path: `/locations/${ids['park']}`, width: 1280, height: 900 },
-  { file: '07-hostile-data-rendered-as-text.png', path: `/locations/${HOSTILE_ID}`, width: 1280, height: 500 },
-  { file: '08-explore-filtered-desktop.png', path: '/', width: 1280, height: 1100, filters: true },
-  { file: '09-explore-filtered-mobile.png', path: '/', width: 360, height: 900, filters: true },
+  { file: '01-home-map-desktop.png', path: '/', width: 1280, height: 820 },
+  { file: '02-home-map-mobile.png', path: '/', width: 390, height: 844, pin: true },
+  { file: '03-home-preferences-desktop.png', path: '/', width: 1280, height: 900, preferences: true },
+  { file: '04-profile-desktop.png', path: `/locations/${ids['hall']}`, width: 1280, height: 1500, full: true },
+  { file: '05-profile-mobile-dark.png', path: `/locations/${ids['library']}`, width: 390, height: 844, scheme: 'dark', full: true },
+  { file: '06-share-mobile.png', path: `/contribute/${ids['library']}`, width: 390, height: 844, full: true },
+  { file: '07-home-mobile-high-contrast.png', path: '/', width: 390, height: 844, theme: 'contrast' },
 ];
 
 buildAssets();
-const server = await startServer({ extraSql: HOSTILE_SQL });
+const server = await startServer({ extraSql: HOSTILE_SQL, sharing: true });
 const browser = await chromium.launch();
 try {
   for (const s of SHOTS) {
@@ -43,12 +44,18 @@ try {
     if (s.theme) await page.addInitScript(() => localStorage.setItem('sm-theme', 'contrast'));
     await page.goto(server.base + s.path);
     await page.waitForLoadState('networkidle');
-    if (s.menu) await page.click('#menu-toggle');
-    if (s.filters) {
-      await page.getByRole('group', { name: 'Sound level', exact: true }).getByLabel('2: Quiet', { exact: true }).check();
+    await page.waitForTimeout(800);
+    if (s.preferences) {
+      await page.getByRole('button', { name: /^Preferences/ }).click();
+      await page.getByRole('group', { name: 'Sound', exact: true }).getByLabel('Quiet', { exact: true }).check();
       await page.waitForFunction(() => document.getElementById('result-count')?.textContent?.includes('match'));
     }
-    await page.screenshot({ path: resolve(out, s.file) });
+    if (s.pin) {
+      await page.getByRole('button', { name: /^Fictional Orchard Park/ }).focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: resolve(out, s.file), fullPage: s.full ?? false });
     await ctx.close();
     console.log('wrote', s.file);
   }

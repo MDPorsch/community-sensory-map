@@ -32,6 +32,8 @@ export const ROUTES: readonly Route[] = [
   { name: 'profile: many contributions', path: `/locations/${ids['station']}` },
   { name: 'profile: no data', path: `/locations/${ids['leisure']}` },
   { name: 'profile: hostile markup in data', path: `/locations/${ids['hostile']}` },
+  { name: 'share: choose a place', path: '/contribute' },
+  { name: 'share: the form', path: `/contribute/${ids['library']}` },
   { name: 'guide', path: '/guide' },
   { name: 'about', path: '/about' },
   { name: 'privacy', path: '/privacy' },
@@ -65,4 +67,13 @@ export function tabKey(browserName: string): string {
 /** Native <select> height: WebKit ignores min-height (WCAG 2.5.8 minimum is 24px; our preference is 44px). */
 export function selectMinHeight(browserName: string): number {
   return browserName === 'webkit' ? 24 : 43.5;
+}
+
+/** Open the explore page and wait until the API response has been received and handled by the enhancement. */
+export async function openExplore(page: Page): Promise<void> {
+  const answered = page.waitForResponse((r) => r.url().endsWith('/api/v1/locations') && r.request().method() === 'GET');
+  await page.goto('/');
+  await expect(page.locator('#results > li')).toHaveCount(10); // the server rendered every place
+  await (await answered).finished();
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 80)));
 }

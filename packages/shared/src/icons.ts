@@ -37,10 +37,10 @@ const INNER: Record<IconName, string> = {
 };
 
 /** Decorative inline icon. Stroke follows currentColor so it adapts to every theme and forced colours. */
-export function icon(name: IconName, size = 24): SafeHtml {
+export function icon(name: IconName, size = 24, extraClass = ''): SafeHtml {
   const inner = INNER[name];
   if (inner === undefined) throw new Error(`unknown icon: ${name}`); // never render the text "undefined"
   return raw(
-    `<svg class="icon" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`,
+    `<svg class="icon${extraClass ? ` ${extraClass}` : ''}" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`,
   );
 }

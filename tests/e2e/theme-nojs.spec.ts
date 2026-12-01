@@ -5,21 +5,21 @@ test.describe('works without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the list is readable, links work and JS-only controls stay hidden', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h1')).toHaveText('Explore places');
-    expect(await page.locator('li.card').count()).toBe(10);
+    await expect(page.locator('h1')).toHaveText('Find a place. See what to expect.');
+    expect(await page.locator('li.place').count()).toBe(10);
     await expect(page.locator('#theme')).toBeHidden(); // appearance menu needs JS, so it is not shown
-    await page.getByRole('link', { name: /View sensory profile for Fictional Riverside Library/ }).click();
+    await page.getByRole('link', { name: 'Fictional Riverside Library' }).first().click();
     await expect(page.locator('h1')).toHaveText('Fictional Riverside Library');
-    await expect(page.getByRole('heading', { name: 'Facilities and refuge' })).toBeVisible();
+    await expect(page.locator('summary', { hasText: 'Facilities and quiet space' })).toBeVisible();
     await page.goBack();
-    await expect(page.locator('h1')).toHaveText('Explore places');
+    await expect(page.locator('h1')).toHaveText('Find a place. See what to expect.');
   });
   test('system dark and high-contrast preferences apply without JavaScript', async ({ browser }) => {
     const ctx = await browser.newContext({ javaScriptEnabled: false, colorScheme: 'dark' });
     const page = await ctx.newPage();
     await page.goto('/');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).toBe('rgb(23, 29, 36)'); // --page in the dark theme
+    expect(bg).toBe('rgb(22, 27, 23)'); // --page in the dark theme
     await ctx.close();
   });
 });
@@ -28,8 +28,8 @@ test.describe('filters without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the filter form is not shown (it cannot work) and the whole list is', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('#filters')).toBeHidden();
-    expect(await page.locator('#results li.card').count()).toBe(10);
+    await expect(page.locator('#finder')).toBeHidden();
+    expect(await page.locator('#results li.place').count()).toBe(10);
     await expect(page.locator('#result-count')).toHaveText('10 places');
   });
 });
@@ -74,7 +74,7 @@ test.describe('appearance control', () => {
   test('removes motion under prefers-reduced-motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const t = await page.evaluate(() => getComputedStyle(document.querySelector('a.btn') as Element).transitionDuration);
+    const t = await page.evaluate(() => getComputedStyle(document.querySelector('.brand') as Element).transitionDuration);
     expect(['0s', '']).toContain(t);
   });
 });

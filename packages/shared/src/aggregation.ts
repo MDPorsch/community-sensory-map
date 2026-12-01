@@ -57,6 +57,27 @@ export interface EvidenceSummary {
   bands: Record<TimeBand, BandSummary>;
 }
 
+/**
+ * The least the filter and the plain-language view need from an evidence set: which values were observed (a bitmask) and
+ * how many observations did not rate a dimension, overall and per time of day. A full EvidenceSummary satisfies this, and
+ * so does the compact list read model once expanded, so one engine serves both.
+ */
+export interface MaskDimension {
+  mask: number;
+  unknown_count: number;
+}
+export interface MaskEvidence {
+  total_observations: number;
+  overall: Record<CategoryId, MaskDimension>;
+  bands: Record<TimeBand, { count: number; dimensions: Record<CategoryId, MaskDimension> }>;
+}
+
+export interface MaskCard {
+  verification: Verification;
+  official: MaskEvidence;
+  community: MaskEvidence;
+}
+
 export type ObservationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 
 /** Minimal observation shape the aggregator needs. Never carries notes or reviewer data. */
@@ -396,19 +417,19 @@ export function buildPublicCards(
 
 export type SourcePreference = 'auto' | 'official' | 'community';
 
-export interface SelectedEvidence {
+export interface SelectedEvidence<E extends { total_observations: number } = EvidenceSummary> {
   source: Source;
-  evidence: EvidenceSummary;
+  evidence: E;
 }
 
 /**
  * Evidence selection (spec 03): default is official when the location is officially verified AND
  * current official records exist; otherwise community. The two are never blended.
  */
-export function selectEvidence(
-  card: Pick<LocationCard, 'verification' | 'official' | 'community'>,
+export function selectEvidence<E extends { total_observations: number }>(
+  card: { verification: Verification; official: E; community: E },
   preference: SourcePreference,
-): SelectedEvidence {
+): SelectedEvidence<E> {
   if (preference === 'official') return { source: 'official', evidence: card.official };
   if (preference === 'community') return { source: 'community', evidence: card.community };
   if (card.verification === 'official' && card.official.total_observations > 0) {
