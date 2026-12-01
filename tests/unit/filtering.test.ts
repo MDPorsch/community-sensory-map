@@ -165,3 +165,13 @@ describe('D08: ordering and search', () => {
     expect(names(applyFilters(cards, f({ categories: ['library'] })).matches)).toEqual(['Riverside Library']);
   });
 });
+
+describe('G-22 (owner decision, 1 Dec 2026): rare time bands are NOT suppressed', () => {
+  it('a band with a single contribution is still evaluated by the time filter (match and mismatch)', () => {
+    const card = cardFrom([obs({ time_band: 'late', r: { sound_level: 4 } })]);
+    expect(card.community.bands.late.count).toBe(1);
+    expect(evaluateCard(card, f({ time: 'late', ratings: { sound_level: [4] } }))).toBe('match');
+    expect(evaluateCard(card, f({ time: 'late', ratings: { sound_level: [1] } }))).toBe('mismatch');
+  });
+});
+

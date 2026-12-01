@@ -164,6 +164,9 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     expect(html).toContain('Facilities and refuge');
     expect(html).toContain('Not confirmed'); // quiet hours unknown
     expect(html).toContain('Conditions vary by person and visit; this guide is not a guarantee.');
+    // G-22 (owner decision): time-of-day bands with a single contribution are shown, not hidden
+    expect(html).toContain('Morning (before 11:00): 1 contribution');
+    expect(html).toContain('Not sure: 1 contribution');
     expect((html.match(/<h3 id="dim-/g) ?? []).length).toBe(8);
     expect(html).toContain('aria-current="page"');
     expect(html).not.toMatch(/\d\.\d+ of 5/); // never a decimal score
