@@ -2,7 +2,7 @@
 // The rule it enforces: a requirement may only be marked implemented ("Done") when it cites at least one real
 // automated test file; every file path cited anywhere in the matrix must exist.
 
-export const STATUSES = ['Done', 'Done-doc', 'Partial', 'Todo', 'Gated', 'Human'] as const;
+export const STATUSES = ['Done', 'Done-doc', 'Partial', 'Todo', 'Gated', 'Human', 'Superseded'] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const STATUS_MEANING: Record<Status, string> = {
@@ -12,6 +12,7 @@ export const STATUS_MEANING: Record<Status, string> = {
   Todo: 'Not implemented yet; planned in a later phase and not blocked',
   Gated: 'Needs an owner, partner or provider action before it can be completed',
   Human: 'Can only be verified by people (assistive technology, devices, co-design); never marked done by automation',
+  Superseded: 'Replaced by the owner\'s Product Direction v2 (spec/07); the replacing PD- requirement is named; kept for provenance, not outstanding',
 };
 
 export interface Row {
@@ -74,6 +75,7 @@ export function validateRows(rows: readonly Row[], fileExists: (path: string) =>
     if (r.status === 'Done-doc' && impl.length + tests.length === 0) bad(r, 'status Done-doc requires a cited document');
     if (r.status === 'Partial' && impl.length + tests.length === 0) bad(r, 'status Partial requires cited implementation or tests');
     if (r.status === 'Human' && /\bDone\b/.test(r.implementation)) bad(r, 'Human-only requirements cannot be marked done by automation');
+    if (r.status === 'Superseded' && !/\bPD-\d{2}\b/.test(r.requirement)) bad(r, 'status Superseded must name the replacing requirement (PD-nn) in the requirement text');
   }
   return problems;
 }
@@ -81,7 +83,7 @@ export function validateRows(rows: readonly Row[], fileExists: (path: string) =>
 export type Counts = Record<Status, number> & { total: number };
 
 export function summarize(rows: readonly Row[]): Counts {
-  const c = { Done: 0, 'Done-doc': 0, Partial: 0, Todo: 0, Gated: 0, Human: 0, total: 0 } as Counts;
+  const c = { Done: 0, 'Done-doc': 0, Partial: 0, Todo: 0, Gated: 0, Human: 0, Superseded: 0, total: 0 } as Counts;
   for (const r of rows) {
     if ((STATUSES as readonly string[]).includes(r.status)) c[r.status as Status] += 1;
     c.total += 1;

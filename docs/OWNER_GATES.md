@@ -18,6 +18,10 @@ Legend: 🔴 blocks release · 🟠 blocks staging · 🟡 blocks a feature · �
 | A8 | 🔴 Rubric/anchor/icon validation with ≥2 neurodivergent contributors; pilot venues; assessor team | "Official" badge, release | Co-design sessions (human work) |
 | A9 | 🔴 Production release approval and post-project ownership (repo, Cloudflare, backups) | Release / handover | Your explicit go-ahead; named owner |
 | A10 | 🟡 Merging PRs and approval gates | Everything on `main` | The repository is public (`MDPorsch/community-sensory-map`) and `main` requires pull requests. The agent opens PRs and **does not merge them**; you merge, in order, using "Create a merge commit". After PR #1 is merged the agent (or you) should add the required check `check` (see ADR-0004). To remove the old private repository `MDPorsch/sensory-map`, delete it in GitHub settings (the agent cannot) |
+| A11 | 🔴 **Approve (or change) the v2 designs** in [docs/design/v2/](design/v2/) and answer the seven questions at the end of [spec/07](../spec/07-product-direction-v2.md), including whether preferences are collapsed everywhere (DEC-018) | The frontend rework and the map | A yes/no and changes per question |
+| A12 | 🟡 Photography: rights-cleared venue images and a storage decision, or confirm none | Photos | Images and a decision (a schema change needs an ADR) |
+| A13 | 🟡 Co-design of the plain-language wording and the first-visit test (spec/07 PD-01): five or more neurodivergent participants, their own phones, one task, observer and consent | Treating any design choice as final | Participants, a date, the partner |
+| A14 | 🟡 After the first deployment: check HSTS on the real host, `curl -sI https://<host>/ \| grep -i strict-transport` and the same for `/assets/css/styles.css`, `/api/v1/locations`, `/api/v1/locations.geojson` and a 404; expect `max-age=31536000` on staging and production only (SM-004) | Confidence in the edge, not development | Run it once the owner deploys |
 
 ## B. Accounts and provisioning (agent cannot do these)
 

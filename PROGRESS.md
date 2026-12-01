@@ -8,7 +8,7 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 
 | Area | State |
 |---|---|
-| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu. **The map and the forms are not built yet** (search and filters are built, in an open PR) |
+| Public read experience | List, profiles, guide and supporting pages server-rendered; JSON API; themes; mobile menu; search and filters (open PR). **The map and the forms are not built yet**, and the interface is about to be redesigned (designs awaiting approval) |
 | Shared logic | Validation, aggregation, filtering, dates, escaping, read model — complete for the public read path and fully unit-tested |
 | Admin site and moderation | Scaffold only (fails closed with 503) |
 | Public contributions | Not built (flags off, intake paused by default) |
@@ -27,6 +27,8 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 | P2c-1 Mobile menu | ✅ | [#5](https://github.com/MDPorsch/community-sensory-map/pull/5) | [P2c menu](docs/reports/P2c-nav-menu.md) |
 | P2c-2 Tracking documents and enforced traceability | ✅ built, CI green — **open, awaiting your merge** | [#6](https://github.com/MDPorsch/community-sensory-map/pull/6) | [P2 checkpoint](docs/reports/P2-checkpoint.md) |
 | P2c-3 Search and filters | ✅ built; PR open (stacked on #6) | [#7](https://github.com/MDPorsch/community-sensory-map/pull/7) | [P2c filters](docs/reports/P2c-filters.md) |
+| P2d-1 Review findings SM-001..005 | ✅ built, tested locally (Chromium, Firefox); not yet through CI | branch `fix/review-sm-001-005` | [P2 review remediation](docs/reports/P2-review-remediation.md) |
+| P2d-2 Product Direction v2: spec, ADR, designs | ✅ built; **awaiting your approval** | same branch | [P2 review remediation](docs/reports/P2-review-remediation.md) |
 
 ## Implemented interfaces (screenshots, fictional data)
 
@@ -43,7 +45,21 @@ Live companions: [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) · [REQUIREMENTS_
 | ![Filters mobile](docs/screenshots/09-explore-filtered-mobile.png) | |
 | Filters on a 360px phone | |
 
+## Design proposal awaiting approval
+
+Mobile and desktop designs for the simpler, map-first product: [docs/design/v2/](docs/design/v2/) (open `home-map.html` in a browser, or see the screenshots). Fictional data, no JavaScript, not served by the application.
+
+| | |
+|---|---|
+| ![Home map, phone](docs/design/v2/screenshots/01-home-map-mobile.png) | ![Home map, desktop](docs/design/v2/screenshots/02-home-map-desktop.png) |
+| Home, map view, phone | Home, map view, desktop |
+| ![Preferences, desktop](docs/design/v2/screenshots/06-preferences-desktop.png) | ![Profile, desktop](docs/design/v2/screenshots/08-place-desktop.png) |
+| Preferences open (collapsed by default) | Place profile: what to expect first, detail in expandable sections |
+
+All twelve screens (list view, share flow, dark and high contrast) are in [docs/design/v2/screenshots/](docs/design/v2/screenshots/).
+
 ## Next
 
-1. P2c-4: lazy Leaflet map with a parallel list and tile-failure fallback (mock tiles until a MapTiler key exists).
-3. P2c-5: performance budgets and profile actions. Then P3 public intake behind default-off flags.
+1. **Your approval of the designs (B-15).** Until then the frontend and the map wait.
+2. After approval: P2d-3 frontend rework (with the slimmer read model and a short edge cache), then the map as the homepage view (P2c-4), profile actions, then P3 public intake behind default-off flags.
+3. Owner merges still needed: PR #6, then PR #7. The new work will be opened as stacked PRs and **not merged by the agent** (DEC-020).
