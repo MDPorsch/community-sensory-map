@@ -1,0 +1,54 @@
+// Shared by the staff and public-form browser tests: the two throw-away Workers (public + staff area over one database),
+// signing in as a made-up staff member, making a brand-new published place, and sharing an experience as a visitor.
+import type { APIRequestContext, Browser, BrowserContext, Page } from '@playwright/test';
+import { expect, ids } from './support.ts';
+
+export { ids };
+export const STAFF = (): string => process.env['SM_STAFF_URL'] as string;
+export const PUB = (): string => process.env['SM_STAFF_PUBLIC_URL'] as string;
+
+export type Who = 'maya' | 'riley' | 'alex' | 'sam';
+export const rand = (n: number): number => Math.floor(Math.random() * n);
+export const tag = (): string => Math.random().toString(36).slice(2, 8);
+export const dayInCity = (offsetDays = 0): string => {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+};
+
+export async function signIn(page: Page, who: Who): Promise<void> {
+  await page.goto(`${STAFF()}/`);
+  await page.getByRole('button', { name: `Sign in as ${who}` }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+export async function asStaff(browser: Browser, who: Who): Promise<{ page: Page; ctx: BrowserContext }> {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page, who);
+  return { page, ctx };
+}
+
+/** A visitor shares an experience through the PUBLIC endpoint; returns the reference they would be given. */
+/** A brand-new published place made through the staff API, so each test counts only its own evidence. */
+export async function newPublishedPlace(page: Page, label: string): Promise<{ id: string; name: string }> {
+  const name = `Fictional E2E ${label} ${tag()}`;
+  const headers = { origin: STAFF(), 'content-type': 'application/json' };
+  const made = await page.request.post(`${STAFF()}/api/v1/locations`, { headers, data: { name, address: '2 Test Road, Example City', category: 'library', coordinates: { longitude: -29.5 - rand(90) / 1000, latitude: 10.5 + rand(90) / 1000 } } });
+  const { id, version } = ((await made.json()) as { data: { id: string; version: number } }).data;
+  const pub = await page.request.post(`${STAFF()}/api/v1/locations/${id}/publication`, { headers, data: { expected_version: version, action: 'publish_community', reason_code: 'verified_location', confirm_verified: true } });
+  expect(pub.status()).toBe(200);
+  return { id, name };
+}
+
+export async function share(request: APIRequestContext, placeId: string, note: string, over: Record<string, unknown> = {}): Promise<string> {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const res = await request.post(`${PUB()}/api/v1/locations/${placeId}/contributions`, {
+      headers: { origin: PUB(), 'content-type': 'application/json', 'cf-connecting-ip': `198.51.${rand(250) + 1}.${rand(250) + 1}` },
+      data: { request_id: crypto.randomUUID(), visit_date: dayInCity(), time_band: 'morning', framework_version: '1.0', mode: 'quick', ratings: { sound_level: 2, lighting_level: null, crowd_level: 1, exit_refuge: null }, notes: {}, facilities: {}, general_note: note, turnstile_token: 'test-pass', ...over },
+    });
+    if (res.status() === 202) return ((await res.json()) as { data: { receipt: string } }).data.receipt;
+    if (res.status() !== 503) throw new Error(`share failed with ${res.status()}`); // 503 = paused for a moment by the pause test
+    await new Promise((r) => setTimeout(r, 600));
+  }
+  throw new Error('sharing stayed paused');
+}
+

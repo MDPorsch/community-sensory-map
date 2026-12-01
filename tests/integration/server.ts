@@ -72,6 +72,7 @@ function freePort(): Promise<number> {
 }
 
 export function buildAssets(): void {
+  if (process.env['SM_ASSETS_BUILT'] === '1') return; // already built once by the integration global setup
   const r = spawnSync('node', ['scripts/build.mjs'], { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`build failed: ${r.stderr}`);
 }

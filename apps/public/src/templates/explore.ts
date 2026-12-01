@@ -38,7 +38,7 @@ export function placeCard(card: PlaceCard): SafeHtml {
 </li>`;
 }
 
-export function explorePage(cards: readonly PlaceCard[], opts: { map: MapInfo | null }): SafeHtml {
+export function explorePage(cards: readonly PlaceCard[], opts: { map: MapInfo | null; suggest?: boolean }): SafeHtml {
   const sorted = sortCards(cards, 'az');
   const empty = sorted.length === 0;
   const mapPane = opts.map
@@ -67,5 +67,6 @@ ${empty
   </div>
   ${mapPane}
 </div>`}
+${opts.suggest ? html`<p class="suggest-link">Is a place missing? <a href="/suggest">Suggest it</a>.</p>` : ''}
 </div>`;
 }

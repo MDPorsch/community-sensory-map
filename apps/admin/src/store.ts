@@ -16,6 +16,7 @@ import { displayDate, localDateInZone } from '../../../packages/shared/src/dates
 import type { FacilitiesPut } from '../../../packages/shared/src/admin-validation.ts';
 import type { QueueKind } from '../../../packages/shared/src/admin-validation.ts';
 import { decodeCursor, encodeCursor } from '../../../packages/shared/src/admin-validation.ts';
+import { retryBusy } from '../../../packages/shared/src/db.ts';
 import { receiptFor } from '../../../packages/shared/src/intake.ts';
 import { hasRole } from '../../../packages/shared/src/staff.ts';
 import type { ReasonCode, Staff } from '../../../packages/shared/src/staff.ts';
@@ -52,7 +53,7 @@ function audit(c: Ctx, table: 'observations' | 'suggestions' | 'corrections' | '
 }
 
 async function won(c: Ctx, statements: D1PreparedStatement[], primary = 0): Promise<boolean> {
-  const results = await c.db.batch(statements);
+  const results = await retryBusy(() => c.db.batch(statements));
   return (results[primary]?.meta.changes ?? 0) > 0;
 }
 
@@ -342,7 +343,7 @@ export async function createLocation(c: Ctx, input: LocationInput): Promise<Outc
     ...FACILITY_IDS.map((f) => c.db.prepare("INSERT INTO facilities (location_id, facility, status, detail) VALUES (?, ?, 'unknown', '')").bind(id, f)),
     audit(c, 'locations', 'location', id, 'create_draft', 'none', op),
   ];
-  await c.db.batch(statements);
+  await retryBusy(() => c.db.batch(statements));
   return { ok: true, data: { id, version: 1, status: 'draft' } };
 }
 
@@ -633,7 +634,7 @@ export async function decideSuggestion(c: Ctx, id: string, d: DecisionInput): Pr
     // Belt and braces: a draft that somehow lost the link is removed in the same transaction, so no orphan can survive.
     c.db.prepare('DELETE FROM locations WHERE id = ? AND NOT EXISTS (SELECT 1 FROM suggestions WHERE resulting_location_id = ?)').bind(newId, newId),
   ];
-  const results = await c.db.batch(statements);
+  const results = await retryBusy(() => c.db.batch(statements));
   if ((results[1]?.meta.changes ?? 0) === 0) return STALE;
   return { ok: true, data: { id, version: d.expected_version + 1, status: 'approved', location_id: newId } };
 }
@@ -680,7 +681,7 @@ export async function createOfficialObservation(c: Ctx, locationId: string, body
       .bind(id, locationId, v.framework_version, v.visit_date, v.time_band, v.weather, v.unusual_conditions, ...CATEGORY_IDS.map((k) => ratings[k]), JSON.stringify({ ...v.notes, _environment: v.environment }), JSON.stringify(v.facilities), v.general_note, c.staff.id, hash, t, t, op),
     audit(c, 'observations', 'observation', id, 'create_official', 'none', op),
   ];
-  await c.db.batch(statements);
+  await retryBusy(() => c.db.batch(statements));
   return { ok: true, data: { id, version: 1, status: 'pending' } };
 }
 

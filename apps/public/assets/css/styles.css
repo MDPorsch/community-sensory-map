@@ -333,3 +333,4 @@ summary { font-weight: 700; cursor: pointer; min-height: 2.75rem; display: flex;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.suggest-link { margin-top: 1.5rem; color: var(--muted); }

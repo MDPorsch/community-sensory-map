@@ -32,8 +32,12 @@
     "docs:traceability": "node scripts/traceability.mjs --write",
     "docs:check": "node scripts/traceability.mjs",
     "docs:screenshots": "node scripts/screenshots.ts",
+    "docs:screenshots:admin": "node scripts/screenshots-admin.ts",
     "measure:d1": "node scripts/measure-d1.ts",
-    "preview": "node scripts/preview.ts"
+    "measure:cpu": "node scripts/measure-cpu.ts",
+    "measure:payload": "node scripts/measure-payload.ts",
+    "preview": "node scripts/preview.ts",
+    "check:maptiler": "node scripts/check-maptiler.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

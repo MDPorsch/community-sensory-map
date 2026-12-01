@@ -415,6 +415,111 @@ export function buildPublicCards(
   return cards;
 }
 
+/** The same shape the database produces per (place, source, time of day): see db.ts loadPublicGroups. */
+export interface EvidenceGroupLike {
+  location_id: string;
+  source: Source;
+  time_band: TimeBand;
+  n: number;
+  max_date: string;
+  counts: Record<CategoryId, Distribution>;
+}
+
+/** Summarise one evidence set from counts that were already grouped by the database. Equal to summarizeEvidence over the rows. */
+export function summarizeGroups(groups: readonly EvidenceGroupLike[]): EvidenceSummary {
+  const dists = {} as Record<CategoryId, Distribution>;
+  const unknowns = {} as Record<CategoryId, number>;
+  for (const c of CATEGORY_IDS) {
+    dists[c] = emptyDistribution();
+    unknowns[c] = 0;
+  }
+  const byBand = new Map<TimeBand, EvidenceGroupLike>();
+  let total = 0;
+  let latest: string | null = null;
+  for (const g of groups) {
+    byBand.set(g.time_band, g);
+    total += g.n;
+    if (latest === null || g.max_date > latest) latest = g.max_date;
+    for (const c of CATEGORY_IDS) {
+      let known = 0;
+      for (let i = 0; i < 5; i++) {
+        const k = g.counts[c][i] as number;
+        dists[c][i] = (dists[c][i] as number) + k;
+        known += k;
+      }
+      unknowns[c] += g.n - known;
+    }
+  }
+  const overall = {} as Record<CategoryId, DimensionSummary>;
+  for (const c of CATEGORY_IDS) overall[c] = summarizeDimension(dists[c], unknowns[c]);
+
+  const bands = {} as Record<TimeBand, BandSummary>;
+  for (const b of bandOrder()) {
+    const g = byBand.get(b);
+    const dims = {} as Record<CategoryId, BandDimension>;
+    for (const c of CATEGORY_IDS) {
+      let mask = 0;
+      let known = 0;
+      if (g) {
+        for (let i = 0; i < 5; i++) {
+          const k = g.counts[c][i] as number;
+          if (k > 0) mask |= ratingBit((i + 1) as Rating);
+          known += k;
+        }
+      }
+      dims[c] = { mask, unknown_count: g ? g.n - known : 0 };
+    }
+    bands[b] = { count: g ? g.n : 0, dimensions: dims };
+  }
+  return { total_observations: total, latest_observed: latest, overall, bands };
+}
+
+/** Like buildPublicCards, from groups counted by the database instead of every observation. Same cards, a fraction of the work. */
+export function buildPublicCardsFromGroups(
+  locations: readonly LocationRow[],
+  facilities: readonly FacilityRow[],
+  groups: readonly EvidenceGroupLike[],
+): LocationCard[] {
+  const groupsBy = new Map<string, { official: EvidenceGroupLike[]; community: EvidenceGroupLike[] }>();
+  for (const g of groups) {
+    let e = groupsBy.get(g.location_id);
+    if (!e) groupsBy.set(g.location_id, (e = { official: [], community: [] }));
+    e[g.source].push(g);
+  }
+  const facBy = new Map<string, FacilityRow[]>();
+  for (const f of facilities) {
+    const list = facBy.get(f.location_id);
+    if (list) list.push(f);
+    else facBy.set(f.location_id, [f]);
+  }
+  const cards: LocationCard[] = [];
+  for (const loc of locations) {
+    if (loc.status !== 'published') continue;
+    if (loc.latitude === null || loc.longitude === null) continue;
+    const e = groupsBy.get(loc.id) ?? { official: [], community: [] };
+    const official = summarizeGroups(e.official);
+    const community = summarizeGroups(e.community);
+    cards.push({
+      id: loc.id,
+      name: loc.name,
+      address: loc.address,
+      category: loc.category,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      verification: loc.verification,
+      operational_status: loc.operational_status,
+      // newest of: the newest in-window visit (either source), and the all-time newest per source
+      last_observed: newest(official.latest_observed, community.latest_observed, loc.last_official_visit ?? null, loc.last_community_visit ?? null),
+      official_reviewed_at: loc.verification === 'official' ? loc.official_approval_at : null,
+      refuge_status: loc.refuge_status,
+      facilities: facilityMap(facBy.get(loc.id) ?? []),
+      official,
+      community,
+    });
+  }
+  return cards;
+}
+
 export type SourcePreference = 'auto' | 'official' | 'community';
 
 export interface SelectedEvidence<E extends { total_observations: number } = EvidenceSummary> {

@@ -129,7 +129,8 @@ async function submit(form: HTMLFormElement, button: HTMLButtonElement | null): 
     }
     if (res.ok) {
       const next = form.dataset['next'] ?? '';
-      const id = typeof json.data?.['id'] === 'string' ? json.data['id'] : '';
+      // {id} is the place that now exists when the action produced one (a suggestion becoming a draft), else the record itself
+      const id = typeof json.data?.['location_id'] === 'string' ? json.data['location_id'] : typeof json.data?.['id'] === 'string' ? json.data['id'] : '';
       const done = form.dataset['done'] ?? 'saved';
       const target = next.replace('{id}', id) || window.location.pathname;
       window.location.assign(`${target}${target.includes('?') ? '&' : '?'}done=${encodeURIComponent(done)}`);

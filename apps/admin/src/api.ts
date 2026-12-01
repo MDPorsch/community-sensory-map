@@ -1,13 +1,13 @@
 // The admin JSON API (spec 03 "Admin routes"). Every handler: the router has already verified the staff member and the
 // exact Origin; here the role is checked again per endpoint, the body is validated (strict, never echoing input) and the
 // store performs the guarded batch. The actor is the verified subject, never a field in a body.
-import { buildPublicCards } from '../../../packages/shared/src/aggregation.ts';
+import { buildPublicCardsFromGroups } from '../../../packages/shared/src/aggregation.ts';
 import type { LocationCard } from '../../../packages/shared/src/aggregation.ts';
 import {
   QUEUE_KINDS, facilitiesPutSchema, makeDecisionSchema, makeLocationCreateSchema, makeLocationPatchSchema, publicationSchema, settingsPatchSchema, withdrawSchema,
 } from '../../../packages/shared/src/admin-validation.ts';
 import type { QueueKind } from '../../../packages/shared/src/admin-validation.ts';
-import { loadPublicSnapshot } from '../../../packages/shared/src/db.ts';
+import { loadPublicGroups } from '../../../packages/shared/src/db.ts';
 import { localDateInZone } from '../../../packages/shared/src/dates.ts';
 import { CATEGORY_IDS, FRAMEWORK_VERSION } from '../../../packages/shared/src/framework.ts';
 import type { Ratings } from '../../../packages/shared/src/framework.ts';
@@ -133,8 +133,8 @@ export async function handleApi(request: Request, c: Ctx, path: string, url: URL
     const format = url.searchParams.get('format') ?? 'json';
     if (format !== 'json' && format !== 'geojson' && format !== 'csv') return errorResponse(400, { code: 'BAD_REQUEST', message: 'Choose json, geojson or csv.' }, requestId);
     const day = localDateInZone(c.now, c.config.city.timeZone);
-    const snap = await loadPublicSnapshot(c.db, day);
-    const out = exportPublic(buildPublicCards(snap.locations, snap.facilities, snap.observations, day), format, day, c.now.toISOString());
+    const snap = await loadPublicGroups(c.db, day);
+    const out = exportPublic(buildPublicCardsFromGroups(snap.locations, snap.facilities, snap.groups), format, day, c.now.toISOString());
     return new Response(out.body, { status: 200, headers: { 'content-type': out.type, 'content-disposition': `attachment; filename="${out.filename}"`, 'x-request-id': requestId } });
   }
 

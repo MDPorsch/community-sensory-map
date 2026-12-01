@@ -29,6 +29,7 @@ await build({
     explore: at('apps/public/src/client/explore.ts'),
     map: at('apps/public/src/client/map.ts'),
     contribute: at('apps/public/src/client/contribute.ts'),
+    request: at('apps/public/src/client/request.ts'),
   },
   outdir: at('dist/public/assets/js'),
   bundle: true,
