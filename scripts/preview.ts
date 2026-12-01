@@ -24,7 +24,8 @@ const days = Math.round((Date.now() - Date.parse(`${TEST_TODAY}T00:00:00Z`)) / 8
 process.stdout.write('Building and starting the preview (about 20 seconds)...\n');
 buildAssets();
 const server = await startServer({ sharing: true, port, shiftDays: Math.max(0, days) });
-process.stdout.write(`\nSensory Map preview (fictional data, local only): ${server.base}\n\n`);
+process.stdout.write(`\nSensory Map preview (fictional data, local only): ${server.base}\n`);
+process.stdout.write('Open exactly this address (sharing only accepts requests from it, by design; localhost will not work).\n\n');
 process.stdout.write('  Explore:    the map and the list, search, and Preferences\n');
 process.stdout.write('  Understand: open any place for what to expect\n');
 process.stdout.write('  Share:      "Share your experience" on a place (stored as pending in the local database only)\n\n');

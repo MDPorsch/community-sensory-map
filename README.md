@@ -20,7 +20,7 @@ npm run check                # all gates: verify-config, lint, typecheck, unit, 
 
 | Command | What it does |
 |---|---|
-| `npm run preview` | **One usable interactive preview**: the real Worker, local only, fictional places, a placeholder map, sharing switched on for this server only. Open the printed address; Ctrl+C stops it and deletes its data |
+| `npm run preview` | **One usable interactive preview**: the real Worker, local only, fictional places, a placeholder map, sharing switched on for this server only. Open the printed address exactly (127.0.0.1, not localhost); Ctrl+C stops it and deletes its data |
 | `npm run check` | Every automated gate below, in order |
 | `npm run verify-config` | Structural checks on both `wrangler.jsonc` files and contract copies. `node scripts/verify-config.mjs --deploy <staging\|production>` additionally refuses placeholders |
 | `npm run lint` | Project rules: no HTML sinks/eval/`SELECT *`, exact pins, SHA-pinned actions, secret tripwire, invisible characters |
