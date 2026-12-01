@@ -7,7 +7,8 @@ import { localDateInZone } from '../../../packages/shared/src/dates.ts';
 import { FRAMEWORK_VERSION, publicFramework } from '../../../packages/shared/src/framework.ts';
 import { loadProfileData, loadPublicSnapshot } from '../../../packages/shared/src/db.ts';
 import {
-  ERRORS, asHead, canonicalPath, errorResponse, isUuid, jsonResponse, methodNotAllowedJson, newRequestId, redirect, securityHeaders,
+  ERRORS, asHead, canonicalPath, errorResponse, hstsEnabled, isUuid, jsonResponse, methodNotAllowedJson, newRequestId, redirect, securityHeaders,
+  withBaselineHeaders,
 } from '../../../packages/shared/src/http.ts';
 import type { CspOptions } from '../../../packages/shared/src/http.ts';
 import { buildProfile } from '../../../packages/shared/src/read-model.ts';
@@ -35,7 +36,6 @@ function page(ctx: Ctx, status: number, title: string, path: string, main: SafeH
     requestId: ctx.requestId,
     contentType: 'text/html; charset=utf-8',
     cache: status === 200 ? 'revalidate' : 'no-store',
-    hsts: ctx.config.appEnv === 'production' || ctx.config.appEnv === 'staging',
   });
   return new Response(body, { status, headers });
 }
@@ -45,11 +45,7 @@ function today(config: PublicConfig): string {
 }
 
 function api(ctx: Ctx, data: unknown): Response {
-  return jsonResponse(data, 200, {
-    requestId: ctx.requestId,
-    cache: 'revalidate',
-    hsts: ctx.config.appEnv === 'production' || ctx.config.appEnv === 'staging',
-  });
+  return jsonResponse(data, 200, { requestId: ctx.requestId, cache: 'revalidate' });
 }
 
 async function listCards(ctx: Ctx) {
@@ -111,8 +107,7 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
   return page(ctx, 404, 'Page not found', path, notFoundPage());
 }
 
-export async function handle(request: Request, env: Env): Promise<Response> {
-  const requestId = newRequestId();
+async function route(request: Request, env: Env, requestId: string): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const isApi = path.startsWith('/api/');
@@ -143,5 +138,23 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       : page(ctx, 503, 'Temporarily unavailable', path, unavailablePage(parsed.config.supportEmail));
     if (!isApi) res.headers.set('Retry-After', '60');
   }
+  return res;
+}
+
+/**
+ * Entry point. Every response, including the ones produced before configuration is read (405, trailing-slash redirect)
+ * and the last-resort 500, leaves through withBaselineHeaders, so HSTS and the baseline are uniform (SM-004). HSTS
+ * follows APP_ENV exactly: staging and production only, never local or an unrecognised value.
+ */
+export async function handle(request: Request, env: Env): Promise<Response> {
+  const requestId = newRequestId();
+  const hsts = hstsEnabled((env as unknown as Record<string, unknown>)['APP_ENV']);
+  let res: Response;
+  try {
+    res = await route(request, env, requestId);
+  } catch {
+    res = errorResponse(500, ERRORS.internal, requestId);
+  }
+  res = withBaselineHeaders(res, { requestId, hsts });
   return request.method === 'HEAD' ? asHead(res) : res;
 }
