@@ -17,7 +17,7 @@ Legend: 🔴 blocks release · 🟠 blocks staging · 🟡 blocks a feature · �
 | A7 | 🔴 Named moderator + backup, review cadence, escalation route | Public intake | Names (emails go in the protected allowlist, not the repo). If nobody can moderate, intake stays off |
 | A8 | 🔴 Rubric/anchor/icon validation with ≥2 neurodivergent contributors; pilot venues; assessor team | "Official" badge, release | Co-design sessions (human work) |
 | A9 | 🔴 Production release approval and post-project ownership (repo, Cloudflare, backups) | Release / handover | Your explicit go-ahead; named owner |
-| A10 | 🟡 Merging PRs and manual approval gates | Everything on `main` | GitHub Free private repos cannot enforce branch protection (V-05). The agent opens PRs and **does not merge them**; you merge. Upgrading the plan or making the repo public is your call and not assumed |
+| A10 | 🟡 Merging PRs and approval gates | Everything on `main` | The repository is public (`MDPorsch/community-sensory-map`) and `main` requires pull requests. The agent opens PRs and **does not merge them**; you merge, in order, using "Create a merge commit". After PR #1 is merged the agent (or you) should add the required check `check` (see ADR-0004). To remove the old private repository `MDPorsch/sensory-map`, delete it in GitHub settings (the agent cannot) |
 
 ## B. Accounts and provisioning (agent cannot do these)
 
