@@ -55,6 +55,10 @@ describe.each(Object.entries(THEMES))('theme: %s', (_name, t) => {
     'text pair %s on %s is at least 4.5:1', (fg, bg) => {
       expect(contrast(need(fg), need(bg))).toBeGreaterThanOrEqual(4.5);
     });
+  it('the note colours (callouts, the staging banner, private text and badges in the team area) are at least 4.5:1', () => {
+    expect(contrast(need('note-ink'), need('note-bg'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(need('note-ink'), need('page'))).toBeGreaterThanOrEqual(0); // sanity: the token exists
+  });
   it.each([['border', 'page'], ['border', 'surface'], ['border', 'subtle'], ['focus', 'page'], ['focus', 'surface']])(
     'UI component pair %s on %s is at least 3:1', (fg, bg) => {
       expect(contrast(need(fg), need(bg))).toBeGreaterThanOrEqual(3);

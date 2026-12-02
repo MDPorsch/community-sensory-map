@@ -11,10 +11,12 @@ const EXTRA = ['sound_predictability', 'lighting_quality', 'smell', 'visual_stim
 const TEST_DOUBLE_TOKEN = 'test-pass';
 
 if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
+  form.classList.add('ready'); // the Send button works from here (see styles.css)
   const requestId = crypto.randomUUID(); // one per form load: a retry is the same request, not a new contribution
   const send = document.getElementById('send') as HTMLButtonElement | null;
   const otherDate = document.getElementById('other-date');
   let widgetToken = '';
+  let widgetFailed = false; // the check reported that it cannot run: waiting would not help
 
   const checked = (name: string): string => (form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '');
   const rating = (name: string): number | null => {
@@ -49,7 +51,27 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
     script.async = true;
     script.onload = () => {
       const ts = (window as unknown as { turnstile?: { render: (el: string, o: Record<string, unknown>) => void } }).turnstile;
-      ts?.render('#turnstile', { sitekey: form.dataset['sitekey'] ?? '', action: 'contribute', callback: (token: string) => (widgetToken = token), 'expired-callback': () => (widgetToken = '') });
+      ts?.render('#turnstile', {
+        sitekey: form.dataset['sitekey'] ?? '',
+        action: 'contribute',
+        // Managed mode decides for itself; "interaction-only" shows nothing at all unless a person is asked to do something,
+        // so most people never see the check. It follows the page's light or dark appearance.
+        appearance: 'interaction-only',
+        theme: 'auto',
+        'refresh-expired': 'auto',
+        callback: (token: string) => {
+          widgetToken = token;
+          widgetFailed = false;
+        },
+        'expired-callback': () => (widgetToken = ''),
+        'error-callback': () => {
+          widgetToken = '';
+          widgetFailed = true;
+          fail('The check that this is a person could not run. Please try again, or contact us instead.');
+          return true;
+        },
+        'timeout-callback': () => (widgetToken = ''),
+      });
     };
     script.onerror = () => fail('The check that this is a person could not load. Please try again later.');
     document.head.append(script);
@@ -72,8 +94,11 @@ if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
     const when = checked('when');
     const visitDate = when === 'yesterday' ? (form.dataset['yesterday'] ?? '') : when === 'other' ? (form.querySelector<HTMLInputElement>('#visit_date')?.value ?? '') : (form.dataset['today'] ?? '');
     if (visitDate === '') return fail('Choose the date of your visit.');
+    // The check usually finishes by itself while the person fills the form; if they were quick, give it a few seconds.
+    for (let waited = 0; mode === 'widget' && widgetToken === '' && !widgetFailed && waited < 8000; waited += 200) await new Promise((r) => setTimeout(r, 200));
     const token = mode === 'widget' ? widgetToken : TEST_DOUBLE_TOKEN;
-    if (token === '') return fail('Please complete the check that this is a person.');
+    if (token === '' && widgetFailed) return fail('The check that this is a person could not run. Please try again, or contact us instead.');
+    if (token === '') return fail('Please complete the check that this is a person. If a box has appeared, tick it, then press Send again.');
 
     const common = {
       request_id: requestId,

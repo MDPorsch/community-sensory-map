@@ -4,6 +4,8 @@
 // reviewer, pausing, and accessibility (axe) and reflow of every staff screen. Every test makes its own data, so the three
 // browsers can run side by side.
 import type { APIRequestContext, Page } from '@playwright/test';
+import { startStack } from '../integration/server.ts';
+import type { Stack } from '../integration/server.ts';
 import { PUB, STAFF, asStaff, dayInCity, newPublishedPlace, rand, share, tag } from './staff-support.ts';
 import { axeViolations, expect, ids, test } from './support.ts';
 
@@ -228,13 +230,24 @@ test.describe('places', () => {
 });
 
 test.describe('pausing visitor sharing', () => {
+  // Pausing is a switch for the WHOLE site, so this test gets a site of its own: the three browsers run side by side and must not
+  // pause, open or be refused underneath one another.
+  test.describe.configure({ mode: 'serial' });
+  let own: Stack;
+  test.beforeAll(async () => {
+    own = await startStack({ signInPage: true });
+  });
+  test.afterAll(async () => {
+    await own?.stop();
+  });
+
   test('a reviewer pauses sharing; the public form is refused; opening it again works', async ({ browser, request }) => {
-    const { page, ctx } = await asStaff(browser, 'maya');
-    await page.goto(`${STAFF()}/data`);
+    const { page, ctx } = await asStaff(browser, 'maya', own.admin.base);
+    await page.goto(`${own.admin.base}/data`);
     await page.getByRole('button', { name: 'Pause sharing now' }).click();
     await expect(page.getByText('Sharing is paused. Nothing new can be sent in.')).toBeVisible();
-    const refused = await request.post(`${PUB()}/api/v1/locations/${ids['library']}/contributions`, {
-      headers: { origin: PUB(), 'content-type': 'application/json', 'cf-connecting-ip': `198.51.${rand(250) + 1}.9` },
+    const refused = await request.post(`${own.pub.base}/api/v1/locations/${ids['library']}/contributions`, {
+      headers: { origin: own.pub.base, 'content-type': 'application/json', 'cf-connecting-ip': `198.51.${rand(250) + 1}.9` },
       data: { request_id: crypto.randomUUID(), visit_date: dayInCity(), time_band: 'morning', framework_version: '1.0', mode: 'quick', ratings: { sound_level: 2, lighting_level: null, crowd_level: null, exit_refuge: null }, notes: {}, facilities: {}, general_note: '', turnstile_token: 'test-pass' },
     });
     expect(refused.status()).toBe(503);

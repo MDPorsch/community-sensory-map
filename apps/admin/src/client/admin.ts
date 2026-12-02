@@ -162,6 +162,9 @@ for (const form of Array.from(document.querySelectorAll<HTMLFormElement>('form[d
   });
 }
 
+// Buttons wait (see admin.css) until the handlers above are attached; before that a click would only reload the page.
+document.documentElement.classList.add('admin-ready');
+
 for (const b of Array.from(document.querySelectorAll<HTMLElement>('.reload'))) b.addEventListener('click', () => window.location.reload());
 
 // Weather matters only for visits that were not wholly indoors.

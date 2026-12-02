@@ -32,7 +32,7 @@ ${CATEGORIES.map((def) => html`<section aria-labelledby="g-${def.id}"><h3 id="g-
 export function aboutPage(c: PublicConfig): SafeHtml {
   return html`<div class="prose">
 <h1>About</h1>
-<p>Sensory Map helps people anticipate sensory conditions such as sound, light and crowds before they visit a public place in ${c.city.name}. It is a pilot run with ${c.partnerName}.</p>
+<p>Sensory Map helps people anticipate sensory conditions such as sound, light and crowds before they visit a public place in ${c.city.name}. ${c.partnerName ? html`It is a pilot run with ${c.partnerName}.` : 'It is a pilot project.'}</p>
 ${notice('Pilot status', 'This is a read-only pilot. Public contributions are not open yet, and nothing here has been independently audited.')}
 <h2>Method</h2>
 <p>Places are described with an eight-category framework. Official assessments need two visits on different days and at different times of day. See <a href="/guide">How ratings work</a>.</p>
@@ -55,7 +55,7 @@ ${notice('Draft', 'This notice describes how the site works today. The partner h
 <h2>What other services see</h2>
 <p>The site is hosted on Cloudflare, which processes network information such as IP addresses and requests in order to deliver and protect the site. When the map is turned on, your browser also loads map tiles from MapTiler. Both can receive technical information such as your IP address and the page address. Staff sign in through Cloudflare Access, which handles staff email addresses.</p>
 <h2>Who is responsible</h2>
-<p>The data controller, retention periods and your rights will be confirmed by ${c.partnerName} before public contributions open.</p>
+<p>The data controller, retention periods and your rights will be confirmed before public contributions open${c.partnerName ? html` by ${c.partnerName}` : ''}.</p>
 <h2>Contact</h2>
 <p>Privacy questions: ${contactLine(c.privacyEmail, 'a privacy contact')}</p>
 </div>`;

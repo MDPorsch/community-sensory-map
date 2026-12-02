@@ -83,3 +83,25 @@ describe('GET /api/v1/config view', () => {
     expect(publicConfigView(r.config, '1.0').map).toEqual({ enabled: false, style_id: null, key: null });
   });
 });
+
+describe('sharing outside local needs a real person check', () => {
+  const staging = (over: Record<string, unknown> = {}) => env({ APP_ENV: 'staging', PUBLIC_ORIGIN: 'https://map.example.org', ADMIN_ORIGIN: 'https://staff.example.org', ENABLE_CONTRIBUTIONS: 'true', ENABLE_SUGGESTIONS: 'true', ENABLE_CORRECTIONS: 'true', ENABLE_COMMUNITY_LOCATIONS: 'true', ...over });
+  it('without a Turnstile site key the three visitor forms stay off, whatever the flags say; browsing and staff publishing are untouched', () => {
+    for (const key of ['', 'OWNER_SUPPLIED', undefined]) {
+      const r = parsePublicConfig(staging({ TURNSTILE_SITE_KEY: key }));
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.config.flags).toEqual({ contributions: false, suggestions: false, corrections: false, communityLocations: true });
+    }
+  });
+  it('with a site key they follow the flags', () => {
+    const r = parsePublicConfig(staging({ TURNSTILE_SITE_KEY: 'a-real-looking-site-key' }));
+    expect(r.ok && r.config.flags).toEqual({ contributions: true, suggestions: true, corrections: true, communityLocations: true });
+  });
+  it('local and test keep the test double (that is what the preview and the tests use)', () => {
+    for (const appEnv of ['local', 'test']) {
+      const r = parsePublicConfig(env({ APP_ENV: appEnv, ENABLE_CONTRIBUTIONS: 'true', TURNSTILE_SITE_KEY: '' }));
+      expect(r.ok && r.config.flags.contributions).toBe(true);
+    }
+  });
+});
+

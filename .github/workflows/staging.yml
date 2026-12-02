@@ -1,0 +1,62 @@
+# STAGING ONLY. Manual (workflow_dispatch), never on push or pull request, and with no way to reach production: scripts/staging.ts
+# only knows the two staging Workers and the staging database. The credentials are those of the protected `staging` environment
+# (set up by the owner, see docs/STAGING.md): a Cloudflare API token limited to Workers Scripts: Edit, D1: Edit and Account
+# Settings: Read on this one account. Nothing here deploys unless the owner chooses `deploy` AND approves the environment.
+name: staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'verify = check the configuration and the live staging site (changes nothing); deploy = deploy the two staging Workers'
+        type: choice
+        options: [verify, deploy]
+        default: verify
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging
+    env:
+      # Non-secret values for staging: a repository/environment VARIABLE named STAGING_ENV holding the lines of staging.env
+      # (account id, addresses, city, public keys). Secrets are NOT in it.
+      STAGING_ENV: ${{ vars.STAGING_ENV }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Write the staging values (non-secret) to a file the commands read
+        run: |
+          test -n "$STAGING_ENV" || { echo "Set the STAGING_ENV variable of the staging environment (see docs/STAGING.md)."; exit 2; }
+          printf '%s\n' "$STAGING_ENV" > staging.env
+      - name: Check every staging rule (offline)
+        run: npm run staging -- verify
+      - name: Tests (everything except the browsers) must pass before anything is deployed
+        if: inputs.action == 'deploy'
+        run: npm run check
+      - name: Deploy the staging public Worker
+        if: inputs.action == 'deploy'
+        run: npm run staging -- deploy public --yes
+      - name: Deploy the staging team-area Worker
+        if: inputs.action == 'deploy'
+        run: npm run staging -- deploy admin --yes
+      - name: Live checks of the staging site (no login; two requests are refused on purpose)
+        run: |
+          set -e
+          PUBLIC_ORIGIN=$(grep '^PUBLIC_ORIGIN=' staging.env | cut -d= -f2-)
+          ADMIN_ORIGIN=$(grep '^ADMIN_ORIGIN=' staging.env | cut -d= -f2-)
+          STAGING_PUBLIC_URL="$PUBLIC_ORIGIN" STAGING_ADMIN_URL="$ADMIN_ORIGIN" npm run check:staging

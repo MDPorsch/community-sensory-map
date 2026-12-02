@@ -267,8 +267,8 @@ test.describe('SM-003: failure recovery restores the complete server-rendered li
       await useSource(page, 'Visitor reports');
       await chip(page, 'Sound', 'Quiet').check();
       await expect(count(page)).toContainText('places match.');
-      expect(await allIds(page)).not.toEqual(before.order);
-      expect((await allTexts(page)).join()).not.toBe(before.texts.join());
+      await expect.poll(() => allIds(page)).not.toEqual(before.order); // the list is reordered a frame after the count changes
+      await expect.poll(async () => (await allTexts(page)).join()).not.toBe(before.texts.join());
 
       // Now arm one failure and make one more change.
       await page.evaluate((a) => ((window as unknown as { __fail: string }).__fail = a), arm);
