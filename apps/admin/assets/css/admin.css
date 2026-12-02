@@ -104,3 +104,6 @@ label.check input { width: 1.5rem; height: 1.5rem; margin: .1rem 0 0; flex: none
 
 /* Visually hidden text inside a scrolling table must not widen the page: make the wrapper its containing block. */
 .table-scroll { position: relative; }
+
+/* A form button is inert for the first moment, until the script that sends the form has attached (a click before then would only reload the page). */
+html.js:not(.admin-ready) form[data-api] button[type="submit"] { pointer-events: none; opacity: .6; }

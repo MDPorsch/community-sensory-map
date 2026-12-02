@@ -340,3 +340,5 @@ summary { font-weight: 700; cursor: pointer; min-height: 2.75rem; display: flex;
 /* Short forms: fields use the width they are given, so a phone is not left with half-width boxes. */
 .share input[type="text"], .share textarea { width: 100%; max-width: 36rem; }
 .share select { width: 100%; max-width: 24rem; }
+/* The Send button of a short form is inert until the script that sends it is ready (a click before then would only reload the page). */
+.js #request-form:not(.ready) button[type="submit"], .js #share-form:not(.ready) button[type="submit"] { pointer-events: none; opacity: .6; }

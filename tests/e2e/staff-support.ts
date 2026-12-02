@@ -18,7 +18,8 @@ export const dayInCity = (offsetDays = 0): string => {
 export async function signIn(page: Page, who: Who, base: string = STAFF()): Promise<void> {
   await page.goto(`${base}/`);
   await page.getByRole('button', { name: `Sign in as ${who}` }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The sign-in page has a heading of its own: wait for the page that comes AFTER it, or a quick goto cancels the sign-in.
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Team area: preview sign-in');
 }
 export async function asStaff(browser: Browser, who: Who, base: string = STAFF()): Promise<{ page: Page; ctx: BrowserContext }> {
   const ctx = await browser.newContext();

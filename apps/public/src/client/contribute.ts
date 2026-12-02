@@ -11,6 +11,7 @@ const EXTRA = ['sound_predictability', 'lighting_quality', 'smell', 'visual_stim
 const TEST_DOUBLE_TOKEN = 'test-pass';
 
 if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
+  form.classList.add('ready'); // the Send button works from here (see styles.css)
   const requestId = crypto.randomUUID(); // one per form load: a retry is the same request, not a new contribution
   const send = document.getElementById('send') as HTMLButtonElement | null;
   const otherDate = document.getElementById('other-date');

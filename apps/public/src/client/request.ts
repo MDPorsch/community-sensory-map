@@ -9,6 +9,7 @@ const receipt = document.getElementById('receipt');
 const TEST_DOUBLE_TOKEN = 'test-pass';
 
 if (form instanceof HTMLFormElement && sent && errorBox && receipt) {
+  form.classList.add('ready'); // the Send button works from here (see styles.css)
   const requestId = crypto.randomUUID();
   const send = document.getElementById('send') as HTMLButtonElement | null;
   let widgetToken = '';
