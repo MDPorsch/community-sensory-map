@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseJsonc } from '../../scripts/lib/config-rules.ts';
 import type { Json } from '../../scripts/lib/config-rules.ts';
-import { overlay, parseEnvFile, planText, verifyStaging } from '../../scripts/lib/staging-overlay.ts';
+import { awaitingAccess, overlay, parseEnvFile, planText, verifyStaging } from '../../scripts/lib/staging-overlay.ts';
 import type { Which } from '../../scripts/lib/staging-overlay.ts';
 
 const load = (rel: string) => parseJsonc(readFileSync(resolve(import.meta.dirname, '../..', rel), 'utf8')) as Record<string, Json>;
@@ -71,6 +71,42 @@ describe('the staging values file', () => {
   it('reports every placeholder still left (nothing can be deployed with one)', () => {
     const partial = problems({ CITY_NAME: undefined as never, STAGING_D1_ID: undefined as never });
     expect(partial).toMatch(/placeholder/);
+  });
+});
+
+describe('deploying the public site first', () => {
+  const noAccess = { ...full, ACCESS_ISSUER: undefined as never, ACCESS_AUD: undefined as never };
+  const withoutTeamArea = Object.fromEntries(Object.entries(noAccess).filter(([, v]) => v !== undefined)) as Record<string, string>;
+  const messages = (scope: 'public' | 'admin' | 'both') => verifyStaging(configs, withoutTeamArea, TODAY, scope).map((i) => `${i.where}: ${i.message}`).join(' | ');
+  it('needs nothing from the team area: no Access issuer or audience', () => {
+    expect(messages('public')).toBe('');
+  });
+  it('but the team area itself, or everything, still needs them', () => {
+    expect(messages('admin')).toMatch(/ACCESS_ISSUER is still a placeholder/);
+    expect(messages('both')).toMatch(/ACCESS_AUD is still a placeholder/);
+  });
+  it('still refuses a placeholder that the public site does need', () => {
+    const missingCity = Object.fromEntries(Object.entries(withoutTeamArea).filter(([k]) => k !== 'CITY_BOUNDS_JSON'));
+    expect(verifyStaging(configs, missingCity, TODAY, 'public').map((i) => i.message).join(' | ')).toMatch(/CITY_BOUNDS_JSON is still a placeholder/);
+  });
+});
+
+describe('deploying the team area before its Access values exist', () => {
+  const noAccess = Object.fromEntries(Object.entries(full).filter(([k]) => !k.startsWith('ACCESS_')));
+  const text = (v: Record<string, string>, awaiting: boolean) => verifyStaging(configs, v, TODAY, 'both', { awaitingAccess: awaiting }).map((i) => i.message).join(' | ');
+  it('is refused as before unless that is asked for explicitly', () => {
+    expect(text(noAccess, false)).toMatch(/ACCESS_ISSUER is still a placeholder/);
+    expect(text(awaitingAccess(noAccess), false)).toMatch(/ACCESS_ISSUER: is empty/);
+  });
+  it('is allowed when asked for, by leaving the two settings EMPTY: nothing is invented', () => {
+    expect(awaitingAccess(noAccess)).toMatchObject({ ACCESS_ISSUER: '', ACCESS_AUD: '' });
+    expect(text(awaitingAccess(noAccess), true)).toBe('');
+  });
+  it('never overrides a value the owner supplied', () => {
+    expect(awaitingAccess(full)).toMatchObject({ ACCESS_ISSUER: 'https://team.cloudflareaccess.com', ACCESS_AUD: 'aud-tag' });
+  });
+  it('still refuses everything else that is wrong while waiting', () => {
+    expect(text(awaitingAccess({ ...noAccess, PUBLIC_ORIGIN: 'https://sensory-map.example-sub.workers.dev' }), true)).toMatch(/staging must not use production addresses/);
   });
 });
 

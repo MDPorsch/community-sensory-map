@@ -16,7 +16,8 @@ export type Fetch = (url: string, init?: { method?: string; headers?: Record<str
 
 export interface CheckOptions {
   publicUrl: string;
-  adminUrl: string;
+  /** Omit while the team area is not deployed yet: only the public site is then checked. */
+  adminUrl: string | null;
   fetchImpl: Fetch;
   /** The public staging address is meant to be behind controlled (invited-tester) access: signed out, it must be turned away. */
   publicRestricted?: boolean;
@@ -31,7 +32,7 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
   const probes: Probe[] = [];
   const base = (u: string): string => u.replace(/\/+$/, '');
   const pub = base(o.publicUrl);
-  const adm = base(o.adminUrl);
+  const adm = base(o.adminUrl ?? '');
   const get = async (url: string, init?: Parameters<Fetch>[1]): Promise<Reply | Error> => {
     try {
       return await o.fetchImpl(url, { redirect: 'manual', ...init });
@@ -88,6 +89,7 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
 
   }
 
+  if (o.adminUrl === null) return probes;
   // ---- the team area ----------------------------------------------------------------------------------------------------
   for (const path of ['/', '/review/contributions', '/api/v1/me', '/api/v1/queue', '/assets/css/admin.css']) {
     const r = await get(`${adm}${path}`);

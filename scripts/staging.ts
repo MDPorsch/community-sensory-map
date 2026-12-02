@@ -6,20 +6,25 @@
 //   plan                       what would be created, with the values; no network
 //   verify                     every rule, offline
 //   account                    read-only: who you are logged in as, what already exists in the account
+//   drill --yes                backup and restore drill: export the staging database, import it into a NEW temporary database, compare every
+//                              table row for row, delete the temporary database (never touches production)
+//   create-db --yes            creates the staging D1 database and records its id in staging.env
 //   generate                   writes the two generated configs (git-ignored)
 //   migrate --yes              applies the migrations to the staging database
 //   seed --yes                 loads made-up places (only into an EMPTY database)
+//   deploy admin --awaiting-access --yes   deploys the team area BEFORE the Access values exist: it then refuses every request until they are set
 //   deploy public|admin [--dry-run | --yes]   (--measure on public: no list cache, for the CPU measurement; deploy again without it afterwards)
 //   secrets --yes              sets the three staging secrets on the DEPLOYED staging Workers (values come from the Keychain or a
 //                              file you name; they travel on standard input and are never printed)
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseJsonc } from './lib/config-rules.ts';
 import type { Json } from './lib/config-rules.ts';
-import { assertAccount, die, refuseUnsafe, root, values, wrangler } from './lib/staging-cli.ts';
-import { WORKER, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
+import { assertAccount, die, refuseUnsafe, root, setValue, values, wrangler } from './lib/staging-cli.ts';
+import { WORKER, awaitingAccess, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
 import type { Which } from './lib/staging-overlay.ts';
 import { stagingSeedSql, validBounds } from './lib/staging-seed.ts';
 import { KEYCHAIN, readSecret, saveSecret } from './lib/secret-store.ts';
@@ -31,8 +36,8 @@ const GENERATED: Record<Which, string> = { public: 'apps/public/wrangler.staging
 const configs = (): Record<Which, Record<string, Json>> => ({ public: parseJsonc(readFileSync(resolve(root, CONFIG.public), 'utf8')) as Record<string, Json>, admin: parseJsonc(readFileSync(resolve(root, CONFIG.admin), 'utf8')) as Record<string, Json> });
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-function verifyOrDie(v: Record<string, string>): void {
-  const issues = verifyStaging(configs(), v, today());
+function verifyOrDie(v: Record<string, string>, scope: Which | 'both' = 'both', options: { awaitingAccess?: boolean } = {}): void {
+  const issues = verifyStaging(configs(), v, today(), scope, options);
   if (issues.length > 0) {
     for (const i of issues) process.stderr.write(`[${i.where}] ${i.message}\n`);
     die(`\nstaging: ${issues.length} problem(s). Nothing was changed.`);
@@ -57,8 +62,9 @@ if (command === 'plan') {
   const issues = verifyStaging(configs(), v, today());
   process.stdout.write(issues.length === 0 ? '\nverify: nothing missing. Ready for your approval.\n' : `\nStill missing before anything can be deployed:\n${issues.map((i) => `  - [${i.where}] ${i.message}`).join('\n')}\n`);
 } else if (command === 'verify') {
-  verifyOrDie(v);
-  process.stdout.write('staging: every rule passes (offline).\n');
+  const scope = arg === 'public' || arg === 'admin' ? arg : 'both';
+  verifyOrDie(v, scope);
+  process.stdout.write(`staging: every rule passes for ${scope === 'both' ? 'both Workers' : `the ${scope} Worker`} (offline).\n`);
 } else if (command === 'account') {
   refuseUnsafe();
   const id = v['CLOUDFLARE_ACCOUNT_ID'] ?? die('Set CLOUDFLARE_ACCOUNT_ID in staging.env.');
@@ -70,6 +76,65 @@ if (command === 'plan') {
     const r = wrangler(['deployments', 'list', '--name', name], v, { capture: true });
     process.stdout.write(`  Worker ${name}: ${r.out.includes('10007') ? 'does not exist' : r.status === 0 ? 'EXISTS' : 'could not tell'}\n`);
   }
+} else if (command === 'drill') {
+  refuseUnsafe();
+  if (!yes) die('This exports the staging database and restores it into a NEW temporary database, then deletes that (free plan). Add --yes.');
+  assertAccount(v);
+  const SOURCE = 'sensory-map-staging';
+  const COPY = 'sensory-map-staging-restore-test';
+  if (wrangler(['d1', 'list', '--json'], v, { capture: true }).out.includes(`"${COPY}"`)) die(`A database named ${COPY} already exists: delete it first (it is only ever a drill copy).`);
+  const dir = mkdtempSync(join(tmpdir(), 'staging-drill-')); // private to this user; removed at the end (a real backup holds private text)
+  const backup = join(dir, 'backup.sql');
+  const rows = (db: string, sql: string): Record<string, unknown>[] => {
+    const r = wrangler(['d1', 'execute', db, '--remote', '--json', '--command', sql], v, { capture: true });
+    const start = r.out.indexOf('[');
+    try {
+      return (JSON.parse(r.out.slice(start)) as { results?: Record<string, unknown>[] }[])[0]?.results ?? [];
+    } catch {
+      return die(`Could not read ${db}.`);
+    }
+  };
+  let failed = 0;
+  const check = (ok: boolean, text: string): void => {
+    process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${text}\n`);
+    if (!ok) failed += 1;
+  };
+  try {
+    const exported = wrangler(['d1', 'export', SOURCE, '--remote', '--output', backup], v, { capture: true });
+    check(exported.status === 0 && statSync(backup).size > 5000, `Exported ${SOURCE} to a private file (${statSync(backup).size.toLocaleString('en-GB')} bytes)`);
+    const made = wrangler(['d1', 'create', COPY], v, { capture: true });
+    check(made.status === 0, `Created the new, empty drill database ${COPY}`);
+    const imported = wrangler(['d1', 'execute', COPY, '--remote', '--file', backup], v, { capture: true });
+    check(imported.status === 0, 'Imported the backup into the new database');
+    const tables = rows(SOURCE, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").map((r) => String(r['name']));
+    check(tables.length >= 8, `Found ${tables.length} tables to compare: ${tables.join(', ')}`);
+    for (const t of tables) {
+      const a = rows(SOURCE, `SELECT * FROM ${t} ORDER BY rowid`);
+      const b = rows(COPY, `SELECT * FROM ${t} ORDER BY rowid`);
+      check(a.length === b.length && JSON.stringify(a) === JSON.stringify(b), `${t}: ${a.length} rows, identical in the copy`);
+    }
+    const idx = (db: string): string => JSON.stringify(rows(db, "SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name"));
+    check(idx(SOURCE) === idx(COPY), 'Indexes and triggers are identical in the copy (the rules came across, not just the rows)');
+  } finally {
+    const removed = wrangler(['d1', 'delete', COPY, '--skip-confirmation'], v, { capture: true });
+    process.stdout.write(`${removed.status === 0 ? 'DONE' : 'WARN'}  The drill copy ${COPY} ${removed.status === 0 ? 'was deleted' : 'could NOT be deleted: delete it in the dashboard'}\n`);
+    rmSync(dir, { recursive: true, force: true });
+    process.stdout.write('DONE  The backup file was deleted from this computer\n');
+  }
+  process.stdout.write(failed === 0 ? '\nDrill passed: the backup restores completely.\n' : `\nDrill FAILED: ${failed} check(s).\n`);
+  process.exit(failed === 0 ? 0 : 1);
+} else if (command === 'create-db') {
+  refuseUnsafe();
+  if (!yes) die('This creates the staging D1 database (free plan). Add --yes.');
+  assertAccount(v);
+  if (v['STAGING_D1_ID']) die('staging.env already has a STAGING_D1_ID. Not creating a second database.');
+  const listed = wrangler(['d1', 'list', '--json'], v, { capture: true }).out;
+  if (listed.includes('"sensory-map-staging"')) die('A database named sensory-map-staging already exists in the account. Put its id in staging.env as STAGING_D1_ID, or delete it first.');
+  const made = wrangler(['d1', 'create', 'sensory-map-staging'], v, { capture: true });
+  const id = /database_id"?\s*[:=]\s*"([0-9a-f-]{36})"/i.exec(made.out)?.[1] ?? /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/.exec(made.out)?.[1];
+  if (made.status !== 0 || !id) die(`The database was not created (or its id could not be read).\n${made.out.split('\n').slice(-6).join('\n')}`);
+  setValue('STAGING_D1_ID', id as string);
+  process.stdout.write(`Created D1 database sensory-map-staging (id ${id}); saved as STAGING_D1_ID in staging.env.\n`);
 } else if (command === 'generate') {
   verifyOrDie(v);
   generate(v);
@@ -77,7 +142,7 @@ if (command === 'plan') {
 } else if (command === 'secrets') {
   refuseUnsafe();
   if (!yes) die('This sets secrets on the staging Workers. Add --yes. (The Workers must already be deployed.)');
-  verifyOrDie(v);
+  verifyOrDie(v, 'public');
   assertAccount(v);
   generate(v);
   const exists = (which: Which): boolean => !wrangler(['deployments', 'list', '--name', WORKER[which]], v, { capture: true }).out.includes('10007');
@@ -87,7 +152,8 @@ if (command === 'plan') {
     if (r.status !== 0) die(`Could not set ${name} on ${WORKER[which]}.`);
     process.stdout.write(`  set ${name} on ${WORKER[which]}\n`);
   };
-  for (const which of ['public', 'admin'] as const) if (!exists(which)) die(`${WORKER[which]} is not deployed yet. Deploy it first: npm run staging -- deploy ${which} --yes`);
+  if (!exists('public')) die(`${WORKER.public} is not deployed yet. Deploy it first: npm run staging -- deploy public --yes`);
+  const adminDeployed = exists('admin'); // the team area comes later; its secret is set only once it exists
   // Rate-limit key: made here once, kept in the Keychain, never shown.
   if (!have('public').includes('RATE_HMAC_SECRET')) {
     let key = readSecret(KEYCHAIN.rateHmacStaging);
@@ -103,7 +169,8 @@ if (command === 'plan') {
   else process.stdout.write('  TURNSTILE_SECRET not set: no secret in the Keychain (create the widget first).\n');
   // Who may sign in: a file YOU write, outside the repository, named in STAFF_ALLOWLIST_FILE.
   const file = process.env['STAFF_ALLOWLIST_FILE'];
-  if (file) {
+  if (!adminDeployed) process.stdout.write(`  ${WORKER.admin} is not deployed yet: no staff list to set.\n`);
+  else if (file) {
     const text = readFileSync(file, 'utf8').trim();
     if (!parseAllowlist(text).ok) die('The staff list is not valid. It must look like {"name@example.org":["moderator","assessor"]}.');
     put('admin', 'STAFF_ALLOWLIST_JSON', text);
@@ -112,9 +179,13 @@ if (command === 'plan') {
   refuseUnsafe();
   const dryRun = flags.has('--dry-run');
   if (!yes && !(command === 'deploy' && dryRun)) die(`This changes Cloudflare. Review \`npm run staging -- plan\`, then add --yes.`);
-  verifyOrDie(v);
-  assertAccount(v);
-  generate(v);
+  // The team area can wait for its Access values, but then it is deployed as a Worker that refuses everything (never invented values).
+  const dark = command === 'deploy' && arg === 'admin' && flags.has('--awaiting-access');
+  const vv = dark ? awaitingAccess(v) : v;
+  verifyOrDie(vv, command === 'deploy' && arg === 'admin' ? 'both' : 'public', { awaitingAccess: dark }); // the public site and its database do not need the team-area values
+  assertAccount(vv);
+  generate(vv);
+  if (dark && !v['ACCESS_ISSUER']) process.stdout.write('NOTE: the team area is being deployed WITHOUT its Cloudflare Access values. It will refuse every request (503, not configured) until they are set and it is deployed again.\n');
   const dbName = 'sensory-map-staging';
   if (command === 'migrate') {
     process.exit(wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--env', 'staging', '--config', GENERATED.public], v).status);
@@ -143,5 +214,5 @@ if (command === 'plan') {
     process.exit(wrangler(args, v).status);
   }
 } else {
-  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes');
+  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes | drill --yes');
 }

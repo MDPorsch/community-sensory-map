@@ -1,8 +1,17 @@
 # Staging: exact steps
 
-**What exists in Cloudflare today (2 Dec 2026):** one thing. A Turnstile widget `sensory-map-staging`, Managed mode, restricted to `sensory-map-staging.<your-subdomain>.workers.dev`, created with your authorisation. Everything else is **proposed, not created**: no Worker, no database, no Access application. Production does not exist and nothing touches it. Cost: £0 (the account was empty: no databases, no KV, none of the four Workers).
+**Live now (2 Dec 2026):**
+- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 made-up places across Newcastle and Gateshead on a **real map** (MapTiler *Dataviz Light*, a calm greyscale basemap; the key is restricted to this address), "Test version" banner, not indexed, visitor sending **off**.
+- **Team area:** `https://sensory-map-admin-staging.<your-subdomain>.workers.dev`, deployed but **dark**: without its Cloudflare Access values it refuses every request (503 "not configured", tested). Nothing is exposed while it waits.
+- In your Cloudflare account, and nothing else: the D1 database `sensory-map-staging`, the two Workers (free plan, workers.dev, no preview URLs) and the Turnstile widget `sensory-map-staging`. Production does not exist.
 
-Staging is a separate copy of the site with **made-up places** on the real map of the pilot city, for the people who will evaluate it. Its own Workers, database and keys; nothing shared with production. Visitor sharing stays off until you approve it.
+**Still to come (you, when ready):** the Access issuer and AUD, the staff list, and an Access application on the public staging address for invited testers. Until the team area is configured, places and reviews cannot be changed (there is nobody to sign in), so testers see the made-up data. Visitor sending stays off until the public address is behind Access and `npm run check:staging` has verified it (the tooling refuses otherwise).
+
+## Giving the team area its Access values (when you have them)
+
+1. Put `ACCESS_ISSUER=https://<team>.cloudflareaccess.com` and `ACCESS_AUD=<the application's audience tag>` in `staging.env`.
+2. Write the staff list to a private file outside the repository (see below), then:
+   `npm run staging -- deploy admin --yes` and `STAFF_ALLOWLIST_FILE=~/private/staff.json npm run staging -- secrets --yes`.
 
 ## How the configuration is kept (nothing owner-specific is committed)
 
@@ -12,9 +21,12 @@ The committed `wrangler.jsonc` files keep `OWNER_SUPPLIED`. Your values live in 
 npm run staging -- plan                # what would be created, with every value: read this, nothing is changed
 npm run staging -- verify              # every rule, offline
 npm run staging -- account             # read-only: confirms the login is your account; lists what exists
+npm run staging -- create-db --yes     # creates the staging D1 database (done)
 npm run staging -- migrate --yes       # (after approval) apply the migrations to the staging database
 npm run staging -- seed --yes          # (after approval) made-up places, into an EMPTY database only
 npm run staging -- deploy public|admin --dry-run    # builds the bundle, deploys nothing
+npm run staging -- deploy admin --awaiting-access --yes   # (done) the team area before its Access values: refuses everything
+npm run staging -- drill --yes         # backup and restore drill on a temporary copy (done)
 npm run staging -- deploy public|admin --yes        # (after approval)
 npm run staging -- secrets --yes       # (after approval) sets the three secrets on the deployed Workers
 npm run staging:turnstile -- status | verify        # the widget

@@ -131,3 +131,17 @@ The 100 KB list budget holds raw up to about 150 places and compressed (how it i
 
 - **Local emulator, two Workers, one SQLite file:** concurrent writes from the public and admin Workers can fail with `SQLITE_BUSY` (found while writing the browser tests). Production D1 serialises writes. Staff and intake writes now repeat on that error (a failed batch commits nothing, so repeating is safe); `tests/integration/aggregate-sql.test.ts` and the concurrency tests pass with it.
 - **Integration files share one build:** `tests/integration/global-build.ts` builds `dist/` once, because parallel files each rebuilding it deleted it under one another.
+
+## Live verification on staging (2 Dec 2026, free plan, fictional data)
+
+| Check | Result |
+|---|---|
+| Public site and team area deployed | Both answer; the team area refuses every page, asset and API call with 503 until Access is configured (also tested locally) |
+| `npm run check:staging` (17 checks) | All pass: banner, no placeholder map, noindex, HSTS, strict CSP, real map key, no secrets in public settings, test token refused, team area turned away signed out, forged token refused, no preview sign-in |
+| MapTiler (Dataviz Light) | Key accepted for the staging address and refused for any other (HTTP 403); 39 of 39 tiles loaded on desktop and phone sizes; attribution visible; 15 pins; keyboard selection works; no console errors; calm greyscale basemap |
+| Worker CPU (tail, 143 sampled requests) | median 3 to 6 ms, 95th percentile 8 to 12 ms, highest 14 ms; 10 over 10 ms, none failed |
+| D1 use | a full uncached list read is about 380 rows (free allowance: 5,000,000 a day); a place page about 100 |
+| Cache invalidation on deployed infrastructure | a logged change was visible on 20 of 20 fresh requests at once, and its reversal likewise (changed in the real database with an audit row; reverted and cleaned up) |
+| Backup and restore drill | export 90 KB, import into a new temporary database, all 9 tables identical row for row, indexes and triggers identical; temporary database and file deleted |
+| Resources in the account | one D1 database, two staging Workers, one Turnstile widget; no production resource |
+| **Not done (needs you)** | Access authentication and roles, the manual Turnstile submission and the contribution and moderation lifecycle (all need the Access values, staff and public tester access) |

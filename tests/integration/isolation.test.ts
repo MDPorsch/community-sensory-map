@@ -25,19 +25,21 @@ let stagingPublic: Server; // sharing flags ON but no Turnstile site key
 let productionPublic: Server; // a site key but no secret
 let productionAdmin: Server;
 let adminWithTestKey: Server; // production with a test sign-in setting smuggled in
+let adminAwaitingAccess: Server; // staging deployed before its Access values exist
 const servers: Server[] = [];
 
 beforeAll(async () => {
   buildAssets();
   signer = await makeSigner();
   const on = { ENABLE_CONTRIBUTIONS: 'true', ENABLE_SUGGESTIONS: 'true', ENABLE_CORRECTIONS: 'true', ENABLE_COMMUNITY_LOCATIONS: 'false' };
-  [stagingPublic, productionPublic, productionAdmin, adminWithTestKey] = await Promise.all([
+  [stagingPublic, productionPublic, productionAdmin, adminWithTestKey, adminAwaitingAccess] = await Promise.all([
     startServer({ vars: publicVars({ APP_ENV: 'staging', ...on }) }),
     startServer({ vars: publicVars({ APP_ENV: 'production', TURNSTILE_SITE_KEY: 'real-looking-site-key', ...on }) }),
     startServer({ config: 'apps/admin/wrangler.jsonc', seed: false, vars: adminVars() }),
     startServer({ config: 'apps/admin/wrangler.jsonc', seed: false, vars: adminVars({ ACCESS_TEST_JWKS: signer.jwks, ACCESS_TEST_PRIVATE_JWK: signer.privateJwk }) }),
+    startServer({ config: 'apps/admin/wrangler.jsonc', seed: false, vars: { ...common, APP_ENV: 'staging', ACCESS_ISSUER: '', ACCESS_AUD: '' } }), // no Access values, no staff list
   ]);
-  servers.push(stagingPublic, productionPublic, productionAdmin, adminWithTestKey);
+  servers.push(stagingPublic, productionPublic, productionAdmin, adminWithTestKey, adminAwaitingAccess);
 }, 300_000);
 afterAll(async () => {
   await Promise.all(servers.map((s) => s.stop()));
@@ -83,6 +85,30 @@ describe('the team area, run as production', () => {
       expect(res.status, path).toBe(503);
     }
     expect(await (await fetch(`${adminWithTestKey.base}/`)).text()).not.toContain('Sign in as');
+  });
+});
+
+describe('the team area deployed before its Access values exist (staging, no issuer, no audience, no staff list)', () => {
+  it('refuses every page, asset and API call, so nothing is exposed while it waits', async () => {
+    for (const path of ['/', '/review/contributions', '/places', '/data', '/assets/css/admin.css', '/assets/js/admin.js', '/api/v1/me', '/api/v1/queue', '/api/v1/locations', '/api/v1/export/public', '/api/v1/settings', '/no-such-page']) {
+      const res = await fetch(`${adminAwaitingAccess.base}${path}`);
+      expect(res.status, path).toBe(503);
+      expect(res.headers.get('cache-control'), path).toBe('no-store');
+    }
+    expect(await (await fetch(`${adminAwaitingAccess.base}/`)).text()).toContain('not configured');
+  });
+  it('accepts no token, no cookie, no preview sign-in and no change of any kind', async () => {
+    const token = await signer.token('real.person@example.org', { iss: 'https://team.invalid', aud: 'real-audience-tag' });
+    for (const headers of [{ 'cf-access-jwt-assertion': token }, { cookie: `sm_test_access=${token}` }, { 'cf-access-jwt-assertion': 'junk' }]) {
+      for (const path of ['/', '/api/v1/me']) expect((await fetch(`${adminAwaitingAccess.base}${path}`, { headers })).status, path).toBe(503);
+    }
+    const login = await fetch(`${adminAwaitingAccess.base}/__test/login`, { method: 'POST', headers: { origin: STAFF, 'content-type': 'application/x-www-form-urlencoded' }, body: 'who=anyone%40example.test' });
+    expect([404, 503]).toContain(login.status);
+    expect(login.headers.get('set-cookie')).toBeNull();
+    for (const method of ['POST', 'PATCH', 'PUT']) {
+      const res = await fetch(`${adminAwaitingAccess.base}/api/v1/locations`, { method, headers: { origin: STAFF, 'content-type': 'application/json' }, body: '{}' });
+      expect(res.status, method).toBe(503);
+    }
   });
 });
 

@@ -72,6 +72,18 @@ describe('live staging checks', () => {
   });
 });
 
+describe('live staging checks while the team area is not deployed yet', () => {
+  it('check only the public site, and say nothing about the team area', async () => {
+    const probes = await checkStaging({ publicUrl: PUB, adminUrl: null, fetchImpl: deployment() });
+    expect(failed(probes)).toEqual([]);
+    expect(probes.map((p) => p.name).some((n) => /Signed out, \/|forged|preview sign-in|made-up staff/.test(n))).toBe(false);
+    expect(probes.length).toBeGreaterThanOrEqual(9);
+  });
+  it('still catches a broken public site', async () => {
+    expect(failed(await checkStaging({ publicUrl: PUB, adminUrl: null, fetchImpl: deployment({ mockMap: true, testDouble: true }) }))).toEqual(expect.arrayContaining(['No placeholder map', 'The test token is refused']));
+  });
+});
+
 describe('live staging checks, public address restricted to invited testers', () => {
   const runRestricted = (open = false) => checkStaging({ publicUrl: PUB, adminUrl: ADM, fetchImpl: restricted(open), publicRestricted: true });
   it('pass when signed-out visitors are sent to the Access sign-in', async () => {
@@ -101,6 +113,14 @@ describe('summarising wrangler tail output', () => {
   it('finds a CPU field wherever it is and counts failed invocations', () => {
     const s = summariseTail([JSON.stringify({ outcome: 'exception', diagnostics: { CPUTimeMs: 7 } }), JSON.stringify({ outcome: 'ok', CPUTimeMs: 3 })], 10);
     expect(s).toMatchObject({ events: 2, withCpu: 2, field: 'CPUTimeMs', errors: 1 });
+  });
+  it('reads the pretty-printed objects wrangler tail really produces, and groups them by page with ids folded together', () => {
+    const pretty = (cpu: number, path: string) => JSON.stringify({ wallTime: 50, cpuTime: cpu, outcome: 'ok', event: { request: { url: `https://x.example${path}`, method: 'GET', headers: { 'user-agent': 'a "quoted" { brace' } } } }, null, 4);
+    const text = ['Successfully created tail, expires at later', pretty(3, '/api/v1/locations'), pretty(5, '/api/v1/locations'), pretty(2, '/locations/00000000-0000-4000-8000-000000000001'), pretty(4, '/locations/00000000-0000-4000-8000-000000000002'), 'Connected'].join('\n');
+    const s = summariseTail(text.split('\n'), 10);
+    expect(s).toMatchObject({ events: 4, withCpu: 4, field: 'cpuTime', max: 5 });
+    expect(s.byPath['/api/v1/locations']).toEqual({ n: 2, p50: 5, p95: 5, max: 5 });
+    expect(s.byPath['/locations/:id']?.n).toBe(2);
   });
   it('is honest when there is nothing to summarise', () => {
     expect(summariseTail([])).toMatchObject({ events: 0, withCpu: 0, p50: null });
