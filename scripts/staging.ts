@@ -6,21 +6,25 @@
 //   plan                       what would be created, with the values; no network
 //   verify                     every rule, offline
 //   account                    read-only: who you are logged in as, what already exists in the account
+//   drill --yes                backup and restore drill: export the staging database, import it into a NEW temporary database, compare every
+//                              table row for row, delete the temporary database (never touches production)
 //   create-db --yes            creates the staging D1 database and records its id in staging.env
 //   generate                   writes the two generated configs (git-ignored)
 //   migrate --yes              applies the migrations to the staging database
 //   seed --yes                 loads made-up places (only into an EMPTY database)
+//   deploy admin --awaiting-access --yes   deploys the team area BEFORE the Access values exist: it then refuses every request until they are set
 //   deploy public|admin [--dry-run | --yes]   (--measure on public: no list cache, for the CPU measurement; deploy again without it afterwards)
 //   secrets --yes              sets the three staging secrets on the DEPLOYED staging Workers (values come from the Keychain or a
 //                              file you name; they travel on standard input and are never printed)
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { parseJsonc } from './lib/config-rules.ts';
 import type { Json } from './lib/config-rules.ts';
 import { assertAccount, die, refuseUnsafe, root, setValue, values, wrangler } from './lib/staging-cli.ts';
-import { WORKER, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
+import { WORKER, awaitingAccess, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
 import type { Which } from './lib/staging-overlay.ts';
 import { stagingSeedSql, validBounds } from './lib/staging-seed.ts';
 import { KEYCHAIN, readSecret, saveSecret } from './lib/secret-store.ts';
@@ -32,8 +36,8 @@ const GENERATED: Record<Which, string> = { public: 'apps/public/wrangler.staging
 const configs = (): Record<Which, Record<string, Json>> => ({ public: parseJsonc(readFileSync(resolve(root, CONFIG.public), 'utf8')) as Record<string, Json>, admin: parseJsonc(readFileSync(resolve(root, CONFIG.admin), 'utf8')) as Record<string, Json> });
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-function verifyOrDie(v: Record<string, string>, scope: Which | 'both' = 'both'): void {
-  const issues = verifyStaging(configs(), v, today(), scope);
+function verifyOrDie(v: Record<string, string>, scope: Which | 'both' = 'both', options: { awaitingAccess?: boolean } = {}): void {
+  const issues = verifyStaging(configs(), v, today(), scope, options);
   if (issues.length > 0) {
     for (const i of issues) process.stderr.write(`[${i.where}] ${i.message}\n`);
     die(`\nstaging: ${issues.length} problem(s). Nothing was changed.`);
@@ -72,6 +76,53 @@ if (command === 'plan') {
     const r = wrangler(['deployments', 'list', '--name', name], v, { capture: true });
     process.stdout.write(`  Worker ${name}: ${r.out.includes('10007') ? 'does not exist' : r.status === 0 ? 'EXISTS' : 'could not tell'}\n`);
   }
+} else if (command === 'drill') {
+  refuseUnsafe();
+  if (!yes) die('This exports the staging database and restores it into a NEW temporary database, then deletes that (free plan). Add --yes.');
+  assertAccount(v);
+  const SOURCE = 'sensory-map-staging';
+  const COPY = 'sensory-map-staging-restore-test';
+  if (wrangler(['d1', 'list', '--json'], v, { capture: true }).out.includes(`"${COPY}"`)) die(`A database named ${COPY} already exists: delete it first (it is only ever a drill copy).`);
+  const dir = mkdtempSync(join(tmpdir(), 'staging-drill-')); // private to this user; removed at the end (a real backup holds private text)
+  const backup = join(dir, 'backup.sql');
+  const rows = (db: string, sql: string): Record<string, unknown>[] => {
+    const r = wrangler(['d1', 'execute', db, '--remote', '--json', '--command', sql], v, { capture: true });
+    const start = r.out.indexOf('[');
+    try {
+      return (JSON.parse(r.out.slice(start)) as { results?: Record<string, unknown>[] }[])[0]?.results ?? [];
+    } catch {
+      return die(`Could not read ${db}.`);
+    }
+  };
+  let failed = 0;
+  const check = (ok: boolean, text: string): void => {
+    process.stdout.write(`${ok ? 'PASS' : 'FAIL'}  ${text}\n`);
+    if (!ok) failed += 1;
+  };
+  try {
+    const exported = wrangler(['d1', 'export', SOURCE, '--remote', '--output', backup], v, { capture: true });
+    check(exported.status === 0 && statSync(backup).size > 5000, `Exported ${SOURCE} to a private file (${statSync(backup).size.toLocaleString('en-GB')} bytes)`);
+    const made = wrangler(['d1', 'create', COPY], v, { capture: true });
+    check(made.status === 0, `Created the new, empty drill database ${COPY}`);
+    const imported = wrangler(['d1', 'execute', COPY, '--remote', '--file', backup], v, { capture: true });
+    check(imported.status === 0, 'Imported the backup into the new database');
+    const tables = rows(SOURCE, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").map((r) => String(r['name']));
+    check(tables.length >= 8, `Found ${tables.length} tables to compare: ${tables.join(', ')}`);
+    for (const t of tables) {
+      const a = rows(SOURCE, `SELECT * FROM ${t} ORDER BY rowid`);
+      const b = rows(COPY, `SELECT * FROM ${t} ORDER BY rowid`);
+      check(a.length === b.length && JSON.stringify(a) === JSON.stringify(b), `${t}: ${a.length} rows, identical in the copy`);
+    }
+    const idx = (db: string): string => JSON.stringify(rows(db, "SELECT name FROM sqlite_master WHERE type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name"));
+    check(idx(SOURCE) === idx(COPY), 'Indexes and triggers are identical in the copy (the rules came across, not just the rows)');
+  } finally {
+    const removed = wrangler(['d1', 'delete', COPY, '--skip-confirmation'], v, { capture: true });
+    process.stdout.write(`${removed.status === 0 ? 'DONE' : 'WARN'}  The drill copy ${COPY} ${removed.status === 0 ? 'was deleted' : 'could NOT be deleted: delete it in the dashboard'}\n`);
+    rmSync(dir, { recursive: true, force: true });
+    process.stdout.write('DONE  The backup file was deleted from this computer\n');
+  }
+  process.stdout.write(failed === 0 ? '\nDrill passed: the backup restores completely.\n' : `\nDrill FAILED: ${failed} check(s).\n`);
+  process.exit(failed === 0 ? 0 : 1);
 } else if (command === 'create-db') {
   refuseUnsafe();
   if (!yes) die('This creates the staging D1 database (free plan). Add --yes.');
@@ -128,9 +179,13 @@ if (command === 'plan') {
   refuseUnsafe();
   const dryRun = flags.has('--dry-run');
   if (!yes && !(command === 'deploy' && dryRun)) die(`This changes Cloudflare. Review \`npm run staging -- plan\`, then add --yes.`);
-  verifyOrDie(v, command === 'deploy' && arg === 'admin' ? 'both' : 'public'); // the public site and its database do not need the team-area values
-  assertAccount(v);
-  generate(v);
+  // The team area can wait for its Access values, but then it is deployed as a Worker that refuses everything (never invented values).
+  const dark = command === 'deploy' && arg === 'admin' && flags.has('--awaiting-access');
+  const vv = dark ? awaitingAccess(v) : v;
+  verifyOrDie(vv, command === 'deploy' && arg === 'admin' ? 'both' : 'public', { awaitingAccess: dark }); // the public site and its database do not need the team-area values
+  assertAccount(vv);
+  generate(vv);
+  if (dark && !v['ACCESS_ISSUER']) process.stdout.write('NOTE: the team area is being deployed WITHOUT its Cloudflare Access values. It will refuse every request (503, not configured) until they are set and it is deployed again.\n');
   const dbName = 'sensory-map-staging';
   if (command === 'migrate') {
     process.exit(wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--env', 'staging', '--config', GENERATED.public], v).status);
@@ -159,5 +214,5 @@ if (command === 'plan') {
     process.exit(wrangler(args, v).status);
   }
 } else {
-  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes');
+  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes | drill --yes');
 }

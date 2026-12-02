@@ -114,6 +114,14 @@ describe('summarising wrangler tail output', () => {
     const s = summariseTail([JSON.stringify({ outcome: 'exception', diagnostics: { CPUTimeMs: 7 } }), JSON.stringify({ outcome: 'ok', CPUTimeMs: 3 })], 10);
     expect(s).toMatchObject({ events: 2, withCpu: 2, field: 'CPUTimeMs', errors: 1 });
   });
+  it('reads the pretty-printed objects wrangler tail really produces, and groups them by page with ids folded together', () => {
+    const pretty = (cpu: number, path: string) => JSON.stringify({ wallTime: 50, cpuTime: cpu, outcome: 'ok', event: { request: { url: `https://x.example${path}`, method: 'GET', headers: { 'user-agent': 'a "quoted" { brace' } } } }, null, 4);
+    const text = ['Successfully created tail, expires at later', pretty(3, '/api/v1/locations'), pretty(5, '/api/v1/locations'), pretty(2, '/locations/00000000-0000-4000-8000-000000000001'), pretty(4, '/locations/00000000-0000-4000-8000-000000000002'), 'Connected'].join('\n');
+    const s = summariseTail(text.split('\n'), 10);
+    expect(s).toMatchObject({ events: 4, withCpu: 4, field: 'cpuTime', max: 5 });
+    expect(s.byPath['/api/v1/locations']).toEqual({ n: 2, p50: 5, p95: 5, max: 5 });
+    expect(s.byPath['/locations/:id']?.n).toBe(2);
+  });
   it('is honest when there is nothing to summarise', () => {
     expect(summariseTail([])).toMatchObject({ events: 0, withCpu: 0, p50: null });
     expect(summariseTail([JSON.stringify({ outcome: 'ok' })])).toMatchObject({ events: 1, withCpu: 0, field: null, max: null });

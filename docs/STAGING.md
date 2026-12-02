@@ -1,14 +1,17 @@
 # Staging: exact steps
 
-**Live now (2 Dec 2026): the public staging site** at `https://sensory-map-staging.<your-subdomain>.workers.dev`: 15 made-up places across Newcastle and Gateshead, a "Test version" banner, not indexed, visitor sending switched off. It is a **list until a MapTiler key is added** (below): outside local there is deliberately no placeholder map. In Cloudflare, under your account only: the D1 database `sensory-map-staging`, the Worker `sensory-map-staging` (free plan, workers.dev, no preview URLs), the Turnstile widget `sensory-map-staging`. Nothing else, and nothing in production.
+**Live now (2 Dec 2026):**
+- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 made-up places across Newcastle and Gateshead on a **real map** (MapTiler *Dataviz Light*, a calm greyscale basemap; the key is restricted to this address), "Test version" banner, not indexed, visitor sending **off**.
+- **Team area:** `https://sensory-map-admin-staging.<your-subdomain>.workers.dev`, deployed but **dark**: without its Cloudflare Access values it refuses every request (503 "not configured", tested). Nothing is exposed while it waits.
+- In your Cloudflare account, and nothing else: the D1 database `sensory-map-staging`, the two Workers (free plan, workers.dev, no preview URLs) and the Turnstile widget `sensory-map-staging`. Production does not exist.
 
-**Deferred on purpose (your call, 2 Dec):** the team area (`sensory-map-admin-staging`) and Cloudflare Access/Zero Trust, until there are staff to sign in; and controlled tester access, so visitor sending stays off. Until the team area exists, places and reviews can only be changed in the database, so the made-up data is what testers see.
+**Still to come (you, when ready):** the Access issuer and AUD, the staff list, and an Access application on the public staging address for invited testers. Until the team area is configured, places and reviews cannot be changed (there is nobody to sign in), so testers see the made-up data. Visitor sending stays off until the public address is behind Access and `npm run check:staging` has verified it (the tooling refuses otherwise).
 
-## To get the real map (the one thing missing)
+## Giving the team area its Access values (when you have them)
 
-1. Follow [MAPTILER_SETUP.md](MAPTILER_SETUP.md) steps 1 to 3: a free MapTiler account, an API key **restricted to the staging address**, and a style id.
-2. Put `MAPTILER_KEY=<the key>` (and `MAP_STYLE_ID=<style>`, default `streets-v4`) in `staging.env`, then `npm run staging -- deploy public --yes`. The map appears on Explore straight away.
-3. Optional check: `PUBLIC_ORIGIN=<the staging address> MAPTILER_KEY=<key> npm run check:maptiler -- --yes`.
+1. Put `ACCESS_ISSUER=https://<team>.cloudflareaccess.com` and `ACCESS_AUD=<the application's audience tag>` in `staging.env`.
+2. Write the staff list to a private file outside the repository (see below), then:
+   `npm run staging -- deploy admin --yes` and `STAFF_ALLOWLIST_FILE=~/private/staff.json npm run staging -- secrets --yes`.
 
 ## How the configuration is kept (nothing owner-specific is committed)
 
@@ -22,6 +25,8 @@ npm run staging -- create-db --yes     # creates the staging D1 database (done)
 npm run staging -- migrate --yes       # (after approval) apply the migrations to the staging database
 npm run staging -- seed --yes          # (after approval) made-up places, into an EMPTY database only
 npm run staging -- deploy public|admin --dry-run    # builds the bundle, deploys nothing
+npm run staging -- deploy admin --awaiting-access --yes   # (done) the team area before its Access values: refuses everything
+npm run staging -- drill --yes         # backup and restore drill on a temporary copy (done)
 npm run staging -- deploy public|admin --yes        # (after approval)
 npm run staging -- secrets --yes       # (after approval) sets the three secrets on the deployed Workers
 npm run staging:turnstile -- status | verify        # the widget

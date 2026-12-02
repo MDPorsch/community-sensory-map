@@ -32,7 +32,7 @@ export function parseEnvFile(text: string): Record<string, string> {
 }
 
 /** Everything wrong with the values themselves, before they are laid over anything. */
-export function checkValues(values: Record<string, string>, configs: Record<Which, Record<string, Json>>): Issue[] {
+export function checkValues(values: Record<string, string>, configs: Record<Which, Record<string, Json>>, mayBeEmpty: readonly string[] = []): Issue[] {
   const issues: Issue[] = [];
   const add = (key: string, message: string): void => void issues.push({ where: 'staging.env', message: `${key}: ${message}` });
   const known = new Set<string>(ACCOUNT_KEYS);
@@ -41,7 +41,7 @@ export function checkValues(values: Record<string, string>, configs: Record<Whic
     if (SECRET_KEY.test(k)) add(k, 'looks like a secret. Secrets never go in this file: set them with `wrangler secret put`.');
     else if (k === 'APP_ENV') add(k, 'cannot be set here: staging is always "staging".');
     else if (!known.has(k)) add(k, 'is not a setting of either staging Worker.');
-    if (v === '' && !['TURNSTILE_SITE_KEY', 'MAPTILER_KEY', 'SUPPORT_EMAIL', 'PRIVACY_EMAIL', 'PARTNER_NAME'].includes(k)) add(k, 'is empty.');
+    if (v === '' && !['TURNSTILE_SITE_KEY', 'MAPTILER_KEY', 'SUPPORT_EMAIL', 'PRIVACY_EMAIL', 'PARTNER_NAME', ...mayBeEmpty].includes(k)) add(k, 'is empty.');
   }
   for (const f of [...FLAGS, 'PUBLIC_ACCESS_RESTRICTED']) if (f in values && values[f] !== 'true' && values[f] !== 'false') add(f, 'must be exactly "true" or "false".');
   const id = values['CLOUDFLARE_ACCOUNT_ID'];
@@ -92,8 +92,8 @@ export function overlay(config: Record<string, Json>, values: Record<string, str
  * `scope` says which Worker is about to be deployed. The public site can go first: the team area needs the Cloudflare Access
  * values, and until it is deployed nothing about it is required (it simply does not exist yet). `both` checks everything.
  */
-export function verifyStaging(configs: Record<Which, Record<string, Json>>, values: Record<string, string>, today: string, scope: Which | 'both' = 'both'): Issue[] {
-  const issues = checkValues(values, configs);
+export function verifyStaging(configs: Record<Which, Record<string, Json>>, values: Record<string, string>, today: string, scope: Which | 'both' = 'both', options: { awaitingAccess?: boolean } = {}): Issue[] {
+  const issues = checkValues(values, configs, options.awaitingAccess ? ['ACCESS_ISSUER', 'ACCESS_AUD'] : []);
   const filled = { public: overlay(configs.public, values), admin: overlay(configs.admin, values) };
   // The committed files must still pass their own rules (every flag "false" there); the owner's values are checked on top.
   issues.push(...checkWranglerConfig('public', configs.public), ...checkWranglerConfig('admin', configs.admin), ...checkCrossConfig(filled.public, filled.admin));
@@ -142,4 +142,13 @@ export function planText(configs: Record<Which, Record<string, Json>>, values: R
   const on = FLAGS.filter((f) => values[f] === 'true');
   lines.push(on.length ? `\nSWITCHED ON for staging by your file: ${on.join(', ')}` : '\nAll visitor-facing switches stay OFF.');
   return lines.join('\n');
+}
+
+/**
+ * The team area can be deployed BEFORE its Cloudflare Access values exist, but only as a Worker that refuses everything: with no
+ * Access issuer or audience it fails closed (503 "not configured" for every page, asset and API call, tested). This fills those two
+ * settings with nothing, never with an invented value, and leaves any value the owner has supplied alone.
+ */
+export function awaitingAccess(values: Record<string, string>): Record<string, string> {
+  return { ACCESS_ISSUER: '', ACCESS_AUD: '', ...values };
 }
