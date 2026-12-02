@@ -145,3 +145,15 @@ The 100 KB list budget holds raw up to about 150 places and compressed (how it i
 | Backup and restore drill | export 90 KB, import into a new temporary database, all 9 tables identical row for row, indexes and triggers identical; temporary database and file deleted |
 | Resources in the account | one D1 database, two staging Workers, one Turnstile widget; no production resource |
 | **Not done (needs you)** | Access authentication and roles, the manual Turnstile submission and the contribution and moderation lifecycle (all need the Access values, staff and public tester access) |
+
+## Real pilot places (2 Dec 2026, staging, free plan)
+
+| Check | Result |
+|---|---|
+| Unit tests | 829 pass (new: the real places' identity, position, sources and honesty rules; the seed and guarded re-seed; the venue line on a profile) |
+| Integration tests | 215 of 215 pass (18 files, 75 s on a quiet machine), including the migration's CHECK constraints (an impossible date slipped past the first version: `date()` is NULL and a NULL CHECK passes, fixed with `IS`), the real seed, and the guarded re-seed. An earlier run, while this Mac's load average was about 100, hit two 60-second timeouts (no assertion failed) |
+| Browser tests | 560 end-to-end tests pass on Chromium, Firefox and WebKit; 98 accessibility checks pass on Chromium. A first Firefox and WebKit accessibility run hit 12 timeouts under the same machine load (no axe violation); repeated on a quiet machine, all 196 Firefox and WebKit accessibility checks pass (60 s) |
+| Staging database after the re-seed | 15 places, all with ids written by the real seed, none "Fictional", all published as community places with operational status unknown; 14 link to a venue page, 12 also record the day it was read; 135 facility rows of which 54 are confirmed (the rest not confirmed); no observations, suggestions, corrections or audit entries; visitor sharing paused |
+| Live site, desktop and phone | list shows exactly the 15 real places and no made-up one; 15 labelled markers, all inside the opening map view; real MapTiler tiles all loaded (9 of 9 desktop, 13 of 13 phone); attribution "MapTiler, OpenStreetMap contributors"; choosing each marker by keyboard selects its own place (15 of 15); no console errors; every profile loads with "Not yet assessed", no "No ... information yet" tiles, its own summary and the right venue line (date and link for 12, link only for 2, none for Saltwell Park) |
+| `npm run check:staging` | all 17 checks pass (the banner now says the information comes from the venues and nothing has been assessed) |
+| Found and fixed on the way | the "Test version" banner still said the places were made up; one request just after the deploy was answered by the previous version (edge propagation) and read "No information yet" |

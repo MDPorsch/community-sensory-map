@@ -46,7 +46,7 @@ ${config.appEnv === 'production' ? '' : raw('<meta name="robots" content="noinde
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-${config.appEnv === 'staging' ? html`<p class="env-banner" role="note">Test version: the places and reports on this site are made up. Please do not rely on them.</p>` : ''}
+${config.appEnv === 'staging' ? html`<p class="env-banner" role="note">Test version: this site is still being tested. The information comes from each venue's own pages and may be out of date, and nothing has been assessed yet. Please check with the venue before you travel.</p>` : ''}
 <header class="site-header" id="site-header">
   <div class="container">
     <a class="brand" href="/"><span class="ico">${icon('leaf', 22)}</span><span>Sensory Map</span></a>
