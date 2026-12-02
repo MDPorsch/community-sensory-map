@@ -6,6 +6,7 @@
 //   plan                       what would be created, with the values; no network
 //   verify                     every rule, offline
 //   account                    read-only: who you are logged in as, what already exists in the account
+//   create-db --yes            creates the staging D1 database and records its id in staging.env
 //   generate                   writes the two generated configs (git-ignored)
 //   migrate --yes              applies the migrations to the staging database
 //   seed --yes                 loads made-up places (only into an EMPTY database)
@@ -18,7 +19,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseJsonc } from './lib/config-rules.ts';
 import type { Json } from './lib/config-rules.ts';
-import { assertAccount, die, refuseUnsafe, root, values, wrangler } from './lib/staging-cli.ts';
+import { assertAccount, die, refuseUnsafe, root, setValue, values, wrangler } from './lib/staging-cli.ts';
 import { WORKER, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
 import type { Which } from './lib/staging-overlay.ts';
 import { stagingSeedSql, validBounds } from './lib/staging-seed.ts';
@@ -31,8 +32,8 @@ const GENERATED: Record<Which, string> = { public: 'apps/public/wrangler.staging
 const configs = (): Record<Which, Record<string, Json>> => ({ public: parseJsonc(readFileSync(resolve(root, CONFIG.public), 'utf8')) as Record<string, Json>, admin: parseJsonc(readFileSync(resolve(root, CONFIG.admin), 'utf8')) as Record<string, Json> });
 const today = (): string => new Date().toISOString().slice(0, 10);
 
-function verifyOrDie(v: Record<string, string>): void {
-  const issues = verifyStaging(configs(), v, today());
+function verifyOrDie(v: Record<string, string>, scope: Which | 'both' = 'both'): void {
+  const issues = verifyStaging(configs(), v, today(), scope);
   if (issues.length > 0) {
     for (const i of issues) process.stderr.write(`[${i.where}] ${i.message}\n`);
     die(`\nstaging: ${issues.length} problem(s). Nothing was changed.`);
@@ -57,8 +58,9 @@ if (command === 'plan') {
   const issues = verifyStaging(configs(), v, today());
   process.stdout.write(issues.length === 0 ? '\nverify: nothing missing. Ready for your approval.\n' : `\nStill missing before anything can be deployed:\n${issues.map((i) => `  - [${i.where}] ${i.message}`).join('\n')}\n`);
 } else if (command === 'verify') {
-  verifyOrDie(v);
-  process.stdout.write('staging: every rule passes (offline).\n');
+  const scope = arg === 'public' || arg === 'admin' ? arg : 'both';
+  verifyOrDie(v, scope);
+  process.stdout.write(`staging: every rule passes for ${scope === 'both' ? 'both Workers' : `the ${scope} Worker`} (offline).\n`);
 } else if (command === 'account') {
   refuseUnsafe();
   const id = v['CLOUDFLARE_ACCOUNT_ID'] ?? die('Set CLOUDFLARE_ACCOUNT_ID in staging.env.');
@@ -70,6 +72,18 @@ if (command === 'plan') {
     const r = wrangler(['deployments', 'list', '--name', name], v, { capture: true });
     process.stdout.write(`  Worker ${name}: ${r.out.includes('10007') ? 'does not exist' : r.status === 0 ? 'EXISTS' : 'could not tell'}\n`);
   }
+} else if (command === 'create-db') {
+  refuseUnsafe();
+  if (!yes) die('This creates the staging D1 database (free plan). Add --yes.');
+  assertAccount(v);
+  if (v['STAGING_D1_ID']) die('staging.env already has a STAGING_D1_ID. Not creating a second database.');
+  const listed = wrangler(['d1', 'list', '--json'], v, { capture: true }).out;
+  if (listed.includes('"sensory-map-staging"')) die('A database named sensory-map-staging already exists in the account. Put its id in staging.env as STAGING_D1_ID, or delete it first.');
+  const made = wrangler(['d1', 'create', 'sensory-map-staging'], v, { capture: true });
+  const id = /database_id"?\s*[:=]\s*"([0-9a-f-]{36})"/i.exec(made.out)?.[1] ?? /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/.exec(made.out)?.[1];
+  if (made.status !== 0 || !id) die(`The database was not created (or its id could not be read).\n${made.out.split('\n').slice(-6).join('\n')}`);
+  setValue('STAGING_D1_ID', id as string);
+  process.stdout.write(`Created D1 database sensory-map-staging (id ${id}); saved as STAGING_D1_ID in staging.env.\n`);
 } else if (command === 'generate') {
   verifyOrDie(v);
   generate(v);
@@ -77,7 +91,7 @@ if (command === 'plan') {
 } else if (command === 'secrets') {
   refuseUnsafe();
   if (!yes) die('This sets secrets on the staging Workers. Add --yes. (The Workers must already be deployed.)');
-  verifyOrDie(v);
+  verifyOrDie(v, 'public');
   assertAccount(v);
   generate(v);
   const exists = (which: Which): boolean => !wrangler(['deployments', 'list', '--name', WORKER[which]], v, { capture: true }).out.includes('10007');
@@ -87,7 +101,8 @@ if (command === 'plan') {
     if (r.status !== 0) die(`Could not set ${name} on ${WORKER[which]}.`);
     process.stdout.write(`  set ${name} on ${WORKER[which]}\n`);
   };
-  for (const which of ['public', 'admin'] as const) if (!exists(which)) die(`${WORKER[which]} is not deployed yet. Deploy it first: npm run staging -- deploy ${which} --yes`);
+  if (!exists('public')) die(`${WORKER.public} is not deployed yet. Deploy it first: npm run staging -- deploy public --yes`);
+  const adminDeployed = exists('admin'); // the team area comes later; its secret is set only once it exists
   // Rate-limit key: made here once, kept in the Keychain, never shown.
   if (!have('public').includes('RATE_HMAC_SECRET')) {
     let key = readSecret(KEYCHAIN.rateHmacStaging);
@@ -103,7 +118,8 @@ if (command === 'plan') {
   else process.stdout.write('  TURNSTILE_SECRET not set: no secret in the Keychain (create the widget first).\n');
   // Who may sign in: a file YOU write, outside the repository, named in STAFF_ALLOWLIST_FILE.
   const file = process.env['STAFF_ALLOWLIST_FILE'];
-  if (file) {
+  if (!adminDeployed) process.stdout.write(`  ${WORKER.admin} is not deployed yet: no staff list to set.\n`);
+  else if (file) {
     const text = readFileSync(file, 'utf8').trim();
     if (!parseAllowlist(text).ok) die('The staff list is not valid. It must look like {"name@example.org":["moderator","assessor"]}.');
     put('admin', 'STAFF_ALLOWLIST_JSON', text);
@@ -112,7 +128,7 @@ if (command === 'plan') {
   refuseUnsafe();
   const dryRun = flags.has('--dry-run');
   if (!yes && !(command === 'deploy' && dryRun)) die(`This changes Cloudflare. Review \`npm run staging -- plan\`, then add --yes.`);
-  verifyOrDie(v);
+  verifyOrDie(v, command === 'deploy' && arg === 'admin' ? 'both' : 'public'); // the public site and its database do not need the team-area values
   assertAccount(v);
   generate(v);
   const dbName = 'sensory-map-staging';

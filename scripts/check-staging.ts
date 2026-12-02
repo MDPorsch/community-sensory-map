@@ -13,7 +13,7 @@ const url = (name: string): string => {
   return v;
 };
 const publicUrl = url('STAGING_PUBLIC_URL');
-const adminUrl = url('STAGING_ADMIN_URL');
+const adminUrl = process.env['STAGING_ADMIN_URL'] ? url('STAGING_ADMIN_URL') : null; // leave unset while the team area is not deployed yet
 if (/(^|\/\/)(www\.)?[^/]*sensory-map\.[a-z0-9-]+\.workers\.dev/i.test(publicUrl) && !/staging/i.test(publicUrl)) fail('That does not look like the staging address. This check is for staging only.');
 
 const probes = await checkStaging({

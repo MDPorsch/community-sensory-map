@@ -72,6 +72,18 @@ describe('live staging checks', () => {
   });
 });
 
+describe('live staging checks while the team area is not deployed yet', () => {
+  it('check only the public site, and say nothing about the team area', async () => {
+    const probes = await checkStaging({ publicUrl: PUB, adminUrl: null, fetchImpl: deployment() });
+    expect(failed(probes)).toEqual([]);
+    expect(probes.map((p) => p.name).some((n) => /Signed out, \/|forged|preview sign-in|made-up staff/.test(n))).toBe(false);
+    expect(probes.length).toBeGreaterThanOrEqual(9);
+  });
+  it('still catches a broken public site', async () => {
+    expect(failed(await checkStaging({ publicUrl: PUB, adminUrl: null, fetchImpl: deployment({ mockMap: true, testDouble: true }) }))).toEqual(expect.arrayContaining(['No placeholder map', 'The test token is refused']));
+  });
+});
+
 describe('live staging checks, public address restricted to invited testers', () => {
   const runRestricted = (open = false) => checkStaging({ publicUrl: PUB, adminUrl: ADM, fetchImpl: restricted(open), publicRestricted: true });
   it('pass when signed-out visitors are sent to the Access sign-in', async () => {

@@ -74,6 +74,23 @@ describe('the staging values file', () => {
   });
 });
 
+describe('deploying the public site first', () => {
+  const noAccess = { ...full, ACCESS_ISSUER: undefined as never, ACCESS_AUD: undefined as never };
+  const withoutTeamArea = Object.fromEntries(Object.entries(noAccess).filter(([, v]) => v !== undefined)) as Record<string, string>;
+  const messages = (scope: 'public' | 'admin' | 'both') => verifyStaging(configs, withoutTeamArea, TODAY, scope).map((i) => `${i.where}: ${i.message}`).join(' | ');
+  it('needs nothing from the team area: no Access issuer or audience', () => {
+    expect(messages('public')).toBe('');
+  });
+  it('but the team area itself, or everything, still needs them', () => {
+    expect(messages('admin')).toMatch(/ACCESS_ISSUER is still a placeholder/);
+    expect(messages('both')).toMatch(/ACCESS_AUD is still a placeholder/);
+  });
+  it('still refuses a placeholder that the public site does need', () => {
+    const missingCity = Object.fromEntries(Object.entries(withoutTeamArea).filter(([k]) => k !== 'CITY_BOUNDS_JSON'));
+    expect(verifyStaging(configs, missingCity, TODAY, 'public').map((i) => i.message).join(' | ')).toMatch(/CITY_BOUNDS_JSON is still a placeholder/);
+  });
+});
+
 describe('laying the values over the configuration', () => {
   it('fills the staging blocks of a COPY: the committed configuration is untouched', () => {
     const before = JSON.stringify(configs.public);

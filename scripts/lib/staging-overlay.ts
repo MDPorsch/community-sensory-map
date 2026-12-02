@@ -88,12 +88,17 @@ export function overlay(config: Record<string, Json>, values: Record<string, str
 }
 
 /** Every problem that would stop a staging deploy: the structure rules, the staging-specific rules, and any placeholder left. */
-export function verifyStaging(configs: Record<Which, Record<string, Json>>, values: Record<string, string>, today: string): Issue[] {
+/**
+ * `scope` says which Worker is about to be deployed. The public site can go first: the team area needs the Cloudflare Access
+ * values, and until it is deployed nothing about it is required (it simply does not exist yet). `both` checks everything.
+ */
+export function verifyStaging(configs: Record<Which, Record<string, Json>>, values: Record<string, string>, today: string, scope: Which | 'both' = 'both'): Issue[] {
   const issues = checkValues(values, configs);
   const filled = { public: overlay(configs.public, values), admin: overlay(configs.admin, values) };
   // The committed files must still pass their own rules (every flag "false" there); the owner's values are checked on top.
   issues.push(...checkWranglerConfig('public', configs.public), ...checkWranglerConfig('admin', configs.admin), ...checkCrossConfig(filled.public, filled.admin));
-  issues.push(...checkDeployReadiness('public', filled.public, 'staging', today), ...checkDeployReadiness('admin', filled.admin, 'staging', today));
+  if (scope !== 'admin') issues.push(...checkDeployReadiness('public', filled.public, 'staging', today));
+  if (scope !== 'public') issues.push(...checkDeployReadiness('admin', filled.admin, 'staging', today));
   for (const which of ['public', 'admin'] as const) {
     const block = obj(obj(filled[which]['env'])['staging']);
     if (block['name'] !== WORKER[which]) issues.push({ where: `${which} env.staging`, message: `the Worker name must be ${WORKER[which]}` });

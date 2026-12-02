@@ -1,8 +1,14 @@
 # Staging: exact steps
 
-**What exists in Cloudflare today (2 Dec 2026):** one thing. A Turnstile widget `sensory-map-staging`, Managed mode, restricted to `sensory-map-staging.<your-subdomain>.workers.dev`, created with your authorisation. Everything else is **proposed, not created**: no Worker, no database, no Access application. Production does not exist and nothing touches it. Cost: £0 (the account was empty: no databases, no KV, none of the four Workers).
+**Live now (2 Dec 2026): the public staging site** at `https://sensory-map-staging.<your-subdomain>.workers.dev`: 15 made-up places across Newcastle and Gateshead, a "Test version" banner, not indexed, visitor sending switched off. It is a **list until a MapTiler key is added** (below): outside local there is deliberately no placeholder map. In Cloudflare, under your account only: the D1 database `sensory-map-staging`, the Worker `sensory-map-staging` (free plan, workers.dev, no preview URLs), the Turnstile widget `sensory-map-staging`. Nothing else, and nothing in production.
 
-Staging is a separate copy of the site with **made-up places** on the real map of the pilot city, for the people who will evaluate it. Its own Workers, database and keys; nothing shared with production. Visitor sharing stays off until you approve it.
+**Deferred on purpose (your call, 2 Dec):** the team area (`sensory-map-admin-staging`) and Cloudflare Access/Zero Trust, until there are staff to sign in; and controlled tester access, so visitor sending stays off. Until the team area exists, places and reviews can only be changed in the database, so the made-up data is what testers see.
+
+## To get the real map (the one thing missing)
+
+1. Follow [MAPTILER_SETUP.md](MAPTILER_SETUP.md) steps 1 to 3: a free MapTiler account, an API key **restricted to the staging address**, and a style id.
+2. Put `MAPTILER_KEY=<the key>` (and `MAP_STYLE_ID=<style>`, default `streets-v4`) in `staging.env`, then `npm run staging -- deploy public --yes`. The map appears on Explore straight away.
+3. Optional check: `PUBLIC_ORIGIN=<the staging address> MAPTILER_KEY=<key> npm run check:maptiler -- --yes`.
 
 ## How the configuration is kept (nothing owner-specific is committed)
 
@@ -12,6 +18,7 @@ The committed `wrangler.jsonc` files keep `OWNER_SUPPLIED`. Your values live in 
 npm run staging -- plan                # what would be created, with every value: read this, nothing is changed
 npm run staging -- verify              # every rule, offline
 npm run staging -- account             # read-only: confirms the login is your account; lists what exists
+npm run staging -- create-db --yes     # creates the staging D1 database (done)
 npm run staging -- migrate --yes       # (after approval) apply the migrations to the staging database
 npm run staging -- seed --yes          # (after approval) made-up places, into an EMPTY database only
 npm run staging -- deploy public|admin --dry-run    # builds the bundle, deploys nothing
