@@ -150,6 +150,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
     li.dataset['source'] = v.source;
     li.dataset['band'] = v.band ?? '';
     li.dataset['filtered'] = String(v.filtered);
+    li.querySelector<HTMLElement>('[data-role="traits"]')?.setAttribute('data-assessed', String(v.assessed));
     for (const l of v.lines) {
       const row = li.querySelector<HTMLElement>(`[data-line="${l.id}"]`);
       if (!row) continue;

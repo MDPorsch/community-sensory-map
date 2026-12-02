@@ -18,6 +18,7 @@ issues.push(...checkWranglerConfig('public', pub), ...checkWranglerConfig('admin
 
 // Contract copies must be byte-identical to the authoritative files.
 if (read('contracts/001_initial.sql') !== read('migrations/0001_initial.sql')) add('migrations', 'migrations/0001_initial.sql differs from contracts/001_initial.sql (never edit an applied migration)');
+if (read('contracts/002_venue_source.sql') !== read('migrations/0002_venue_source.sql')) add('migrations', 'migrations/0002_venue_source.sql differs from contracts/002_venue_source.sql (never edit an applied migration)');
 if (read('contracts/framework.json') !== read('packages/shared/framework.json')) add('framework', 'packages/shared/framework.json differs from contracts/framework.json');
 
 // Runtime pin must agree everywhere.

@@ -1,9 +1,10 @@
-// The staging seed is real SQL that works on the real schema: against a fresh database it gives a public list of fifteen made-up
-// places across the pilot area, official and community evidence apart, and a few things waiting for review, intake paused.
+// The FICTIONAL seed (local rehearsals only; the staging site uses the real pilot places, see pilot-seed.test.ts) is real SQL that
+// works on the real schema: against a fresh database it gives a public list of fifteen made-up places across the pilot area,
+// official and community evidence apart, and a few things waiting for review, intake paused.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildPublicCardsFromGroups } from '../../packages/shared/src/aggregation.ts';
 import { loadPublicGroups } from '../../packages/shared/src/db.ts';
-import { stagingSeedSql } from '../../scripts/lib/staging-seed.ts';
+import { fictionalSeedSql } from '../../scripts/lib/staging-seed.ts';
 import { applyMigrations, openTestDb, splitStatements } from './harness.ts';
 import type { TestDb } from './harness.ts';
 
@@ -13,14 +14,14 @@ let t: TestDb;
 beforeAll(async () => {
   t = await openTestDb();
   await applyMigrations(t.db);
-  const statements = splitStatements(stagingSeedSql(BOUNDS, TODAY));
+  const statements = splitStatements(fictionalSeedSql(BOUNDS, TODAY));
   for (let i = 0; i < statements.length; i += 40) await t.db.batch(statements.slice(i, i + 40).map((sql) => t.db.prepare(sql)));
 }, 120_000);
 afterAll(async () => {
   await t.dispose();
 });
 
-describe('the staging seed against the real schema', () => {
+describe('the fictional seed against the real schema', () => {
   it('gives fifteen public places inside the boundary, with official, community, stale, closed and empty cases', async () => {
     const g = await loadPublicGroups(t.db, TODAY);
     const cards = buildPublicCardsFromGroups(g.locations, g.facilities, g.groups);

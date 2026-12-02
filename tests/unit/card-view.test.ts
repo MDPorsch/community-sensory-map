@@ -99,7 +99,8 @@ describe('card contents (owner decision 1 Dec 2026)', () => {
   });
   it('a place with no data says it plainly, not as absence or as good news', () => {
     const v = cardEvidenceView(cardFrom([]), DEFAULT_CHOICE);
-    expect(v.basis).toBe('No information yet');
+    expect(v.basis).toBe('Not yet assessed');
+    expect(v.assessed).toBe(false); // so the three "No ... information yet" lines fold away on the card
     expect(v.lines.map((l) => l.text)).toEqual(['No sound information yet', 'No light information yet', 'No crowd information yet']);
     expect(v.note).toBeNull();
     expect(v.refuge).toBeNull(); // unknown quiet space is omitted, never "No quiet space"

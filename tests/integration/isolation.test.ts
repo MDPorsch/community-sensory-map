@@ -137,7 +137,8 @@ describe('the public site, run as staging with sharing switched on but no Turnst
     expect(html).not.toContain('data-mode="mock"');
     expect(html).not.toContain('Placeholder map');
     expect(html).not.toContain('map-pane');
-    expect(html).toContain('Test version: the places and reports on this site are made up.');
+    expect(html).toContain('Test version: this site is still being tested.');
+    expect(html).not.toContain('made up'); // the staging places are real venues: the banner must not call them made up
     expect(html).toContain('noindex');
     expect(res.headers.get('strict-transport-security')).toMatch(/max-age=\d+/);
     expect(res.headers.get('content-security-policy')).not.toContain('maptiler');

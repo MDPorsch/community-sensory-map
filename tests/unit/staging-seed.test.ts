@@ -1,15 +1,16 @@
-// The staging data: fifteen made-up places across Newcastle upon Tyne and Gateshead. Everything is clearly fictional, spread over
-// the pilot area, varied enough to show what the product is for, and kept apart from anything real.
+// The FICTIONAL data (local rehearsals of moderation and edge cases; the staging site shows the real pilot places instead, see
+// pilot-places.test.ts): fifteen made-up places across Newcastle upon Tyne and Gateshead. Everything is clearly fictional, spread
+// over the pilot area, varied enough to show what the product is for, and kept apart from anything real.
 import { describe, expect, it } from 'vitest';
-import { REFERENCE_BOUNDS, stagingDataset } from '../../scripts/lib/staging-dataset.ts';
-import { stagingFixtures, stagingSeedSql, validBounds } from '../../scripts/lib/staging-seed.ts';
+import { REFERENCE_BOUNDS, fictionalDataset } from '../../scripts/lib/fictional-dataset.ts';
+import { fictionalFixtures, fictionalSeedSql, validBounds } from '../../scripts/lib/staging-seed.ts';
 import type { Bounds } from '../../scripts/lib/staging-seed.ts';
 
 const owner: Bounds = [-1.69, 54.935, -1.55, 55.015];
 const other: Bounds = [170, -45, 175, -40];
-const published = (b: Bounds) => stagingFixtures(b).locations.filter((r) => r['status'] === 'published');
+const published = (b: Bounds) => fictionalFixtures(b).locations.filter((r) => r['status'] === 'published');
 
-describe('the staging places', () => {
+describe('the fictional places', () => {
   it('are fifteen, spread across both sides of the river, inside the pilot boundary and away from its edge', () => {
     const places = published(owner);
     expect(places).toHaveLength(15);
@@ -40,8 +41,8 @@ describe('the staging places', () => {
   });
 });
 
-describe('the staging evidence is varied, honest and clearly made up', () => {
-  const fx = stagingDataset();
+describe('the fictional evidence is varied, honest and clearly made up', () => {
+  const fx = fictionalDataset();
   const obs = (key: string) => fx.observations.filter((o) => o['location_id'] === fx.names[key]);
   it('shows official evidence next to community evidence, a stale assessment, a closure and a place with nothing yet', () => {
     const officialPlaces = fx.locations.filter((l) => l['verification'] === 'official');
@@ -92,10 +93,10 @@ describe('the staging evidence is varied, honest and clearly made up', () => {
   });
 });
 
-describe('the seed file', () => {
+describe('the fictional seed file', () => {
   it('says what it is, moves dates to be recent, leaves sharing paused, and holds no contact detail', () => {
-    const sql = stagingSeedSql(owner, '2026-12-02');
-    expect(sql).toMatch(/^-- STAGING SEED: made-up places/);
+    const sql = fictionalSeedSql(owner, '2026-12-02');
+    expect(sql).toMatch(/^-- FICTIONAL SEED \(local rehearsal only, never the staging site\): made-up places/);
     expect(sql).toContain('no genuine observation');
     expect(sql).toContain("date(visit_date, '+2 days')");
     expect(sql).toContain('UPDATE intake_settings SET paused = 1');

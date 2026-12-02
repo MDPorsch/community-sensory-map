@@ -193,6 +193,9 @@ export interface LocationExtras {
   updated_at: string;
   official_obs_1: string | null;
   official_obs_2: string | null;
+  /** The venue's own page and the day its published information was read (both NULL when the place has none). */
+  venue_url: string | null;
+  venue_checked_on: string | null;
 }
 
 export interface FacilityDetailRow {
@@ -240,7 +243,7 @@ export async function loadProfileData(db: D1Like, id: string, today: string): Pr
 
   const extras = await db
     .prepare(
-      `SELECT l.public_summary, l.refuge_note, l.refuge_verified_on, l.updated_at, l.official_obs_1, l.official_obs_2 FROM locations l WHERE l.id = ?`,
+      `SELECT l.public_summary, l.refuge_note, l.refuge_verified_on, l.updated_at, l.official_obs_1, l.official_obs_2, l.venue_url, l.venue_checked_on FROM locations l WHERE l.id = ?`,
     )
     .bind(id)
     .first<LocationExtras>();

@@ -4,7 +4,7 @@
 
 ## What is ready for the sessions
 
-- **A staging site with made-up places on a real map** (see [STAGING.md](STAGING.md)), with a "Test version" banner so nobody mistakes it for real venue information. Until staging exists, `npm run preview` runs the same thing on one computer (fictional places, placeholder map).
+- **A staging site with real places on a real map** (see [STAGING.md](STAGING.md)): fifteen real places in Newcastle and Gateshead showing only what each venue itself publishes (nothing has been assessed; see [PILOT_PLACES.md](PILOT_PLACES.md)), with a "Test version" banner that says so. Until staging exists, `npm run preview` runs the same thing on one computer (fictional places, placeholder map).
 - Three things a **visitor** can do: *Explore* (map, list, search, Preferences), *Understand* (a place page in plain words), *Share* (only if you approve sharing on staging, D4 in STAGING.md). Plus *Suggest a place* and *Tell us what is wrong*.
 - Three things a **charity representative** can do alone: add a place, record an assessment, moderate a visitor's experience. The way in to each is checked automatically (`tests/e2e/first-time-staff.spec.ts`): two or three clicks from the first screen.
 - Design choices that are **deliberately provisional until co-design** (owner decisions, spec/07): the colour palette and the three appearances; the wording ("Recorded as", "Often reported as", "Reported as"); what a card shows (Sound, Lighting, Crowds, one evidence line, one note); the base-map style; the icons and the 1 to 5 anchor sentences; the shape of the share form; no photographs.
@@ -52,5 +52,5 @@ Report each finding as: *where* (page and step), *what happened*, *what you expe
 
 - **Participants, consent and dates are for the project team and partner** to arrange; I have not contacted anyone and will not. Check the partner's ethics and safeguarding position first (owner gates A5, A8, A13).
 - The site collects no names or accounts and stores nothing in the browser except the appearance choice. Keep your own session notes **without names**, and store them privately.
-- Test only on staging or the local preview, with made-up places. Never ask people to share a real experience of a real place during a session.
+- Test only on staging or the local preview. Staging shows real venues' own published information, not assessments: never present it as an assessment of any place, and never ask people to share a real experience of a real place during a session (sending is switched off). Moderation and rating rehearsals use the made-up places in the local preview.
 - People are testing the site, not being tested. Stop whenever they want to.

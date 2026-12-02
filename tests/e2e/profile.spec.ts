@@ -88,9 +88,9 @@ test.describe('one primary action, no photograph yet, unknown stays unknown', ()
   test('a place with no recorded information says so plainly and shows no ratings', async ({ page }) => {
     await page.goto(profile('leisure'));
     await expect(page.locator('.lead')).toHaveText('There is not enough information about this place yet.');
-    await expect(page.locator('.tile.unknown')).toHaveCount(8);
-    expect(await page.locator('.tile.unknown p').allTextContents()).toContain('No sound information yet');
-    await expect(page.locator('.who')).toHaveText('No information yet');
+    await expect(page.locator('.tile')).toHaveCount(0); // not eight "No ... information yet" tiles: one calm line says it
+    await expect(page.locator('.who')).toHaveText('Not yet assessed');
+    await expect(page.locator('main')).not.toContainText('No sound information yet');
   });
   test('a temporarily closed place and an out-of-date review say so', async ({ page }) => {
     await page.goto(profile('hall'));

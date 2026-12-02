@@ -11,7 +11,8 @@
 //   create-db --yes            creates the staging D1 database and records its id in staging.env
 //   generate                   writes the two generated configs (git-ignored)
 //   migrate --yes              applies the migrations to the staging database
-//   seed --yes                 loads made-up places (only into an EMPTY database)
+//   seed --yes                 loads the fifteen REAL pilot places (only into an EMPTY database)
+//   reseed --yes               replaces the places an earlier seed wrote with the real ones, but only while no visitor or staff work exists
 //   deploy admin --awaiting-access --yes   deploys the team area BEFORE the Access values exist: it then refuses every request until they are set
 //   deploy public|admin [--dry-run | --yes]   (--measure on public: no list cache, for the CPU measurement; deploy again without it afterwards)
 //   secrets --yes              sets the three staging secrets on the DEPLOYED staging Workers (values come from the Keychain or a
@@ -26,7 +27,8 @@ import type { Json } from './lib/config-rules.ts';
 import { assertAccount, die, refuseUnsafe, root, setValue, values, wrangler } from './lib/staging-cli.ts';
 import { WORKER, awaitingAccess, overlay, planText, verifyStaging } from './lib/staging-overlay.ts';
 import type { Which } from './lib/staging-overlay.ts';
-import { stagingSeedSql, validBounds } from './lib/staging-seed.ts';
+import { RESEED_GUARD_SQL, pilotReseedSql, pilotSeedSql, reseedBlockers, validBounds } from './lib/staging-seed.ts';
+import type { Bounds } from './lib/staging-seed.ts';
 import { KEYCHAIN, readSecret, saveSecret } from './lib/secret-store.ts';
 import { parseAllowlist } from '../packages/shared/src/staff.ts';
 
@@ -175,7 +177,7 @@ if (command === 'plan') {
     if (!parseAllowlist(text).ok) die('The staff list is not valid. It must look like {"name@example.org":["moderator","assessor"]}.');
     put('admin', 'STAFF_ALLOWLIST_JSON', text);
   } else if (!have('admin').includes('STAFF_ALLOWLIST_JSON')) process.stdout.write('  STAFF_ALLOWLIST_JSON not set: write the staff list to a private file and run again with STAFF_ALLOWLIST_FILE=/path/to/file.\n');
-} else if (command === 'migrate' || command === 'seed' || command === 'deploy') {
+} else if (command === 'migrate' || command === 'seed' || command === 'reseed' || command === 'deploy') {
   refuseUnsafe();
   const dryRun = flags.has('--dry-run');
   if (!yes && !(command === 'deploy' && dryRun)) die(`This changes Cloudflare. Review \`npm run staging -- plan\`, then add --yes.`);
@@ -189,7 +191,7 @@ if (command === 'plan') {
   const dbName = 'sensory-map-staging';
   if (command === 'migrate') {
     process.exit(wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '--env', 'staging', '--config', GENERATED.public], v).status);
-  } else if (command === 'seed') {
+  } else if (command === 'seed' || command === 'reseed') {
     let bounds: unknown;
     try {
       bounds = JSON.parse(v['CITY_BOUNDS_JSON'] ?? '');
@@ -197,11 +199,31 @@ if (command === 'plan') {
       bounds = null;
     }
     if (!validBounds(bounds)) die('CITY_BOUNDS_JSON in staging.env is not valid.');
-    const count = wrangler(['d1', 'execute', dbName, '--remote', '--env', 'staging', '--config', GENERATED.public, '--json', '--command', 'SELECT COUNT(*) AS n FROM locations'], v, { capture: true });
-    if (count.status !== 0 || !/"n":\s*0\b/.test(count.out)) die('Refusing to seed: the staging database is not empty (or cannot be read). Seed once, into an empty database.');
+    const query = (sql: string): { status: number | null; out: string } => wrangler(['d1', 'execute', dbName, '--remote', '--env', 'staging', '--config', GENERATED.public, '--json', '--command', sql], v, { capture: true });
+    let sql = '';
+    try {
+      sql = command === 'seed' ? pilotSeedSql(bounds as Bounds, today()) : pilotReseedSql(bounds as Bounds, today());
+    } catch (e) {
+      die((e as Error).message);
+    }
+    if (command === 'seed') {
+      const count = query('SELECT COUNT(*) AS n FROM locations');
+      if (count.status !== 0 || !/"n":\s*0\b/.test(count.out)) die('Refusing to seed: the staging database is not empty (or cannot be read). Seed once into an empty database, or use `reseed` to replace what an earlier seed wrote.');
+    } else {
+      // A re-seed deletes rows, so it only runs while every row was written by a seed: no visitor submission, no audit entry, no place made by staff.
+      const guard = query(RESEED_GUARD_SQL);
+      let row: Record<string, unknown> | undefined;
+      try {
+        row = (JSON.parse(guard.out.slice(guard.out.indexOf('['))) as { results?: Record<string, unknown>[] }[])[0]?.results?.[0];
+      } catch {
+        row = undefined;
+      }
+      const blockers = guard.status === 0 ? reseedBlockers(row) : ['the database could not be read'];
+      if (blockers.length > 0) die(`Refusing to re-seed, so nothing is deleted: ${blockers.join('; ')}.`);
+    }
     mkdirSync(resolve(root, '.wrangler'), { recursive: true });
     const file = resolve(root, '.wrangler/staging-seed.sql');
-    writeFileSync(file, stagingSeedSql(bounds as [number, number, number, number], today()));
+    writeFileSync(file, sql);
     process.exit(wrangler(['d1', 'execute', dbName, '--remote', '--env', 'staging', '--config', GENERATED.public, '--file', file], v).status);
   } else {
     const which = arg as Which;
@@ -214,5 +236,5 @@ if (command === 'plan') {
     process.exit(wrangler(args, v).status);
   }
 } else {
-  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes | drill --yes');
+  die('Usage: npm run staging -- plan | verify | account | generate | migrate --yes | seed --yes | reseed --yes | deploy public|admin [--dry-run | --yes] | secrets --yes | drill --yes');
 }
