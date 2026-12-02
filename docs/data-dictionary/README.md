@@ -1,6 +1,6 @@
 # Data dictionary (P1 draft)
 
-Authoritative schema: `migrations/0001_initial.sql` (identical to `contracts/001_initial.sql`). Framework: `contracts/framework.json`, version **1.0** (proposed; co-design pending). This page records meaning and the facts verified on the D1 emulator; it is extended in later phases.
+Authoritative schema: `migrations/0001_initial.sql` (identical to `contracts/001_initial.sql`), then `migrations/0002_venue_source.sql` (identical to `contracts/002_venue_source.sql`, see ADR-0007). Framework: `contracts/framework.json`, version **1.0** (proposed; co-design pending). This page records meaning and the facts verified on the D1 emulator; it is extended in later phases.
 
 ## Conventions
 - IDs: lower-case UUID v4 from `crypto.randomUUID()`, server-generated, never reused. `request_id` is a client idempotency key only.
@@ -11,7 +11,7 @@ Authoritative schema: `migrations/0001_initial.sql` (identical to `contracts/001
 ## Tables
 | Table | Purpose | Notes |
 |---|---|---|
-| `locations` | Venue records | `status` draft/published/archived; `verification` community/official; official needs approval fields and two *different* observation ids. Publishing requires coordinates |
+| `locations` | Venue records | `status` draft/published/archived; `verification` community/official; official needs approval fields and two *different* observation ids. Publishing requires coordinates. `venue_url` (https only) and `venue_checked_on` (date), both optional, say where a place's published information came from and when it was read (migration 0002); they are never ratings |
 | `observations` | One visit's ratings, community or official | Raw notes (`notes_json`, `general_note`, `facilities_json`) are **private**. `public_note` is moderator-written and only used for official visits. Official: detailed mode, known time band, assessor present, reviewer differs from assessor |
 | `facilities` | Nine maintained facility facts per location | `present`/`absent`/`unknown`; absence of a row means *not confirmed*, never *absent* |
 | `suggestions`, `corrections` | Public moderation inputs | Never edit live data directly; `request_id` unique |

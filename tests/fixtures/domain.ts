@@ -53,6 +53,8 @@ export function profileDataFor(fx: FixtureSet, key: string): ProfileData {
       updated_at: loc['updated_at'] as string,
       official_obs_1: loc['official_obs_1'] as string | null,
       official_obs_2: loc['official_obs_2'] as string | null,
+      venue_url: (loc['venue_url'] as string | null | undefined) ?? null,
+      venue_checked_on: (loc['venue_checked_on'] as string | null | undefined) ?? null,
     },
     facilities: d.facilities.filter((f) => f.location_id === id),
     facilityDetails: FACILITY_IDS.map((f: FacilityId) => {

@@ -30,8 +30,17 @@ export interface FacilityDetail {
   verified_on: string | null;
 }
 
+/** Where the published information about a place came from. Never a rating: it is a pointer to the venue's own page. */
+export interface VenueSource {
+  url: string;
+  /** The day the venue's published information was read; null where we link the page but could not read it. */
+  checked_on: string | null;
+}
+
 export interface LocationProfile extends LocationCard {
   public_summary: string;
+  /** The venue's own page (a plain https link), with the day it was read when it was. Null when there is no link. */
+  venue_source: VenueSource | null;
   refuge_note: string;
   refuge_verified_on: string | null;
   facility_details: FacilityDetail[];
@@ -48,6 +57,12 @@ function compareVisits(a: { visit_date: string; time_band: TimeBand; id: string 
   if (a.visit_date !== b.visit_date) return a.visit_date < b.visit_date ? 1 : -1;
   if (a.time_band !== b.time_band) return BAND_ORDER[a.time_band] - BAND_ORDER[b.time_band];
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** Only a plain https address and a real date are ever passed on to a page (the database checks them too). */
+export function venueSource(url: string | null, checkedOn: string | null): VenueSource | null {
+  if (url === null || !/^https:\/\/[^\s<>"']{1,290}$/.test(url)) return null;
+  return { url, checked_on: checkedOn !== null && /^\d{4}-\d{2}-\d{2}$/.test(checkedOn) ? checkedOn : null };
 }
 
 export function buildProfile(data: ProfileData, today: string): LocationProfile | null {
@@ -78,6 +93,7 @@ export function buildProfile(data: ProfileData, today: string): LocationProfile 
   return {
     ...card,
     public_summary: data.extras.public_summary,
+    venue_source: venueSource(data.extras.venue_url, data.extras.venue_checked_on),
     refuge_note: data.extras.refuge_note,
     refuge_verified_on: data.extras.refuge_verified_on,
     facility_details: facilityDetails,

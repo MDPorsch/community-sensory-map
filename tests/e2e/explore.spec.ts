@@ -69,7 +69,8 @@ test.describe('the home screen opens straight into the product', () => {
     const none = page.locator(`#results > li[data-id="${ids['leisure']}"]`);
     expect(await none.locator('[data-line] .t').allTextContents()).toEqual(['No sound information yet', 'No light information yet', 'No crowd information yet']);
     await expect(none.locator('[data-line].unknown')).toHaveCount(3);
-    await expect(none.locator('[data-role="basis"]')).toHaveText('No information yet');
+    for (const line of await none.locator('[data-line]').all()) await expect(line).toBeHidden(); // folded away: the one basis line says it
+    await expect(none.locator('[data-role="basis"]')).toHaveText('Not yet assessed');
     await expect(none.locator('[data-role="refuge"]')).toHaveCount(0);
     await expect(none.locator('[data-role="note"]')).toBeHidden();
     await expect(page.locator(`#results > li[data-id="${ids['library']}"] [data-role="refuge"]`)).toContainText('Quiet space available');

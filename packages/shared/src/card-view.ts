@@ -24,6 +24,8 @@ export interface CardEvidenceView {
   /** True when this differs from the place's general summary (another source, or one time of day). */
   filtered: boolean;
   observations: number;
+  /** False when nothing was recorded in the chosen set: the three "No ... information yet" lines are then not shown. */
+  assessed: boolean;
   /** One plain line saying where the words come from. */
   basis: string;
   /** Sound, lighting and crowds, always these three, always in this order. */
@@ -49,6 +51,7 @@ export function cardEvidenceView(card: MaskCard & { refuge_status: FacilityStatu
     band: ev.band,
     filtered,
     observations: ev.observations,
+    assessed: ev.observations > 0,
     basis: filtered && ev.observations > 0 ? chosenBasis(ev.source, ev.observations, ev.band) : basisText(ev.source, ev.observations, ev.band),
     lines: plainLines(ev, CARD_PLAIN_IDS),
     note: first ? { icon: first.icon, text: noteText(first, ev.source) } : null,

@@ -135,7 +135,9 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     expect(html).toContain('Temporarily closed');
     expect(html).toContain('Based on 2 visits by our team');
     expect(html).toContain('Recorded as loud'); // the market hall: our team's visits, in plain words
-    expect(html).toContain('No sound information yet'); // a place nobody has assessed: unknown, never absence
+    expect(html).toContain('No sound information yet'); // a place nobody has assessed: unknown, never absence (kept in the markup, folded away on the card)
+    expect(html).toContain('data-assessed="false"');
+    expect(html).toContain('Not yet assessed');
     expect(html).not.toMatch(/\d of 5/); // no numbers on a card
     expect(html).toContain('id="prefs"'); // preferences exist, collapsed (the template marks the panel hidden)
     expect(html).toMatch(/<section class="prefs" id="prefs"[^>]*hidden/);
@@ -188,6 +190,8 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     const none = await text(main, `/locations/${id('leisure')}`);
     expect(none).toContain('There is not enough information about this place yet.');
     expect(none).toContain('No ratings are shown because nothing has been recorded for this place.');
+    expect(none).toContain('Not yet assessed');
+    expect(none).not.toContain('No sound information yet'); // the eight "No ... information yet" tiles are not drawn for a place with nothing recorded
     expect(none).not.toContain('Review due');
   });
   it('answers draft, archived and unknown profiles with the same neutral 404 page', async () => {

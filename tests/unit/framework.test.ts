@@ -56,8 +56,9 @@ describe('framework v1.0', () => {
   it('the shared copy of framework.json is byte-identical to the contract', () => {
     expect(read('packages/shared/framework.json')).toBe(read('contracts/framework.json'));
   });
-  it('the initial migration is byte-identical to the contract SQL', () => {
+  it('every migration is byte-identical to its contract SQL', () => {
     expect(read('migrations/0001_initial.sql')).toBe(read('contracts/001_initial.sql'));
+    expect(read('migrations/0002_venue_source.sql')).toBe(read('contracts/002_venue_source.sql'));
   });
   it('anchors never frame a high number as "bad" or a low number as "good" in their labels', () => {
     for (const c of CATEGORIES) expect(`${c.label}`.toLowerCase()).not.toMatch(/\b(good|bad|safe|unsafe|friendly)\b/);

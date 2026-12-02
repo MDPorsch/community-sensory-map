@@ -154,7 +154,7 @@ export const bandName = (b: TimeBand): string => TIME_BAND_LABELS[b].split(' (')
 
 /** The one short line saying where the words come from; official and community are always named apart. */
 export function basisText(source: Source, observations: number, band: Exclude<TimeBand, 'unknown'> | null = null): string {
-  if (observations === 0) return band ? `No ${source === 'official' ? 'visits by our team' : 'visitor reports'} for the ${bandWord(band)} yet` : 'No information yet';
+  if (observations === 0) return band ? `No ${source === 'official' ? 'visits by our team' : 'visitor reports'} for the ${bandWord(band)} yet` : 'Not yet assessed';
   const base = source === 'official' ? `Based on ${observations} ${observations === 1 ? 'visit' : 'visits'} by our team` : `Based on ${observations} visitor ${observations === 1 ? 'report' : 'reports'}`;
   return band ? `${base}, ${bandWord(band)} only` : base;
 }

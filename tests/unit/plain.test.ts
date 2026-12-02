@@ -107,7 +107,7 @@ describe('basis line, quiet space and lead', () => {
     expect(basisText('official', 1)).toBe('Based on 1 visit by our team');
     expect(basisText('community', 1)).toBe('Based on 1 visitor report');
     expect(basisText('community', 3, 'morning')).toBe('Based on 3 visitor reports, morning only');
-    expect(basisText('community', 0)).toBe('No information yet');
+    expect(basisText('community', 0)).toBe('Not yet assessed');
   });
   it('shows the quiet space only where it is known', () => {
     expect(refugeLine({ refuge_status: 'present' })).toBe('Quiet space available');

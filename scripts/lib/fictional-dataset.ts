@@ -1,4 +1,5 @@
-// STAGING DATA, ALL MADE UP. Fifteen fictional places laid out across Newcastle upon Tyne and Gateshead, with varied sensory
+// FICTIONAL DATA, ALL MADE UP (local rehearsals of moderation and edge cases; NOT the staging site, which shows the real pilot places
+// in pilot-places.ts). Fifteen fictional places laid out across Newcastle upon Tyne and Gateshead, with varied sensory
 // pictures so the product can be judged on what it is for: official and community evidence kept apart, different times of day,
 // quiet spaces present, absent and unknown, incomplete and conflicting information, a place with nothing yet, a stale
 // assessment, a place that is temporarily closed, and a few things waiting to be reviewed.
@@ -22,7 +23,7 @@ const quick = (sound: RatingOrNull, light: RatingOrNull, crowd: RatingOrNull, ex
 const d = (daysAgo: number): string => addDays(TEST_TODAY, -daysAgo);
 const ts = (date: string, hhmm = '10:00'): string => `${date}T${hhmm}:00Z`;
 
-export function stagingDataset(): FixtureSet {
+export function fictionalDataset(): FixtureSet {
   let counter = 0;
   const id = (): string => `00000000-0000-4000-8000-${(++counter).toString(16).padStart(12, '0')}`;
   const locations: Row[] = [];

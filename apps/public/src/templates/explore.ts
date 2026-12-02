@@ -31,7 +31,7 @@ export function placeCard(card: PlaceCard): SafeHtml {
   return html`<li class="place" data-id="${card.id}" data-rev="${cardRevision(toListCard(card))}" data-source="${view.source}" data-band="" data-filtered="false">
   <div><h2><a href="/locations/${card.id}">${card.name}</a></h2><p class="kind">${LOCATION_CATEGORY_LABELS[card.category]}</p></div>
   ${card.operational_status === 'temporarily_closed' ? html`<p class="closed">${icon('info', 18)}Temporarily closed</p>` : ''}
-  <ul class="traits" data-role="traits">${view.lines.map((l) => html`<li data-line="${l.id}"${l.known ? '' : ' class="unknown"'}>${disc(l.icon)}<span class="t">${l.text}</span></li>`)}${view.refuge ? html`<li data-role="refuge">${disc('leaf')}<span>${view.refuge}</span></li>` : ''}</ul>
+  <ul class="traits" data-role="traits" data-assessed="${String(view.assessed)}">${view.lines.map((l) => html`<li data-line="${l.id}"${l.known ? '' : ' class="unknown"'}>${disc(l.icon)}<span class="t">${l.text}</span></li>`)}${view.refuge ? html`<li data-role="refuge">${disc('leaf')}<span>${view.refuge}</span></li>` : ''}</ul>
   <p class="note" data-role="note"${view.note ? '' : ' hidden'}>${icon('info', 18)}<span class="t">${view.note?.text ?? ''}</span></p>
   <p class="basis" data-role="basis">${view.basis}</p>
   <span class="go" aria-hidden="true">See what to expect ${icon('arrow-right', 18)}</span>

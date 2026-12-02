@@ -1,11 +1,11 @@
 # Staging: exact steps
 
 **Live now (2 Dec 2026):**
-- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 made-up places across Newcastle and Gateshead on a **real map** (MapTiler *Dataviz Light*, a calm greyscale basemap; the key is restricted to this address), "Test version" banner, not indexed, visitor sending **off**.
+- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 **real places** across Newcastle and Gateshead (the venues' own published information, nothing assessed; see [PILOT_PLACES.md](PILOT_PLACES.md)) on a **real map** (MapTiler *Dataviz Light*, a calm greyscale basemap; the key is restricted to this address), "Test version" banner, not indexed, visitor sending **off**.
 - **Team area:** `https://sensory-map-admin-staging.<your-subdomain>.workers.dev`, deployed but **dark**: without its Cloudflare Access values it refuses every request (503 "not configured", tested). Nothing is exposed while it waits.
 - In your Cloudflare account, and nothing else: the D1 database `sensory-map-staging`, the two Workers (free plan, workers.dev, no preview URLs) and the Turnstile widget `sensory-map-staging`. Production does not exist.
 
-**Still to come (you, when ready):** the Access issuer and AUD, the staff list, and an Access application on the public staging address for invited testers. Until the team area is configured, places and reviews cannot be changed (there is nobody to sign in), so testers see the made-up data. Visitor sending stays off until the public address is behind Access and `npm run check:staging` has verified it (the tooling refuses otherwise).
+**Still to come (you, when ready):** the Access issuer and AUD, the staff list, and an Access application on the public staging address for invited testers. Until the team area is configured, places and reviews cannot be changed (there is nobody to sign in), so testers see the venue-published information and no assessments. Visitor sending stays off until the public address is behind Access and `npm run check:staging` has verified it (the tooling refuses otherwise).
 
 ## Giving the team area its Access values (when you have them)
 
@@ -23,7 +23,8 @@ npm run staging -- verify              # every rule, offline
 npm run staging -- account             # read-only: confirms the login is your account; lists what exists
 npm run staging -- create-db --yes     # creates the staging D1 database (done)
 npm run staging -- migrate --yes       # (after approval) apply the migrations to the staging database
-npm run staging -- seed --yes          # (after approval) made-up places, into an EMPTY database only
+npm run staging -- seed --yes          # (after approval) the 15 real places, into an EMPTY database only
+npm run staging -- reseed --yes        # replaces the places an earlier seed wrote with the current real ones; refuses if any visitor, staff or hand-made work exists
 npm run staging -- deploy public|admin --dry-run    # builds the bundle, deploys nothing
 npm run staging -- deploy admin --awaiting-access --yes   # (done) the team area before its Access values: refuses everything
 npm run staging -- drill --yes         # backup and restore drill on a temporary copy (done)
@@ -35,9 +36,11 @@ npm run check:staging                  # live checks of the deployed site
 
 ## Decided (owner, 2 Dec 2026)
 
-Pilot area **Newcastle upon Tyne & Gateshead** (boundary `[-1.6900,54.9350,-1.5500,55.0150]`, a configurable pilot boundary, not an official one), United Kingdom, Europe/London, British English. Contact: the project mailbox for support and privacy (provisional). **No partner**: none is named or implied anywhere on the staging site until one is confirmed. Reviewers **may publish places that have not been officially assessed** on staging (labelled as community places; every name says "Fictional"). Invited testers may send things **in principle, but all three sending switches stay off** until controlled tester access exists and is verified: `npm run staging` refuses to turn them on without `PUBLIC_ACCESS_RESTRICTED=true`, which is set only after `STAGING_PUBLIC_RESTRICTED=1 npm run check:staging` passes.
+Pilot area **Newcastle upon Tyne & Gateshead** (boundary `[-1.6900,54.9350,-1.5500,55.0150]`, a configurable pilot boundary, not an official one), United Kingdom, Europe/London, British English. Contact: the project mailbox for support and privacy (provisional). **No partner**: none is named or implied anywhere on the staging site until one is confirmed. Reviewers **may publish places that have not been officially assessed** on staging (labelled as community places; none is marked officially verified). Invited testers may send things **in principle, but all three sending switches stay off** until controlled tester access exists and is verified: `npm run staging` refuses to turn them on without `PUBLIC_ACCESS_RESTRICTED=true`, which is set only after `STAGING_PUBLIC_RESTRICTED=1 npm run check:staging` passes.
 
-**The staging data:** fifteen made-up places spread across both sides of the river (libraries, cafés, parks and gardens, shopping, transport, museums and cultural spaces, community centres, leisure), with different times of day, quiet spaces present, absent and unknown, incomplete and conflicting reports, four officially assessed places (one assessment over a year old), one temporarily closed, one with nothing recorded, and a few things waiting for review. **Nothing describes a real venue or business and nothing is a genuine observation**: every name starts "Fictional", every address says it is made up, and the test suite checks that no well-known local name appears.
+**The staging data (from 2 Dec 2026): fifteen real places**, nine in Newcastle and six in Gateshead, approved by the owner: libraries, museums and galleries, shopping, rail and Metro, parks and a concert hall. Each carries only **what the venue itself publishes**, in our words: a short summary, the quiet space where the venue lists one, and facilities (confirmed only where published; anything else is "not confirmed", never "not present"), with the day it was read and a link to the venue's page. **There are no ratings, visits, visitor reports or approvals, no place is marked officially verified, and no closure is invented.** Every profile says "Not yet assessed" once, instead of repeating "no information yet" for each category. The sources, coordinates and everything that could not be confirmed are in [PILOT_PLACES.md](PILOT_PLACES.md), generated from `scripts/lib/pilot-places.ts` and kept in step by a test. Three venue sites refused automated reading (Life Science Centre, Gateshead Central Library and the Gateshead Council page for Saltwell Park): those places show only their identity and a link until a person reads the page and adds the facts.
+
+**The made-up places are kept apart.** `scripts/lib/fictional-dataset.ts` still holds fifteen clearly fictional places (official and community evidence, conflicting ratings, stale assessments, a closure, a moderation queue) for local rehearsals; `npm run staging:seed -- --fictional` writes them to a file for a LOCAL database. The staging command cannot load them into Cloudflare (a test checks it), and the two sets never mix: real places have different ids, no observations and no fictional text.
 
 ## What I still need from you
 

@@ -342,3 +342,8 @@ summary { font-weight: 700; cursor: pointer; min-height: 2.75rem; display: flex;
 .share select { width: 100%; max-width: 24rem; }
 /* The Send button of a short form is inert until the script that sends it is ready (a click before then would only reload the page). */
 .js #request-form:not(.ready) button[type="submit"], .js #share-form:not(.ready) button[type="submit"] { pointer-events: none; opacity: .6; }
+
+/* A place nobody has assessed yet: its three "No ... information yet" lines fold away; the one basis line says it (card), and
+   the venue's own page is a quiet line under the name (profile). */
+.traits[data-assessed="false"] .unknown { display: none; }
+.venue-source { margin: .25rem 0 0; font-size: .875rem; color: var(--muted); }

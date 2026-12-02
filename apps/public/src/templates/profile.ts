@@ -85,7 +85,11 @@ function communitySection(p: LocationProfile): SafeHtml {
 
 function facilitiesSection(p: LocationProfile): SafeHtml {
   const byId = new Map(p.facility_details.map((f) => [f.facility, f]));
-  return html`<p>Facilities are checked by the project team. "Not confirmed" means nobody has checked, not that the facility is missing. Quiet hours are shown only when the venue advertises them.</p>
+  const read = p.venue_source?.checked_on ?? null;
+  const intro = read
+    ? html`<p>Listed from the venue's own published information, read on ${formatDateLong(read)}. "Not confirmed" means we did not find it published, not that the facility is missing. Quiet hours are shown only when the venue advertises them.</p>`
+    : html`<p>Facilities are checked by the project team. "Not confirmed" means nobody has checked, not that the facility is missing. Quiet hours are shown only when the venue advertises them.</p>`;
+  return html`${intro}
   <div class="table-scroll"><table>
     <caption class="visually-hidden">Facilities</caption>
     <thead><tr><th scope="col">Facility</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col">Checked on</th></tr></thead>
@@ -123,14 +127,16 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
   const other = ev.source === 'official' ? p.community : p.official;
   const report = o.corrections ? html`<a href="/correction/${p.id}">Report inaccurate information</a>` : o.supportEmail ? html`<a href="mailto:${o.supportEmail}">Report inaccurate information</a>` : html`<a href="/contact">Report inaccurate information</a>`;
   const known = lines.filter((l) => l.known).length > 0;
+  const read = p.venue_source?.checked_on ?? null;
   const how = ev.observations === 0
-    ? 'Nothing has been recorded for this place yet.'
+    ? read ? 'Sound, light and crowd levels have not been assessed yet.' : 'Nothing has been recorded for this place yet.'
     : `${ev.source === 'official' ? `Recorded on ${pluralize(ev.observations, 'visit', 'visits')} by our team` : `Reported in ${pluralize(ev.observations, 'visit', 'visits')} by visitors`}${evidence.latest_observed ? `, most recently ${formatDateLong(evidence.latest_observed)}` : ''}. Conditions change from visit to visit, so this is a guide, not a promise.`;
   return html`<a class="back" href="/">${icon('arrow-right', 18)}All places</a>
 <div class="profile-head">
   <h1>${p.name}</h1>
   <p class="muted">${LOCATION_CATEGORY_LABELS[p.category]} &middot; ${p.address}</p>
   <p class="who">${icon('check', 16)}${basisText(ev.source, ev.observations)}</p>
+  ${p.venue_source ? html`<p class="venue-source">${read ? html`Information from the venue, checked ${formatDateLong(read)} &middot; ` : ''}<a href="${p.venue_source.url}" rel="noopener noreferrer">The venue's own page</a></p>` : ''}
 </div>
 ${p.operational_status === 'temporarily_closed' ? notice('Temporarily closed', 'This place has been reported as temporarily closed. Check with the venue before travelling.') : ''}
 ${p.review_due ? notice('Review due', p.review_due_reason === 'no_official_visit' ? 'This place has no recorded visit by our team. The information may be out of date.' : 'The most recent visit by our team was more than 365 days ago. The information may be out of date.') : ''}
@@ -142,8 +148,7 @@ ${p.review_due ? notice('Review due', p.review_due_reason === 'no_official_visit
   <p class="muted">${how}${other.total_observations > 0 ? ` ${ev.source === 'official' ? 'Visitor reports' : 'Earlier visits by our team'} are shown separately under More detail.` : ''}</p>
   ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : ''}
   ${notes.length > 0 ? html`<div class="callout note"><span class="ico">${icon('info', 22)}</span><div><strong>Worth knowing</strong><ul>${notes.map((n) => html`<li>${noteText(n, ev.source)}</li>`)}</ul></div></div>` : ''}
-  <ul class="tiles">${lines.map((l) => html`<li class="tile${l.known ? '' : ' unknown'}">${disc(l.icon, 24)}<div><h3>${l.label}</h3><p>${l.text}</p></div></li>`)}</ul>
-  ${known ? '' : html`<p class="muted">No ratings are shown because nothing has been recorded for this place.</p>`}
+  ${known ? html`<ul class="tiles">${lines.map((l) => html`<li class="tile${l.known ? '' : ' unknown'}">${disc(l.icon, 24)}<div><h3>${l.label}</h3><p>${l.text}</p></div></li>`)}</ul>` : ''}
 </section>
 </div>
 <aside class="profile-aside" aria-label="Share and correct">
@@ -158,7 +163,7 @@ ${more('Scores and ratings', evidence.total_observations === 0
 ${p.verification === 'official' || p.official_visits.length > 0 ? more('Visits and assessments', visitsSection(p)) : ''}
 ${more('Visitor reports', communitySection(p))}
 ${more('Facilities and quiet space', facilitiesSection(p))}
-${more('About this information', html`<p>Descriptions come from recorded visits, not from the venue, and conditions change. Our team's visits are two separate assessments by trained assessors; visitor reports are checked by a moderator and are shown separately, never averaged together. <a href="/guide">How ratings work</a></p>
+${more('About this information', html`<p>${read ? 'Ratings come from recorded visits, and conditions change. The summary, quiet space and facilities for this place come from the venue\'s own published information, not from our visits.' : 'Descriptions come from recorded visits, not from the venue, and conditions change.'} Our team's visits are two separate assessments by trained assessors; visitor reports are checked by a moderator and are shown separately, never averaged together. <a href="/guide">How ratings work</a></p>
 <dl class="facts">
   <dt>Last observed</dt><dd>${p.last_observed ? formatDateLong(p.last_observed) : 'No observation date yet'}</dd>
   ${p.official_reviewed_at ? html`<dt>Approved as assessed</dt><dd>${formatDateTimeAsDate(p.official_reviewed_at)}</dd>` : ''}
