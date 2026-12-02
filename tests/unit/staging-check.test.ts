@@ -41,6 +41,8 @@ function deployment(b: Break = {}): Fetch {
   };
 }
 const run = (b?: Break) => checkStaging({ publicUrl: PUB, adminUrl: `${ADM}/`, fetchImpl: deployment(b) });
+/** A deployment whose PUBLIC address is behind Cloudflare Access for invited testers (signed out, everything is sent to sign in). */
+const restricted = (open = false): Fetch => async (url, init) => (url.startsWith(PUB) && !open ? reply(302, '', { location: 'https://team.cloudflareaccess.com/cdn-cgi/access/login/x' }) : deployment()(url, init));
 const failed = (probes: { ok: boolean; name: string }[]) => probes.filter((p) => !p.ok).map((p) => p.name);
 
 describe('live staging checks', () => {
@@ -67,6 +69,23 @@ describe('live staging checks', () => {
     const probes = await checkStaging({ publicUrl: PUB, adminUrl: ADM, fetchImpl: async () => { throw new Error('getaddrinfo ENOTFOUND'); } });
     expect(probes.find((p) => p.name === 'The public site answers')?.detail).toContain('Could not reach');
     expect(failed(probes).length).toBeGreaterThan(3);
+  });
+});
+
+describe('live staging checks, public address restricted to invited testers', () => {
+  const runRestricted = (open = false) => checkStaging({ publicUrl: PUB, adminUrl: ADM, fetchImpl: restricted(open), publicRestricted: true });
+  it('pass when signed-out visitors are sent to the Access sign-in', async () => {
+    const probes = await runRestricted();
+    expect(failed(probes)).toEqual([]);
+    expect(probes.map((p) => p.name)).toContain('Signed out, visitors are sent to the Cloudflare Access sign-in');
+    expect(probes.map((p) => p.name)).not.toContain('It says it is a test version'); // it cannot read pages it is not allowed to see
+  });
+  it('fail, saying which page, when the public site is open to anyone', async () => {
+    expect(failed(await runRestricted(true))).toEqual(expect.arrayContaining(['Signed out, the public / is turned away', 'Signed out, the public /api/v1/locations is turned away']));
+  });
+  it('fail when a sign-in redirect goes anywhere but Cloudflare Access', async () => {
+    const wrong: Fetch = async (url, init) => (url.startsWith(PUB) ? reply(302, '', { location: 'https://evil.example/login' }) : deployment()(url, init));
+    expect(failed(await checkStaging({ publicUrl: PUB, adminUrl: ADM, fetchImpl: wrong, publicRestricted: true }))).toContain('Signed out, visitors are sent to the Cloudflare Access sign-in');
   });
 });
 

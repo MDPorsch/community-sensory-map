@@ -3,21 +3,20 @@
 // basemap. Names all start with "Fictional"; nothing here is, or describes, a real venue; no contact details; the visitor
 // intake stays paused; dates are moved so the data looks recent on the day the file is made. Pure and unit-tested.
 import { addDays, daysBetween } from '../../packages/shared/src/dates.ts';
-import { buildFixtures, fixtureInserts, renderSeedSql, TEST_TODAY } from '../../tests/fixtures/index.ts';
+import { fixtureInserts, renderSeedSql, TEST_TODAY } from '../../tests/fixtures/index.ts';
 import type { FixtureSet, Row } from '../../tests/fixtures/index.ts';
+import { REFERENCE_BOUNDS, stagingDataset } from './staging-dataset.ts';
 
 export type Bounds = readonly [west: number, south: number, east: number, north: number];
 
-/** The fixtures live in the box [-30,10,-29,11]. Re-lay them inside the target box with a 12% margin so no pin sits on the edge. */
-const FROM: Bounds = [-30, 10, -29, 11];
-const MARGIN = 0.12;
-
+/** Written for the Newcastle and Gateshead pilot boundary; for any other box the same layout is stretched to fit with a margin. */
 function remap(lon: number, lat: number, to: Bounds): [number, number] {
-  const fx = (lon - FROM[0]) / (FROM[2] - FROM[0]);
-  const fy = (lat - FROM[1]) / (FROM[3] - FROM[1]);
-  const x = to[0] + (MARGIN + fx * (1 - 2 * MARGIN)) * (to[2] - to[0]);
-  const y = to[1] + (MARGIN + fy * (1 - 2 * MARGIN)) * (to[3] - to[1]);
-  return [Number(x.toFixed(5)), Number(y.toFixed(5))];
+  const [w, s, e, n] = REFERENCE_BOUNDS;
+  if (to[0] === w && to[1] === s && to[2] === e && to[3] === n) return [lon, lat];
+  const MARGIN = 0.06;
+  const fx = (lon - w) / (e - w);
+  const fy = (lat - s) / (n - s);
+  return [Number((to[0] + (MARGIN + fx * (1 - 2 * MARGIN)) * (to[2] - to[0])).toFixed(5)), Number((to[1] + (MARGIN + fy * (1 - 2 * MARGIN)) * (to[3] - to[1])).toFixed(5))];
 }
 
 export function validBounds(b: unknown): b is Bounds {
@@ -25,7 +24,7 @@ export function validBounds(b: unknown): b is Bounds {
 }
 
 export function stagingFixtures(bounds: Bounds): FixtureSet {
-  const fx = buildFixtures();
+  const fx = stagingDataset();
   const place = (r: Row): Row => {
     if (typeof r['longitude'] !== 'number' || typeof r['latitude'] !== 'number') return r;
     const [longitude, latitude] = remap(r['longitude'], r['latitude'], bounds);
@@ -38,13 +37,13 @@ export function stagingFixtures(bounds: Bounds): FixtureSet {
 export function stagingSeedSql(bounds: Bounds, today: string): string {
   const shift = Math.max(0, daysBetween(TEST_TODAY, today));
   const header = [
-    '-- STAGING SEED: made-up places for evaluation. Fictional names, fictional reports, no real venue or person.',
-    `-- Laid out inside the bounds ${JSON.stringify(bounds)}. Generated for ${today}. Run once against an EMPTY staging database.`,
-    '-- Visitor sharing stays paused until a reviewer opens it in the team area.',
+    '-- STAGING SEED: made-up places for evaluation. Fictional names and reports: no real venue, business or person, and no genuine observation.',
+    `-- Fifteen places across Newcastle upon Tyne and Gateshead, laid out inside the bounds ${JSON.stringify(bounds)}. Generated for ${today}.`,
+    '-- Run once against an EMPTY staging database. Visitor sharing stays paused until a reviewer opens it in the team area.',
   ].join('\n');
   const body = renderSeedSql(fixtureInserts(stagingFixtures(bounds)));
   const recent = `UPDATE observations SET visit_date = date(visit_date, '+${shift} days');`;
-  const paused = "UPDATE intake_settings SET paused = 1 WHERE id = 1;";
+  const paused = 'UPDATE intake_settings SET paused = 1 WHERE id = 1;';
   return `${header}\n${body}\n${recent}\n${paused}\n`;
 }
 

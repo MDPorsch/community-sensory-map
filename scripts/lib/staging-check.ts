@@ -18,6 +18,8 @@ export interface CheckOptions {
   publicUrl: string;
   adminUrl: string;
   fetchImpl: Fetch;
+  /** The public staging address is meant to be behind controlled (invited-tester) access: signed out, it must be turned away. */
+  publicRestricted?: boolean;
 }
 
 const pass = (name: string, detail: string): Probe => ({ name, ok: true, detail });
@@ -38,7 +40,18 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
     }
   };
 
-  // ---- the public site --------------------------------------------------------------------------------------------------
+  if (o.publicRestricted) {
+    // ---- the public site, meant to be open to invited testers only: signed out, everything must be turned away -------------------
+    for (const path of ['/', '/api/v1/locations', '/suggest', '/api/v1/suggestions']) {
+      const r = await get(`${pub}${path}`, path === '/api/v1/suggestions' ? { method: 'POST', headers: { origin: pub, 'content-type': 'application/json' }, body: '{}' } : undefined);
+      probes.push(r instanceof Error ? fail(`Signed out, the public ${path} is turned away`, r.message) : turnedAway(r.status) ? pass(`Signed out, the public ${path} is turned away`, `HTTP ${r.status}`) : fail(`Signed out, the public ${path} is turned away`, `HTTP ${r.status}: served without an invitation.`));
+    }
+    const sign = await get(`${pub}/`);
+    if (!(sign instanceof Error) && [301, 302, 303, 307, 308].includes(sign.status)) {
+      const to = sign.headers.get('location') ?? '';
+      probes.push(/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\//i.test(to) ? pass('Signed out, visitors are sent to the Cloudflare Access sign-in', 'redirect to cloudflareaccess.com') : fail('Signed out, visitors are sent to the Cloudflare Access sign-in', 'the redirect does not go to cloudflareaccess.com'));
+    }
+  } else {
   const home = await get(`${pub}/`);
   if (home instanceof Error) probes.push(fail('The public site answers', `Could not reach ${pub}: ${home.message}`));
   else {
@@ -71,6 +84,8 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
   if (placeId !== '') {
     const send = await get(`${pub}/api/v1/locations/${placeId}/contributions`, { method: 'POST', headers: { origin: pub, 'content-type': 'application/json' }, body: JSON.stringify({ request_id: crypto.randomUUID(), visit_date: '2020-01-01', time_band: 'morning', framework_version: '1.0', mode: 'quick', ratings: { sound_level: 2, lighting_level: null, crowd_level: null, exit_refuge: null }, notes: {}, facilities: {}, general_note: '', turnstile_token: 'test-pass' }) });
     probes.push(send instanceof Error ? fail('The test token is refused', send.message) : send.status !== 202 ? pass('The test token is refused', `HTTP ${send.status}: nothing was stored`) : fail('The test token is refused', 'HTTP 202: the test double is ACTIVE on staging. Remove it.'));
+  }
+
   }
 
   // ---- the team area ----------------------------------------------------------------------------------------------------

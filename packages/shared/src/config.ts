@@ -11,7 +11,8 @@ export interface PublicConfig {
   publicOrigin: string;
   adminOrigin: string;
   city: { name: string; country: string; timeZone: string; bounds: Bounds };
-  partnerName: string;
+  /** The partner organisation, only once one is confirmed. Null means none: nothing may imply a partnership. */
+  partnerName: string | null;
   /** null until the owner supplies a real address. Pages say so honestly; nothing is invented. */
   supportEmail: string | null;
   privacyEmail: string | null;
@@ -95,7 +96,7 @@ export function parsePublicConfig(env: Record<string, unknown>): ConfigResult {
 
   const name = str(env, 'CITY_NAME', problems);
   const country = str(env, 'CITY_COUNTRY', problems);
-  const partnerName = str(env, 'PARTNER_NAME', problems);
+  const partnerName = optional(env, 'PARTNER_NAME');
 
   const flagValues: Record<string, boolean> = {};
   for (const key of ['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS', 'ENABLE_COMMUNITY_LOCATIONS']) {

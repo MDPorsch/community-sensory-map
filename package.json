@@ -58,5 +58,8 @@
   "dependencies": {
     "jose": "6.2.19",
     "leaflet": "1.9.4"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }

@@ -9,7 +9,7 @@ import type { Issue, Json } from './config-rules.ts';
 export const SECRET_KEY = /SECRET|PRIVATE|ALLOWLIST|HMAC|TOKEN|PASSWORD|API_KEY|ACCESS_TEST/i;
 const FLAGS = ['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS', 'ENABLE_COMMUNITY_LOCATIONS'] as const;
 /** Settings that are about the account, not variables of a Worker. */
-const ACCOUNT_KEYS = ['CLOUDFLARE_ACCOUNT_ID', 'STAGING_D1_ID'] as const;
+const ACCOUNT_KEYS = ['CLOUDFLARE_ACCOUNT_ID', 'STAGING_D1_ID', 'PUBLIC_ACCESS_RESTRICTED'] as const;
 export const WORKER = { public: 'sensory-map-staging', admin: 'sensory-map-admin-staging' } as const;
 export type Which = keyof typeof WORKER;
 
@@ -41,9 +41,9 @@ export function checkValues(values: Record<string, string>, configs: Record<Whic
     if (SECRET_KEY.test(k)) add(k, 'looks like a secret. Secrets never go in this file: set them with `wrangler secret put`.');
     else if (k === 'APP_ENV') add(k, 'cannot be set here: staging is always "staging".');
     else if (!known.has(k)) add(k, 'is not a setting of either staging Worker.');
-    if (v === '' && !['TURNSTILE_SITE_KEY', 'MAPTILER_KEY', 'SUPPORT_EMAIL', 'PRIVACY_EMAIL'].includes(k)) add(k, 'is empty.');
+    if (v === '' && !['TURNSTILE_SITE_KEY', 'MAPTILER_KEY', 'SUPPORT_EMAIL', 'PRIVACY_EMAIL', 'PARTNER_NAME'].includes(k)) add(k, 'is empty.');
   }
-  for (const f of FLAGS) if (f in values && values[f] !== 'true' && values[f] !== 'false') add(f, 'must be exactly "true" or "false".');
+  for (const f of [...FLAGS, 'PUBLIC_ACCESS_RESTRICTED']) if (f in values && values[f] !== 'true' && values[f] !== 'false') add(f, 'must be exactly "true" or "false".');
   const id = values['CLOUDFLARE_ACCOUNT_ID'];
   if (id !== undefined && !/^[0-9a-f]{32}$/.test(id)) add('CLOUDFLARE_ACCOUNT_ID', 'must be 32 hexadecimal characters.');
   const db = values['STAGING_D1_ID'];
@@ -103,8 +103,13 @@ export function verifyStaging(configs: Record<Which, Record<string, Json>>, valu
     const prodDb = obj((prod['d1_databases'] as Json[] | undefined)?.[0]);
     if (stagingDb['database_name'] === prodDb['database_name']) issues.push({ where: which, message: 'staging and production must not share a database' });
   }
-  const flagsOn = FLAGS.filter((f) => values[f] === 'true');
-  if (flagsOn.length > 0 && !values['TURNSTILE_SITE_KEY']) issues.push({ where: 'staging.env', message: `${flagsOn.filter((f) => f !== 'ENABLE_COMMUNITY_LOCATIONS').join(', ') || 'visitor sharing'} would stay off without a TURNSTILE_SITE_KEY (there is no test double outside local).` });
+  // Turnstile is a check that someone is a person, not an invitation: visitors may send things on staging only to invited testers, so
+  // the three sending switches stay off until the public staging address is behind controlled access AND that has been verified.
+  const sending = (['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS'] as const).filter((f) => values[f] === 'true');
+  if (sending.length > 0 && values['PUBLIC_ACCESS_RESTRICTED'] !== 'true') {
+    issues.push({ where: 'staging.env', message: `${sending.join(', ')} must stay "false" until controlled tester access exists and is verified (Turnstile alone does not say who may take part). Set PUBLIC_ACCESS_RESTRICTED=true only after \`npm run check:staging\` has passed with the restricted-access checks.` });
+  }
+  if (sending.length > 0 && !values['TURNSTILE_SITE_KEY']) issues.push({ where: 'staging.env', message: `${sending.join(', ')} would stay off without a TURNSTILE_SITE_KEY (there is no test double outside local).` });
   return issues.filter((i, n) => issues.findIndex((j) => j.where === i.where && j.message === i.message) === n);
 }
 

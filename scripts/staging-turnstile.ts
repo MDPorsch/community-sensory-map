@@ -2,12 +2,12 @@
 // the staging public hostname. The secret key goes straight from Cloudflare into the macOS Keychain and is never printed,
 // logged, written to a file or put on a command line; the site key (public by design) goes into the git-ignored staging.env.
 // Production has its own widget and its own secret, created separately and never from this command.
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { verifyTurnstile } from '../apps/public/src/turnstile.ts';
-import { assertAccount, die, refuseUnsafe, setValue, values, wrangler } from './lib/staging-cli.ts';
+import { assertAccount, die, refuseUnsafe, root, setValue, values, wrangler } from './lib/staging-cli.ts';
 import { KEYCHAIN, readSecret, saveSecret } from './lib/secret-store.ts';
 import { parseWidgets, widgetProblem } from './lib/turnstile-widget.ts';
 
@@ -43,6 +43,23 @@ function createWidget(): { sitekey: string } {
   return { sitekey: w.sitekey };
 }
 
+/** How many files under Wrangler's log folder or this repository contain the value. Done in-process so the secret is never an argument. */
+function findInLogs(secret: string): number {
+  const roots = [join(homedir(), 'Library/Preferences/.wrangler/logs'), join(homedir(), '.config/.wrangler/logs'), root];
+  let hits = 0;
+  const walk = (dir: string, depth: number): void => {
+    if (depth > 6 || !existsSync(dir)) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', '.git', 'dist'].includes(e.name)) continue;
+      const path = join(dir, e.name);
+      if (e.isDirectory()) walk(path, depth + 1);
+      else if (e.isFile() && statSync(path).size < 5_000_000 && readFileSync(path).includes(secret)) hits += 1;
+    }
+  };
+  for (const r of roots) walk(r, 0);
+  return hits;
+}
+
 /** What Cloudflare's live check says about a secret, as error codes only (never the secret, never a log). */
 async function siteverifyCodes(secret: string, token: string): Promise<string[]> {
   const form = new FormData();
@@ -57,7 +74,8 @@ if (command === 'status') {
   assertAccount(v);
   const w = existing().filter((x) => x.name === NAME);
   process.stdout.write(w.length === 0 ? `No widget named ${NAME} yet.\n` : w.map((x) => `Widget ${x.name}: site key ${x.sitekey}, mode ${x.mode}, hostnames [${x.domains.join(', ')}]\n`).join(''));
-  process.stdout.write(`Secret in the Keychain: ${readSecret(KEYCHAIN.turnstileStaging) ? 'yes' : 'no'}\nSite key in staging.env: ${v['TURNSTILE_SITE_KEY'] ? 'yes' : 'no'}\n`);
+  const held = readSecret(KEYCHAIN.turnstileStaging);
+  process.stdout.write(`Secret in the Keychain: ${held ? 'yes' : 'no'}\nSite key in staging.env: ${v['TURNSTILE_SITE_KEY'] ? 'yes' : 'no'}\n${held ? `Files in Wrangler's logs or this repository that contain the secret: ${findInLogs(held)}\n` : ''}`);
 } else if (command === 'create') {
   refuseUnsafe();
   if (!rest.includes('--yes')) die(`This creates the Turnstile widget ${NAME} for ${host} (free). Add --yes to go ahead.`);
@@ -89,27 +107,16 @@ if (command === 'status') {
     if (!ok) bad += 1;
   };
   process.stdout.write(`Rotated: new site key ${sitekey} (saved in staging.env); the new secret replaced the Keychain item and was never shown.\n`);
-  if (old) {
-    // Cloudflare may take a little while to stop honouring a deleted widget's secret: ask every 10 seconds, for up to 10 minutes,
-    // and say what it answers (error codes only: they are not secret).
-    let seconds = -1;
-    let lastCodes = '';
-    for (let waited = 0; waited <= 600; waited += 10) {
-      const codes = await siteverifyCodes(old, 'not-a-real-token');
-      if (codes.join(',') !== lastCodes) {
-        lastCodes = codes.join(',');
-        process.stdout.write(`      after ${waited}s Cloudflare says: ${lastCodes || '(no error codes)'}\n`);
-      }
-      if (codes.includes('invalid-input-secret')) {
-        seconds = waited;
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 10_000));
-    }
-    check(seconds >= 0, seconds >= 0 ? `The OLD secret is dead: Cloudflare stopped recognising it ${seconds === 0 ? 'at once' : `after about ${seconds} seconds`}` : 'The OLD secret was still recognised after 10 minutes. Tell the owner.');
-  } else process.stdout.write('SKIP  There was no old secret in the Keychain to test.\n');
-  check((await siteverifyCodes(fresh, 'not-a-real-token')).includes('invalid-input-response'), 'The NEW secret is live: Cloudflare recognises it');
+  // What can honestly be checked. (A made-up token cannot tell a live secret from a deleted widget's: Cloudflare answers "invalid response"
+  // for both, so "the old secret is dead" cannot be proved this way. The evidence is that its widget no longer exists, so it can issue no
+  // token for the old secret to verify.)
+  const now = existing().filter((x) => x.name === NAME);
+  check(now.length === 1 && now[0]?.sitekey === sitekey && found.every((w) => w.sitekey !== sitekey), 'The old widget is gone and only the new one exists');
+  if (old) check(!existing().some((x) => found.some((w) => w.sitekey === x.sitekey)), 'The old site key no longer exists, so nothing can be verified with the old secret');
+  check((await siteverifyCodes(fresh, 'not-a-real-token')).includes('invalid-input-response'), 'Cloudflare accepts the new secret as well-formed (only a real token can show it is live)');
   check(old === null || old !== fresh, 'The new secret is different from the old one');
+  const leaks = findInLogs(fresh);
+  check(leaks === 0, leaks === 0 ? 'The new secret appears in no Wrangler log and no repository file' : `The new secret appears in ${leaks} file(s). Delete them, then rotate again.`);
   process.exit(bad === 0 ? 0 : 1);
 } else if (command === 'verify') {
   refuseUnsafe();
@@ -130,7 +137,7 @@ if (command === 'status') {
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
     return ((await res.json()) as { 'error-codes'?: string[] })['error-codes'] ?? [];
   };
-  check((await direct(secret, 'not-a-real-token')).includes('invalid-input-response'), 'Cloudflare accepts the staging secret (a made-up token is refused as an invalid response, not an invalid secret)');
+  check((await direct(secret, 'not-a-real-token')).includes('invalid-input-response'), 'Cloudflare answers, and treats the staging secret as well-formed (a made-up token gets "invalid response", not "invalid secret"; this does not prove the secret is live, only a real token can)');
   check((await direct('wrong-secret', 'not-a-real-token')).includes('invalid-input-secret'), 'Cloudflare refuses a wrong secret');
   const expected = { hostname: host, action: 'suggest' };
   check((await verifyTurnstile('not-a-real-token', { TURNSTILE_SECRET: secret }, 'staging', expected)) === 'failed', 'Our verifier turns a made-up token away (and calls it "failed", not "unavailable")');

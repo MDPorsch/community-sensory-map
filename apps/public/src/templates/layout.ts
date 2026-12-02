@@ -81,7 +81,7 @@ ${o.main}
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/contact">Contact</a></li>
     </ul>
-    <p>Sensory Map is run with ${config.partnerName}. Information comes from recorded visits and is not a guarantee. Rating framework version ${FRAMEWORK_VERSION}.</p>
+    <p>${config.partnerName ? html`Sensory Map is run with ${config.partnerName}.` : 'Sensory Map is a pilot project.'} Information comes from recorded visits and is not a guarantee. Rating framework version ${FRAMEWORK_VERSION}.</p>
   </div>
 </footer>
 <script src="/assets/js/theme.js" defer></script>

@@ -1,5 +1,6 @@
 // Owner-run live checks of the deployed staging site (npm run check:staging). Needs no login and no key; sends a few harmless
-// requests (two of them provoke a refusal on purpose). Prints PASS or FAIL with a plain reason for each.
+// requests (two of them provoke a refusal on purpose). With STAGING_PUBLIC_RESTRICTED=1 it instead checks that the PUBLIC staging address is
+// turned away when signed out (controlled tester access); that has to pass before visitor sending may be switched on. Prints PASS or FAIL with a plain reason for each.
 import { checkStaging } from './lib/staging-check.ts';
 
 const fail = (m: string): never => {
@@ -18,6 +19,7 @@ if (/(^|\/\/)(www\.)?[^/]*sensory-map\.[a-z0-9-]+\.workers\.dev/i.test(publicUrl
 const probes = await checkStaging({
   publicUrl,
   adminUrl,
+  publicRestricted: process.env['STAGING_PUBLIC_RESTRICTED'] === '1',
   fetchImpl: async (u, init) => {
     const r = await fetch(u, { ...init, signal: AbortSignal.timeout(15_000) });
     return { status: r.status, headers: r.headers, text: () => r.text() };

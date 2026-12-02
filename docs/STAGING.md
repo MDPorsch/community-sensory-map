@@ -21,31 +21,31 @@ npm run staging:turnstile -- status | verify        # the widget
 npm run check:staging                  # live checks of the deployed site
 ```
 
-## What I need from you (the proposal, for approval)
+## Decided (owner, 2 Dec 2026)
 
-1. **Approve the plan** (`npm run staging -- plan` prints it): one D1 database `sensory-map-staging`, two Workers (`sensory-map-staging`, `sensory-map-admin-staging`) on your workers.dev subdomain (recorded in the git-ignored `staging.env`), a free Cloudflare Access application for the team area. Then I run: create the database, migrate, seed, deploy, set secrets.
-2. **Decisions**
+Pilot area **Newcastle upon Tyne & Gateshead** (boundary `[-1.6900,54.9350,-1.5500,55.0150]`, a configurable pilot boundary, not an official one), United Kingdom, Europe/London, British English. Contact: the project mailbox for support and privacy (provisional). **No partner**: none is named or implied anywhere on the staging site until one is confirmed. Reviewers **may publish places that have not been officially assessed** on staging (labelled as community places; every name says "Fictional"). Invited testers may send things **in principle, but all three sending switches stay off** until controlled tester access exists and is verified: `npm run staging` refuses to turn them on without `PUBLIC_ACCESS_RESTRICTED=true`, which is set only after `STAGING_PUBLIC_RESTRICTED=1 npm run check:staging` passes.
 
-   | | Decision | Default I assume |
-   |---|---|---|
-   | D1 | The pilot city: name, country, time zone and a bounding box `[west,south,east,north]` | none: staging cannot show a real map without it |
-   | D2 | Contact addresses shown on the pages (`SUPPORT_EMAIL`, `PRIVACY_EMAIL`): a **project mailbox, not a personal address**; and the partner name | none: I will not invent one |
-   | D3 | May reviewers **publish places that have not been officially assessed** on staging (`ENABLE_COMMUNITY_LOCATIONS=true`, in both Workers)? Needed for a charity representative to add a place and see it appear. Made-up data only | **no** |
-   | D4 | May invited testers **send** experiences, suggestions and corrections on staging (`ENABLE_CONTRIBUTIONS/SUGGESTIONS/CORRECTIONS=true`; the Turnstile widget exists)? Made-up data, invited testers only. Not live public submission, but still submission, so yours to approve | **no** |
-3. **Zero Trust (Access), in the dashboard** (Wrangler has no command for it, and I will not ask for a broader token):
+**The staging data:** fifteen made-up places spread across both sides of the river (libraries, cafés, parks and gardens, shopping, transport, museums and cultural spaces, community centres, leisure), with different times of day, quiet spaces present, absent and unknown, incomplete and conflicting reports, four officially assessed places (one assessment over a year old), one temporarily closed, one with nothing recorded, and a few things waiting for review. **Nothing describes a real venue or business and nothing is a genuine observation**: every name starts "Fictional", every address says it is made up, and the test suite checks that no well-known local name appears.
+
+## What I still need from you
+
+1. **Approve the final plan** (`npm run staging -- plan`): one D1 database `sensory-map-staging`; two Workers `sensory-map-staging` and `sensory-map-admin-staging` on your workers.dev subdomain; a free Cloudflare Access application for the team area. Then I run: create the database, migrate, seed, deploy, set secrets. **Nothing remote is created until you say so.**
+2. **Cloudflare Zero Trust (Access), in the dashboard** (Wrangler has no command for it and I will not ask for a broader token):
    - *Zero Trust*: choose a team name; this gives `https://<team>.cloudflareaccess.com` = `ACCESS_ISSUER`. If it asks for a **payment method, stop and tell me**: that conflicts with the zero-budget rule.
    - *Access controls, Applications, Add, Self-hosted*: hostname `sensory-map-admin-staging.<your-subdomain>.workers.dev`; an **Allow** policy listing the staff emails (email one-time PIN is enough). Copy the **Audience (AUD) tag** from *Additional settings* = `ACCESS_AUD`. Send me the issuer and AUD (identifiers, not secrets). The Worker verifies the token itself too, so the address is protected twice.
-4. **MapTiler key** for staging, restricted to `https://sensory-map-staging.<your-subdomain>.workers.dev`: [MAPTILER_SETUP.md](MAPTILER_SETUP.md) steps 1 to 5. Send me the key (it is a browser key, visible to visitors by design; it is not a secret) and the style id.
-5. **The staff list**, in a private file **outside the repository**, for example `~/private/staff.json`:
+   - **For invited testers (before any sending is switched on):** a second Access application on `sensory-map-staging.<your-subdomain>.workers.dev` with an Allow policy for the testers' emails. Then I verify that signed-out visitors are turned away, set `PUBLIC_ACCESS_RESTRICTED=true`, and only then can the sending switches be turned on. Until then the public staging site is open to read (not indexed, labelled "Test version") and nothing can be sent.
+3. **MapTiler key** for staging, restricted to `https://sensory-map-staging.<your-subdomain>.workers.dev`, and your chosen **style**: [MAPTILER_SETUP.md](MAPTILER_SETUP.md) steps 1 to 5. The key is a browser key (visible to visitors by design; not a secret).
+4. **The staff list**, in a private file **outside the repository**, for example `~/private/staff.json`:
    `{"first.person@charity.example":["moderator","assessor"],"second.person@charity.example":["moderator"]}`
-   Roles: `moderator` (reviews, adds places, publishes, pauses) and `assessor` (records official assessments). Make at least two people `moderator`, so a reviewer who is not the assessor always exists. Then I run `STAFF_ALLOWLIST_FILE=~/private/staff.json npm run staging -- secrets --yes`. (Emails are personal data: they go to Cloudflare as a secret and nowhere else.)
+   Roles: `moderator` (reviews, adds places, publishes, pauses) and `assessor` (records official assessments). At least two `moderator`s, so a reviewer who is not the assessor always exists. Then I run `STAFF_ALLOWLIST_FILE=~/private/staff.json npm run staging -- secrets --yes`. (Emails are personal data: they go to Cloudflare as a secret and nowhere else.)
 
-## Turnstile (done, and what is verified)
+## Turnstile (staging widget exists; what is and is not verified)
 
-- Created with `wrangler turnstile widget create`: **Managed** mode (Cloudflare decides; most people see no challenge), one allowed hostname, region world, no Enterprise options. The pages ask for it as `interaction-only`, so nothing is shown at all unless a person is actually asked to do something; it follows the light or dark appearance; if it cannot run the person is told in plain words and pointed to *contact us*; if it is slow, pressing Send waits a few seconds instead of scolding.
-- **Credentials:** the site key (public) is in `staging.env`. The secret key went from Cloudflare straight into the Keychain item `sensory-map-staging-turnstile`: never printed, never in a file, a log or a command line. It reaches the Worker only through `npm run staging -- secrets --yes`. **Production gets its own widget and its own secret**, created separately; none of this staging command can touch it.
-- **Verified live against Cloudflare:** the staging secret is accepted; a wrong secret is refused; a made-up token and Cloudflare's published dummy token are refused by our verifier as "failed" (not "unavailable"). **Not verified:** a real token. An automated browser is (rightly) refused by Turnstile (widget error 600010), so the first real check is by hand on the deployed site: open *Suggest a place* in a normal browser, send one, expect the reference; then press Send three times quickly to see the daily limit message. Replay (a token works once) and the hostname and action checks are covered by tests with Cloudflare's response shape, and get checked for real by that first send.
-- **To rotate the secret:** Wrangler has no rotate command; delete the widget and create it again (`wrangler turnstile widget delete <sitekey>`, then `npm run staging:turnstile -- create --yes`), then run `secrets --yes`.
+- Created with `wrangler turnstile widget create`: **Managed** mode, one allowed hostname, region world, no Enterprise options. The pages ask for it as `interaction-only`, so nothing is shown unless a person is actually asked to do something; it follows the light or dark appearance; if it cannot run the person is told plainly and pointed to *contact us*; if it is slow, Send waits a few seconds instead of scolding.
+- **Credentials:** the site key (public) is in `staging.env`. The secret key went from Cloudflare straight into the Keychain item `sensory-map-staging-turnstile`: never printed, never in a file, a log or a command line. It reaches the Worker only through `npm run staging -- secrets --yes`.
+- **Rotated 2 Dec 2026** because the first secret was written to a Wrangler log on this Mac (deleted; it never left the machine). Wrangler has no rotate command, so the widget was deleted and created again with the same settings (`npm run staging:turnstile -- rotate --yes`; the creating command now logs to a private temporary folder deleted straight afterwards). **Honest limit:** a made-up token cannot tell a live secret from a deleted widget's: Cloudflare answers "invalid response" for both (I tried, for ten minutes), so "the old secret is dead" cannot be proved that way. What is true: the old widget and its site key no longer exist, so it can issue no token for the old secret to verify; and the current secret appears in no Wrangler log or repository file (`npm run staging:turnstile -- status`).
+- **Not yet verified: a real token.** An automated browser is (rightly) refused by Turnstile (widget error 600010), so the first real check is by hand on the deployed site, once sending is permitted: send one *Suggest a place* from a normal browser, expect the reference. Replay (a token works once) and the hostname and action checks are covered by tests with Cloudflare's response shape and get their real check from that first send.
+- **To rotate again:** `npm run staging:turnstile -- rotate --yes`, then `npm run staging -- secrets --yes`.
 
 ## Variables (all non-secret, all in `staging.env`)
 
@@ -53,13 +53,14 @@ npm run check:staging                  # live checks of the deployed site
 |---|:-:|:-:|---|
 | `PUBLIC_ORIGIN`, `ADMIN_ORIGIN` | yes | yes | already set: `https://sensory-map-staging.<your-subdomain>.workers.dev`, `https://sensory-map-admin-staging.<your-subdomain>.workers.dev` |
 | `STAGING_D1_ID` | yes | yes | printed when the database is created (an identifier) |
-| `CITY_NAME`, `CITY_COUNTRY`, `CITY_TIME_ZONE`, `CITY_BOUNDS_JSON` | yes | yes | decision D1 |
-| `PARTNER_NAME`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` | yes | no | decision D2 |
+| `CITY_NAME`, `CITY_COUNTRY`, `CITY_TIME_ZONE`, `CITY_BOUNDS_JSON` | yes | yes (keep identical) | **set** (Newcastle upon Tyne & Gateshead) |
+| `PARTNER_NAME`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` | yes | no | **set** (`PARTNER_NAME` empty: no partner is named; the contact is the provisional project mailbox) |
 | `TURNSTILE_SITE_KEY` | yes | no | **set** |
-| `MAPTILER_KEY`, `MAP_STYLE_ID` | yes | no | item 4 (`MAP_STYLE_ID` defaults to `streets-v4`) |
-| `ACCESS_ISSUER`, `ACCESS_AUD` | no | yes | item 3 |
-| `ENABLE_COMMUNITY_LOCATIONS` | yes | yes | `true` only if D3 is yes, the same in both |
-| `ENABLE_CONTRIBUTIONS`, `ENABLE_SUGGESTIONS`, `ENABLE_CORRECTIONS` | yes | yes | `true` only if D4 is yes (without a site key they are forced off) |
+| `MAPTILER_KEY`, `MAP_STYLE_ID` | yes | no | item 3 above (`MAP_STYLE_ID` defaults to `streets-v4`) |
+| `ACCESS_ISSUER`, `ACCESS_AUD` | no | yes | item 2 above |
+| `ENABLE_COMMUNITY_LOCATIONS` | yes | yes | **`true`** (approved for staging; the same in both) |
+| `ENABLE_CONTRIBUTIONS`, `ENABLE_SUGGESTIONS`, `ENABLE_CORRECTIONS` | yes | yes | **`false`** until `PUBLIC_ACCESS_RESTRICTED=true` (set only after the restricted-access check passes) |
+| `PUBLIC_ACCESS_RESTRICTED` | tooling only | tooling only | `false` now; never sent to a Worker |
 
 Secrets (never in this file): `RATE_HMAC_SECRET` and `TURNSTILE_SECRET` (public Worker), `STAFF_ALLOWLIST_JSON` (team-area Worker).
 
@@ -71,7 +72,7 @@ Secrets (never in this file): `RATE_HMAC_SECRET` and `TURNSTILE_SECRET` (public 
 
 1. **`STAGING_PUBLIC_URL=https://sensory-map-staging.<your-subdomain>.workers.dev STAGING_ADMIN_URL=https://sensory-map-admin-staging.<your-subdomain>.workers.dev npm run check:staging`**: 17 checks: the staging banner, no placeholder map, a real map key, HTTPS-only, strict content-security-policy, no secret in the public settings, the test token refused, the team area turned away when signed out (five pages and assets), a forged staff token refused, no preview sign-in, no made-up staff on the sign-in page. Paste me its output.
 2. **Sign in** to the team area as a real staff member, then as a person who is not on the list (expect to be turned away). Confirm each role sees only its own screens.
-3. **Turnstile, by hand** (D4 only): see the Turnstile section above: one send from a normal browser, the reference appears and the item shows up in the team area.
+3. **Turnstile, by hand**: see the Turnstile section above, once sending is permitted.
 4. **Measuring Worker CPU and D1 use on staging** (what I could not measure locally, B-18; run `npm run staging -- generate` first so the generated configuration exists). Needs your go-ahead, because it makes about 100 requests to staging:
    - temporarily deploy the public Worker with `npm run staging -- deploy public --yes --measure` (no list cache, so every request does the full work), then run `npx wrangler tail --env staging --config apps/public/wrangler.staging.generated.jsonc --format json > tail.jsonl` while requesting `/`, `/api/v1/locations` and a place page about 30 times each; stop it, then `npm run staging:cpu < tail.jsonl`. Whether `wrangler tail` JSON carries a CPU field is not confirmed; if it does not, read *Workers & Pages, the Worker, Metrics, CPU time* in the dashboard, and tell me the p50 and p99.
    - D1 use: `npx wrangler d1 insights sensory-map-staging --time-period 1h --sort-by reads --json > insights.json`.

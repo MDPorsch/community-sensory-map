@@ -55,8 +55,18 @@ describe('the staging values file', () => {
     expect(problems({ CITY_NAME: '' })).toMatch(/CITY_NAME: is empty/);
   });
   it('says plainly when a visitor switch would do nothing for want of a Turnstile key', () => {
-    expect(problems({ ENABLE_SUGGESTIONS: 'true', TURNSTILE_SITE_KEY: '' })).toMatch(/ENABLE_SUGGESTIONS would stay off without a TURNSTILE_SITE_KEY/);
-    expect(problems({ ENABLE_SUGGESTIONS: 'true', TURNSTILE_SITE_KEY: 'k' })).toBe('');
+    expect(problems({ ENABLE_SUGGESTIONS: 'true', TURNSTILE_SITE_KEY: '', PUBLIC_ACCESS_RESTRICTED: 'true' })).toMatch(/ENABLE_SUGGESTIONS would stay off without a TURNSTILE_SITE_KEY/);
+    expect(problems({ ENABLE_SUGGESTIONS: 'true', TURNSTILE_SITE_KEY: 'k', PUBLIC_ACCESS_RESTRICTED: 'true' })).toBe('');
+  });
+  it('keeps visitor sending off until controlled tester access is verified: a person check is not an invitation', () => {
+    for (const flag of ['ENABLE_CONTRIBUTIONS', 'ENABLE_SUGGESTIONS', 'ENABLE_CORRECTIONS']) {
+      expect(problems({ [flag]: 'true', TURNSTILE_SITE_KEY: 'k' }), flag).toMatch(/must stay "false" until controlled tester access exists and is verified/);
+      expect(problems({ [flag]: 'true', TURNSTILE_SITE_KEY: 'k', PUBLIC_ACCESS_RESTRICTED: 'false' }), flag).toMatch(/must stay "false"/);
+      expect(problems({ [flag]: 'true', TURNSTILE_SITE_KEY: 'k', PUBLIC_ACCESS_RESTRICTED: 'true' }), flag).toBe('');
+    }
+    expect(problems({ PUBLIC_ACCESS_RESTRICTED: 'maybe' })).toMatch(/exactly "true" or "false"/);
+    // publishing places that have not been officially assessed is staff work, not visitor sending: it does not need this
+    expect(problems({ ENABLE_COMMUNITY_LOCATIONS: 'true' })).toBe('');
   });
   it('reports every placeholder still left (nothing can be deployed with one)', () => {
     const partial = problems({ CITY_NAME: undefined as never, STAGING_D1_ID: undefined as never });
