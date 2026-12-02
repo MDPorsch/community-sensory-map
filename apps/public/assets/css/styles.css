@@ -346,4 +346,5 @@ summary { font-weight: 700; cursor: pointer; min-height: 2.75rem; display: flex;
 /* A place nobody has assessed yet: its three "No ... information yet" lines fold away; the one basis line says it (card), and
    the venue's own page is a quiet line under the name (profile). */
 .traits[data-assessed="false"] .unknown { display: none; }
+.traits[data-assessed="false"]:not(:has([data-role="refuge"])) { display: none; } /* nothing left to show: no empty gap in the card */
 .venue-source { margin: .25rem 0 0; font-size: .875rem; color: var(--muted); }
