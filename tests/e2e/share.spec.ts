@@ -168,7 +168,7 @@ test.describe('works on a phone, and degrades without JavaScript', () => {
   test('no horizontal scrolling and every choice is at least 44px tall', async ({ page }) => {
     await page.goto(url);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const small = await page.$$eval('#share-form .chip span, #share-form .btn', (els) => els.map((e) => e.getBoundingClientRect().height).filter((h) => h > 0 && h < 43.5));
+    const small = await page.$$eval('#share-form .chip > span, #share-form .btn', (els) => els.map((e) => e.getBoundingClientRect().height).filter((h) => h > 0 && h < 43.5));
     expect(small).toEqual([]);
   });
 });

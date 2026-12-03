@@ -29,13 +29,14 @@ const insufficientList = $('insufficient-list');
 const errorBox = $('filter-error');
 const staleNotice = $('stale-notice');
 const split = $('split');
+const explore = $('explore');
 
 const UNAVAILABLE = 'Filtering is unavailable right now. The full list of places is still shown below.';
 const STOPPED = 'Filtering stopped working, so the full list of places is shown again below.';
 const MAP_DOWN = 'The map could not load. The list shows every place.';
 const TILES_DOWN = 'The map pictures could not load. The pins and the list still work.';
 
-if (form instanceof HTMLFormElement && list && count && noMatch && insufficient && insufficientSummary && insufficientList && errorBox && staleNotice && split) {
+if (form instanceof HTMLFormElement && list && count && noMatch && insufficient && insufficientSummary && insufficientList && errorBox && staleNotice && split && explore) {
   // ---- What the server rendered: captured once, restored in full if anything goes wrong ----------------------------
   const originalOrder: HTMLElement[] = Array.from(list.children).filter((el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset['id']);
   const cards = new Map<string, HTMLElement>(originalOrder.map((li) => [li.dataset['id'] as string, li]));
@@ -146,7 +147,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
 
   /** Re-describe one card from the read model for the chosen source and time of day (SM-001). */
   function describeCard(li: HTMLElement, card: PlaceCard, state: FilterState): void {
-    const v = cardEvidenceView(card, { source: state.source, time: state.time });
+    const v = cardEvidenceView(card, { source: state.source, time: state.time }, explore?.dataset['demo'] === 'true');
     li.dataset['source'] = v.source;
     li.dataset['band'] = v.band ?? '';
     li.dataset['filtered'] = String(v.filtered);
@@ -156,6 +157,8 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       if (!row) continue;
       row.classList.toggle('unknown', !l.known);
       setText(row.querySelector('.t'), l.text);
+      setText(row.querySelector('.range'), l.range ?? '');
+      row.querySelectorAll('.dots i').forEach((dot, i) => dot.classList.toggle('on', (l.mask & (1 << i)) !== 0));
     }
     const note = li.querySelector<HTMLElement>('[data-role="note"]');
     if (note) {
@@ -169,20 +172,45 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
   const mapPane = $('map-pane');
   const mapStatus = $('map-status');
   const peek = $('peek');
+  const peekHint = $('peek-hint');
   const viewSwitch = $('view-switch');
   const btnMap = $('view-map');
   const btnList = $('view-list');
-  const narrow = window.matchMedia('(max-width: 55.9375rem)');
 
   const setView = (next: 'map' | 'list'): void => {
     view = next;
     split.dataset['view'] = next;
+    explore.dataset['view'] = next;
     btnMap?.setAttribute('aria-pressed', String(next === 'map'));
     btnList?.setAttribute('aria-pressed', String(next === 'list'));
     if (next === 'map') {
       map?.invalidate();
       if (map === null) void startMap();
     }
+  };
+
+  const closePeek = (): void => {
+    if (!peek) return;
+    peek.replaceChildren();
+    peek.hidden = true;
+    if (peekHint) peekHint.hidden = false;
+  };
+  // A preview of the chosen place sits in a slot reserved for it, so choosing a pin moves nothing else on the page.
+  const showPeek = (li: HTMLElement): void => {
+    if (!peek) return;
+    const clone = li.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('data-rev');
+    clone.classList.remove('selected');
+    clone.hidden = false;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'linklike small';
+    close.textContent = 'Close preview';
+    close.addEventListener('click', () => select(null, false));
+    clone.append(close);
+    peek.replaceChildren(clone);
+    peek.hidden = false;
+    if (peekHint) peekHint.hidden = true;
   };
 
   const select = (id: string | null, fromMap: boolean): void => {
@@ -194,18 +222,34 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       else link?.removeAttribute('aria-current');
     }
     map?.select(id);
-    if (!id || !peek) return;
+    if (!id) {
+      closePeek();
+      return;
+    }
     const li = cards.get(id);
-    if (fromMap && li) {
-      if (narrow.matches && view === 'map') {
-        const clone = li.cloneNode(true) as HTMLElement;
-        clone.removeAttribute('data-rev');
-        clone.hidden = false;
-        peek.replaceChildren(clone);
-        peek.hidden = false;
-      } else li.scrollIntoView({ block: 'nearest' });
+    if (!li) return;
+    if (fromMap) {
+      showPeek(li);
+      if (view === 'map' && !(split.dataset['view'] === 'map' && window.matchMedia('(max-width: 63.9375rem)').matches)) li.scrollIntoView({ block: 'nearest' });
     }
   };
+
+  /** The map's own buttons (zoom, frame everything, hills) are ordinary buttons in the page, the same on every renderer. */
+  function wireTools(api: MapApi): void {
+    $('map-zoom-in')?.addEventListener('click', () => api.zoomBy(1));
+    $('map-zoom-out')?.addEventListener('click', () => api.zoomBy(-1));
+    $('map-fit')?.addEventListener('click', () => api.fit());
+    const hills = $('map-hills');
+    if (hills) {
+      hills.hidden = !api.hillsAvailable;
+      hills.addEventListener('click', () => {
+        const on = api.setHills(hills.getAttribute('aria-pressed') !== 'true');
+        hills.setAttribute('aria-pressed', String(on));
+        hills.setAttribute('aria-label', on ? 'Hide hills' : 'Show hills');
+        hills.title = on ? 'Hide hills' : 'Show hills';
+      });
+    }
+  }
 
   let mapStarted = false;
   async function startMap(): Promise<void> {
@@ -213,13 +257,14 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
     mapStarted = true;
     try {
       if (!window.SensoryMap) {
+        const gl = mapPane.dataset['engine'] === 'gl';
         await new Promise<void>((resolve, reject) => {
           const link = document.createElement('link');
           link.rel = 'stylesheet';
-          link.href = '/assets/vendor/leaflet/leaflet.css';
+          link.href = gl ? '/assets/vendor/maplibre/maplibre-gl.css' : '/assets/vendor/leaflet/leaflet.css';
           document.head.append(link);
           const script = document.createElement('script');
-          script.src = '/assets/js/map.js';
+          script.src = gl ? '/assets/js/map-gl.js' : '/assets/js/map.js';
           script.onload = () => resolve();
           script.onerror = () => reject(new Error('map script'));
           document.head.append(script);
@@ -233,7 +278,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       map = api.create(container, {
         mode,
         key: mapPane.dataset['key'] ?? '',
-        style: mapPane.dataset['style'] ?? 'streets-v4',
+        style: mapPane.dataset['style'] ?? 'outdoor-v4',
         bounds,
         onSelect: (id) => select(id, true),
         onTileProblem: (problem) => {
@@ -251,6 +296,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
           mapStatus.append(p, retry);
         },
       });
+      wireTools(map);
       if (data) syncMap();
       map.invalidate();
     } catch {
@@ -278,7 +324,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
   const shownIds = (): Set<string> => new Set(originalOrder.filter((li) => !li.hidden).map((li) => li.dataset['id'] as string));
   function syncMap(): void {
     if (!map || !data) return;
-    map.setPlaces(data.map((c) => ({ id: c.id, name: c.name, kind: LOCATION_CATEGORY_LABELS[c.category], latitude: c.latitude, longitude: c.longitude })));
+    map.setPlaces(data.map((c) => ({ id: c.id, name: c.name, kind: LOCATION_CATEGORY_LABELS[c.category], category: c.category, latitude: c.latitude, longitude: c.longitude })));
     map.show(shownIds());
   }
 
@@ -329,7 +375,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       const done = $('prefs-done');
       if (done) done.textContent = result.matches.length === 0 ? 'No places match' : `Show ${plural(result.matches.length, 'place', 'places')}`;
       map?.show(shown);
-      if (peek && !peek.hidden) peek.hidden = true;
+      closePeek();
     } catch {
       recover(STOPPED);
     }
@@ -360,7 +406,6 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
     if (prefs) prefs.hidden = true;
     prefsToggle?.setAttribute('aria-expanded', 'false');
     prefsToggle?.focus();
-    count.scrollIntoView({ block: 'start' });
   });
   btnMap?.addEventListener('click', () => setView('map'));
   btnList?.addEventListener('click', () => setView('list'));
@@ -410,8 +455,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
 
   // ---- Start: open straight into the map when there is one, otherwise the list --------------------------------------
   if (mapPane) {
-    mapPane.hidden = false;
-    if (viewSwitch) viewSwitch.hidden = false;
+    void viewSwitch; // the switch is part of the server-rendered page, so nothing is revealed (and nothing shifts) when the script runs
     setView('map');
   }
   void load();

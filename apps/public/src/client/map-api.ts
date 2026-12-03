@@ -2,13 +2,16 @@
 export interface MapPlace {
   id: string;
   name: string;
+  /** "Museum or gallery": spoken in the pin's name. */
   kind: string;
+  /** The category id, which chooses the glyph drawn in the pin. */
+  category: string;
   latitude: number;
   longitude: number;
 }
 
 export interface MapOptions {
-  /** "mock" draws a clearly labelled placeholder (local and test only); "maptiler" loads real raster tiles. */
+  /** "mock" draws a clearly labelled placeholder (local and test only); "maptiler" loads real tiles. */
   mode: 'mock' | 'maptiler';
   key: string;
   style: string;
@@ -27,6 +30,13 @@ export interface MapApi {
   hot: (id: string | null) => void;
   retryTiles: () => void;
   invalidate: () => void;
+  zoomBy: (delta: number) => void;
+  /** Frame every shown place (or the whole pilot area when none is shown). */
+  fit: () => void;
+  /** Whether hills (terrain) can be shown by this renderer with this configuration. */
+  hillsAvailable: boolean;
+  /** Turn the hills view on or off; returns whether it is now on. */
+  setHills: (on: boolean) => boolean;
 }
 
 declare global {

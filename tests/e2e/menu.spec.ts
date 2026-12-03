@@ -25,7 +25,7 @@ test.describe('narrow screen with JavaScript', () => {
       await page.keyboard.press(tabKey(browserName));
       seen.push(await page.evaluate(() => (document.activeElement as HTMLElement).textContent?.trim().replace(/\s+/g, ' ').slice(0, 30) ?? ''));
     }
-    expect(seen.slice(0, 3)).toEqual(['Skip to main content', 'Sensory Map', 'Menu']);
+    expect(seen.slice(0, 3)).toEqual(['Skip to main content', 'Tyne & Sense', 'Menu']);
     expect(seen).not.toContain('How ratings work');
   });
 

@@ -1,9 +1,9 @@
-// Lucide icons v1.84.0 (ISC licence; see apps/public/assets/LICENSE-lucide-ISC.txt).
+// Lucide icons v1.84.0 (some added later from lucide-static v1.87.0) (ISC licence; see apps/public/assets/LICENSE-lucide-ISC.txt).
 // Inner SVG markup only; `icon()` wraps it. Decorative by default (aria-hidden): text labels are mandatory (spec 04).
 import { raw } from './html.ts';
 import type { SafeHtml } from './html.ts';
 
-export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'menu', 'external-link', 'check', 'x', 'search', 'map', 'list', 'sliders-horizontal', 'chevron-down', 'leaf', 'arrow-right', 'message-circle', 'clock', 'info'] as const;
+export const ICON_NAMES = ['volume-2', 'audio-waveform', 'sun', 'lightbulb', 'users', 'wind', 'eye', 'door-open', 'map-pin', 'menu', 'external-link', 'check', 'x', 'search', 'map', 'list', 'sliders-horizontal', 'chevron-down', 'leaf', 'arrow-right', 'message-circle', 'clock', 'info', 'book-open', 'trees', 'landmark', 'coffee', 'shopping-bag', 'house', 'ticket', 'train-front', 'mountain-snow', 'plus', 'minus', 'maximize-2', 'triangle-alert', 'refresh-cw', 'circle-check', 'flag'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
 export function isIconName(v: string): v is IconName {
@@ -34,7 +34,30 @@ const INNER: Record<IconName, string> = {
   'message-circle': '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />',
   'clock': '<circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" />',
   'info': '<circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" />',
+  'book-open': '<path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />',
+  'trees': '<path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0" /> <path d="M7 16v6" /> <path d="M13 19v3" /> <path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5" />',
+  'landmark': '<path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" />',
+  'coffee': '<path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" />',
+  'shopping-bag': '<path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />',
+  'house': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+  'ticket': '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" />',
+  'train-front': '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1" /> <path d="m9 15-1-1" /> <path d="m15 15 1-1" /> <path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" /> <path d="m8 19-2 3" /> <path d="m16 19 2 3" />',
+  'mountain-snow': '<path d="m8 3 4 8 5-5 5 15H2z" /> <path d="M4.14 15.08q3.93-2.355 7.86.42c2.74 1.94 5.49 2 8.23.19" />',
+  'plus': '<path d="M5 12h14" /> <path d="M12 5v14" />',
+  'minus': '<path d="M5 12h14" />',
+  'maximize-2': '<path d="M15 3h6v6" /> <path d="m21 3-7 7" /> <path d="m3 21 7-7" /> <path d="M9 21H3v-6" />',
+  'triangle-alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" />',
+  'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" />',
+  'circle-check': '<circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" />',
+  'flag': '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />',
 };
+
+/** The inner SVG markup of an icon (for composing a larger drawing, such as a map pin). */
+export function iconInner(name: IconName): string {
+  const inner = INNER[name];
+  if (inner === undefined) throw new Error(`unknown icon: ${name}`);
+  return inner;
+}
 
 /** Decorative inline icon. Stroke follows currentColor so it adapts to every theme and forced colours. */
 export function icon(name: IconName, size = 24, extraClass = ''): SafeHtml {

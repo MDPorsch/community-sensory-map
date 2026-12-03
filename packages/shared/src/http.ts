@@ -7,6 +7,8 @@ export interface CspOptions {
   turnstile?: boolean;
   /** MapTiler tile origin: only on routes that show the map. */
   maptiler?: boolean;
+  /** The vector map (MapLibre) also decodes tiles and sprites into blob images: allowed on the map route only, never for scripts. */
+  glMap?: boolean;
 }
 
 /** The spec's CSP, narrowed per route. No wildcards, no unsafe-eval, no inline script. */
@@ -20,7 +22,7 @@ export function contentSecurityPolicy(opts: CspOptions = {}): string {
     "default-src 'self'",
     `script-src 'self'${opts.turnstile ? ` ${ts}` : ''}`,
     "style-src 'self' 'unsafe-inline'", // Leaflet sets inline styles at runtime; scripts stay restricted
-    `img-src 'self' data:${opts.maptiler ? ` ${mt}` : ''}`,
+    `img-src 'self' data:${opts.maptiler ? ` ${mt}` : ''}${opts.glMap ? ' blob:' : ''}`,
     "font-src 'self'",
     `connect-src 'self'${opts.maptiler ? ` ${mt}` : ''}${opts.turnstile ? ` ${ts}` : ''}`,
     opts.turnstile ? `frame-src ${ts}` : "frame-src 'none'",

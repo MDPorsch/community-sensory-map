@@ -127,8 +127,8 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     expect(res.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
     const html = await res.text();
     expect(html).toContain('<html lang="en-GB"');
-    expect(html).toContain('<title>Explore places | Sensory Map</title>');
-    expect(html).toContain('<h1>Find a place. See what to expect.</h1>');
+    expect(html).toContain('<title>Explore places | Tyne &amp; Sense</title>');
+    expect(html).toContain('<h1>Explore the city, your way</h1>');
     expect(html).toContain('href="#main"');
     expect((html.match(/<li class="place"/g) ?? []).length).toBe(10);
     expect(html).toContain('Fictional Riverside Library');
@@ -175,7 +175,7 @@ describe('server-rendered pages (U01: readable without JavaScript)', () => {
     // G-22 (owner decision): time-of-day bands with a single contribution are shown, not hidden
     expect(html).toContain('Morning (before 11:00): 1 report');
     expect(html).toContain('Not sure: 1 report');
-    expect((html.match(/<li class="tile/g) ?? []).length).toBe(8); // all eight characteristics, in words
+    expect((html.match(/<li class="row/g) ?? []).length).toBe(8); // all eight characteristics, in words (three main rows and five more)
     expect(html).toContain('Quiet space available');
     expect((html.match(/<h3 id="dim-/g) ?? []).length).toBe(8);
     expect(html).toContain('aria-current="page"');

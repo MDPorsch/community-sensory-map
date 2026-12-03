@@ -21,6 +21,7 @@ const CORRECTION_CHOICES: readonly { value: string; label: string }[] = [
 const sent = (receiptNote: string, back: SafeHtml): SafeHtml => html`<div id="sent" class="sent" role="status" hidden tabindex="-1">
   <h2>Thank you</h2>
   <p>${receiptNote}</p>
+  <ol class="progress" aria-label="What happens next"><li class="done"><span class="step-mark">${icon('check', 14)}</span><span><strong>Sent.</strong> We have it.</span></li><li><span class="step-mark">2</span><span><strong>A person reads it.</strong> Nothing changes until they have checked.</span></li></ol>
   <p class="muted">Reference: <strong id="receipt"></strong> (it does not identify you).</p>
   <p>${back}</p>
 </div>`;

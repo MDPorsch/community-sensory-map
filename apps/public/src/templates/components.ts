@@ -12,6 +12,14 @@ export function scale(min: Rating | null, max: Rating | null): SafeHtml {
   return html`<span class="scale" aria-hidden="true">${segs}</span>`;
 }
 
+/**
+ * The five dots: five fixed positions, filled where a level was recorded. It is a picture of WHICH levels were seen, never of an
+ * average: several filled dots mean the visits differed, and the words beside it say how. Decorative; the words carry the meaning.
+ */
+export function dots(mask: number): SafeHtml {
+  return html`<span class="dots" data-role="dots" aria-hidden="true">${[1, 2, 3, 4, 5].map((r) => ((mask & (1 << (r - 1))) !== 0 ? html`<i class="on"></i>` : html`<i></i>`))}</span>`;
+}
+
 export function notice(title: string, body: string): SafeHtml {
   return html`<div class="notice"><strong>${title}</strong>${body}</div>`;
 }

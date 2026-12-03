@@ -25,7 +25,7 @@ export function finderForm(opts: { map: boolean }): SafeHtml {
   <div class="search"><label for="q">Search by name or type of place</label>${icon('search', 22)}<input type="search" id="q" name="q" placeholder="Search by name or type" autocomplete="off" spellcheck="false"></div>
   <div class="controls">
     ${opts.map
-    ? html`<div class="switch" id="view-switch" role="group" aria-label="Show places as" hidden>
+    ? html`<div class="switch" id="view-switch" role="group" aria-label="Show places as">
       <button type="button" id="view-map" aria-pressed="true">${icon('map', 20)}Map</button>
       <button type="button" id="view-list" aria-pressed="false">${icon('list', 20)}List</button>
     </div>`

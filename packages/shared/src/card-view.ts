@@ -37,11 +37,12 @@ export interface CardEvidenceView {
 }
 
 /** When the visitor chose another source or one time of day, the line says what is being shown. */
-function chosenBasis(source: Source, n: number, band: FilterTime | null): string {
-  return `Showing ${source === 'official' ? "our team's visits" : 'visitor reports'} (${n})${band ? `, ${bandWord(band)} only` : ''}`;
+function chosenBasis(source: Source, n: number, band: FilterTime | null, demo: boolean): string {
+  const what = demo ? (source === 'official' ? 'simulated assessments' : 'simulated visitor reports') : source === 'official' ? "our team's visits" : 'visitor reports';
+  return `Showing ${what} (${n})${band ? `, ${bandWord(band)} only` : ''}`;
 }
 
-export function cardEvidenceView(card: MaskCard & { refuge_status: FacilityStatus }, choice: CardEvidenceChoice): CardEvidenceView {
+export function cardEvidenceView(card: MaskCard & { refuge_status: FacilityStatus }, choice: CardEvidenceChoice, demo = false): CardEvidenceView {
   const general = selectEvidence<MaskEvidence>(card, 'auto');
   const ev = chooseEvidence(card, choice);
   const filtered = ev.band !== null || ev.source !== general.source;
@@ -52,7 +53,7 @@ export function cardEvidenceView(card: MaskCard & { refuge_status: FacilityStatu
     filtered,
     observations: ev.observations,
     assessed: ev.observations > 0,
-    basis: filtered && ev.observations > 0 ? chosenBasis(ev.source, ev.observations, ev.band) : basisText(ev.source, ev.observations, ev.band),
+    basis: filtered && ev.observations > 0 ? chosenBasis(ev.source, ev.observations, ev.band, demo) : basisText(ev.source, ev.observations, ev.band, demo),
     lines: plainLines(ev, CARD_PLAIN_IDS),
     note: first ? { icon: first.icon, text: noteText(first, ev.source) } : null,
     refuge: refugeLine(card),

@@ -8,10 +8,12 @@ import {
   CATEGORIES, FACILITY_IDS, FACILITY_LABELS, LOCATION_CATEGORY_LABELS, TIME_BANDS, TIME_BAND_LABELS,
 } from '../../../../packages/shared/src/framework.ts';
 import type { CategoryDefinition, FacilityStatus, Rating } from '../../../../packages/shared/src/framework.ts';
-import { PLAIN_IDS, basisText, chooseEvidence, leadSentence, noteText, plainLines, refugeLine, significantNotes } from '../../../../packages/shared/src/plain.ts';
+import { CARD_PLAIN_IDS, PLAIN_IDS, bandName, basisText, chooseEvidence, leadSentence, noteText, plainLines, refugeLine, significantNotes } from '../../../../packages/shared/src/plain.ts';
 import { describeDimension, formatDateLong, formatDateTimeAsDate, pluralize, ratingWord } from '../../../../packages/shared/src/present.ts';
 import type { LocationProfile } from '../../../../packages/shared/src/read-model.ts';
-import { categoryIcon, chevron, disc, notice, scale } from './components.ts';
+import { categoryIcon, chevron, disc, dots, notice, scale } from './components.ts';
+import { CATEGORY_ICON, categoryArt } from '../../../../packages/shared/src/category-art.ts';
+import { photoFor } from '../photos.ts';
 
 const FACILITY_TEXT: Record<FacilityStatus, string> = { present: 'Present', absent: 'Not present', unknown: 'Not confirmed' };
 
@@ -115,6 +117,28 @@ export interface ProfileOptions {
   sharing: boolean;
   /** Offer the short "something is wrong" form instead of an email link (only where corrections are switched on). */
   corrections?: boolean;
+  /** A demonstration deployment: every observation shown is simulated, and the page says so. */
+  demo?: boolean;
+}
+
+const BAND_ORDER = TIME_BANDS.filter((b) => b !== 'unknown');
+const sentence = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** "Often reported as quiet" -> "Quiet": the short form used where a column is narrow. */
+const shortWords = (text: string): string => sentence(text.replace(/^(Recorded|Often reported|Reported) as /, ''));
+
+/** One characteristic as a row: icon, name, the words (the primary information), the range in words, and the five dots. */
+function senseRow(l: ReturnType<typeof plainLines>[number]): SafeHtml {
+  return html`<li class="row${l.known ? '' : ' unknown'}">${disc(l.icon, 22)}<div><h3>${l.label}</h3><p>${l.varies ? 'Varies' : l.text}<span class="range">${l.range ?? ''}</span></p></div>${dots(l.mask)}</li>`;
+}
+
+/** The three main characteristics, one column per time of day that has any evidence; words first, dots beside them. */
+function timeOfDay(p: LocationProfile, source: 'official' | 'community'): SafeHtml | null {
+  const cols = BAND_ORDER.map((b) => {
+    const ev = chooseEvidence(p, { source, time: b });
+    return { b, ev, lines: plainLines(ev, CARD_PLAIN_IDS) };
+  }).filter((c) => c.ev.observations > 0);
+  if (cols.length === 0) return null;
+  return html`<div class="timegrid" style="--n:${String(cols.length)}">${cols.map((c) => html`<div class="col"><h3>${bandName(c.b)} <span class="muted small">(${c.ev.observations})</span></h3>${c.lines.map((l) => html`<div class="cell${l.known ? '' : ' none'}"><b>${l.label}</b><span>${l.known ? (l.varies ? 'Varies' : shortWords(l.text)) : 'No reports'}</span>${l.known ? dots(l.mask) : ''}</div>`)}</div>`)}</div>`;
 }
 
 export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
@@ -130,45 +154,65 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
   const read = p.venue_source?.checked_on ?? null;
   const how = ev.observations === 0
     ? read ? 'Sound, light and crowd levels have not been assessed yet.' : 'Nothing has been recorded for this place yet.'
-    : `${ev.source === 'official' ? `Recorded on ${pluralize(ev.observations, 'visit', 'visits')} by our team` : `Reported in ${pluralize(ev.observations, 'visit', 'visits')} by visitors`}${evidence.latest_observed ? `, most recently ${formatDateLong(evidence.latest_observed)}` : ''}. Conditions change from visit to visit, so this is a guide, not a promise.`;
-  return html`<a class="back" href="/">${icon('arrow-right', 18)}All places</a>
-<div class="profile-head">
-  <h1>${p.name}</h1>
-  <p class="muted">${LOCATION_CATEGORY_LABELS[p.category]} &middot; ${p.address}</p>
-  <p class="who">${icon('check', 16)}${basisText(ev.source, ev.observations)}</p>
-  ${p.venue_source ? html`<p class="venue-source">${read ? html`Information from the venue, checked ${formatDateLong(read)} &middot; ` : ''}<a href="${p.venue_source.url}" rel="noopener noreferrer">The venue's own page</a></p>` : ''}
+    : `${o.demo === true ? (ev.source === 'official' ? `Simulated: ${pluralize(ev.observations, 'assessment', 'assessments')}` : `Simulated: ${pluralize(ev.observations, 'visitor report', 'visitor reports')}`) : ev.source === 'official' ? `Recorded on ${pluralize(ev.observations, 'visit', 'visits')} by our team` : `Reported in ${pluralize(ev.observations, 'visit', 'visits')} by visitors`}${evidence.latest_observed ? `, most recently ${formatDateLong(evidence.latest_observed)}` : ''}. Conditions change from visit to visit, so this is a guide, not a promise.`;
+  const photo = photoFor(p.id);
+  const byBand = ev.observations > 0 ? timeOfDay(p, ev.source) : null;
+  const present = p.facility_details.filter((f) => f.status === 'present');
+  const unconfirmed = p.facility_details.filter((f) => f.status === 'unknown').length;
+  const mainThree = lines.filter((l) => CARD_PLAIN_IDS.includes(l.id));
+  const others = lines.filter((l) => !CARD_PLAIN_IDS.includes(l.id));
+  return html`<p class="span-all back-row"><a class="back" href="/">${icon('arrow-right', 18)}All places</a></p>
+<div class="profile-hero">
+  <figure class="profile-media">
+    <div class="frame">${photo ? html`<img src="${photo.src}" alt="${photo.alt}" width="${photo.width}" height="${photo.height}" style="object-position:${photo.position}" decoding="async" fetchpriority="high">` : categoryArt(p.category)}</div>
+    <figcaption>${photo ? html`${photo.credit} <a href="${photo.page}" rel="noopener noreferrer">Source and licence</a>` : 'A drawing of a kind of place, not a photograph of this venue.'}</figcaption>
+  </figure>
+  <div class="profile-id">
+    <p class="meta">${disc(CATEGORY_ICON[p.category], 18)} ${LOCATION_CATEGORY_LABELS[p.category]}</p>
+    <h1>${p.name}</h1>
+    <p class="meta">${p.address}</p>
+    <p class="who">${icon('check', 16)}${basisText(ev.source, ev.observations, null, o.demo === true)}</p>
+    ${p.venue_source ? html`<p class="venue-source">${read ? html`Information from the venue, checked ${formatDateLong(read)} &middot; ` : ''}<a href="${p.venue_source.url}" rel="noopener noreferrer">The venue's own page</a></p>` : ''}
+    ${p.operational_status === 'temporarily_closed' ? notice('Temporarily closed', 'This place has been reported as temporarily closed. Check with the venue before travelling.') : ''}
+    ${p.review_due ? notice('Review due', p.review_due_reason === 'no_official_visit' ? 'This place has no recorded visit by our team. The information may be out of date.' : 'The most recent visit by our team was more than 365 days ago. The information may be out of date.') : ''}
+    ${o.sharing ? html`<div class="cta"><a class="btn" href="/contribute/${p.id}">${icon('message-circle', 20)}Share your experience</a><p>A few quick questions. Skip any you are not sure about.</p></div>` : ''}
+  </div>
 </div>
-${p.operational_status === 'temporarily_closed' ? notice('Temporarily closed', 'This place has been reported as temporarily closed. Check with the venue before travelling.') : ''}
-${p.review_due ? notice('Review due', p.review_due_reason === 'no_official_visit' ? 'This place has no recorded visit by our team. The information may be out of date.' : 'The most recent visit by our team was more than 365 days ago. The information may be out of date.') : ''}
-<div class="profile-grid">
-<div>
-<section aria-labelledby="expect">
-  <h2 id="expect">What to expect</h2>
-  <p class="lead">${p.public_summary || leadSentence(lines, ev.source)}</p>
-  <p class="muted">${how}${other.total_observations > 0 ? ` ${ev.source === 'official' ? 'Visitor reports' : 'Earlier visits by our team'} are shown separately under More detail.` : ''}</p>
-  ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : ''}
-  ${notes.length > 0 ? html`<div class="callout note"><span class="ico">${icon('info', 22)}</span><div><strong>Worth knowing</strong><ul>${notes.map((n) => html`<li>${noteText(n, ev.source)}</li>`)}</ul></div></div>` : ''}
-  ${known ? html`<ul class="tiles">${lines.map((l) => html`<li class="tile${l.known ? '' : ' unknown'}">${disc(l.icon, 24)}<div><h3>${l.label}</h3><p>${l.text}</p></div></li>`)}</ul>` : ''}
-</section>
-</div>
-<aside class="profile-aside" aria-label="Share and correct">
-  ${o.sharing ? html`<div class="sharebox"><h2>Been here?</h2><p>Tell us what it was like. A few quick questions, and you can skip any you are not sure about.</p><a class="btn" href="/contribute/${p.id}">${icon('message-circle', 20)}Share your experience</a></div>` : ''}
-  <p class="small">${report}</p>
-</aside>
-</div>
-<h2 class="visually-hidden">More detail</h2>
-${more('Scores and ratings', evidence.total_observations === 0
+<div class="profile-main">
+  <section aria-labelledby="expect">
+    <h2 id="expect" class="section-title">What to expect</h2>
+    <p class="lead">${p.public_summary || leadSentence(lines, ev.source)}</p>
+    <p class="muted">${how}${other.total_observations > 0 ? ` ${ev.source === 'official' ? 'Visitor reports' : 'Earlier visits by our team'} are shown separately under More detail.` : ''}</p>
+    ${notes.length > 0 ? html`<div class="callout note"><span class="ico">${icon('info', 22)}</span><div><strong>Worth knowing</strong><ul>${notes.map((n) => html`<li>${noteText(n, ev.source)}</li>`)}</ul></div></div>` : ''}
+  </section>
+  ${known ? html`<section aria-labelledby="senses"><h2 id="senses" class="section-title">How it feels</h2>
+    <ul class="rows">${mainThree.map(senseRow)}</ul>
+    ${others.some((l) => l.known) ? html`<h3 class="small muted">And also</h3><ul class="rows quiet">${others.filter((l) => l.known).map(senseRow)}</ul>` : ''}
+    <p class="fine">The five dots show which levels were recorded, from the lowest on the left to the highest on the right. Several filled dots mean visits differed. The words are the information; the dots only repeat it.</p>
+  </section>` : ''}
+  ${byBand ? html`<section aria-labelledby="bands"><h2 id="bands" class="section-title">By time of day</h2>${byBand}<p class="fine">Number of ${ev.source === 'official' ? 'visits' : 'reports'} in brackets. A time of day with no ${ev.source === 'official' ? 'visits' : 'reports'} is left out, not assumed to be the same.</p></section>` : ''}
+  <h2 class="visually-hidden">More detail</h2>
+  ${more('Scores and ratings', evidence.total_observations === 0
     ? html`<div class="empty"><p>No ratings are shown because nothing has been recorded for this place.</p></div>`
     : html`<p class="muted small">These summaries use ${srcName === 'Our team' ? 'visits by our team' : 'visitor reports'} from the last 365 days. Official and visitor information are never combined. A higher or lower number is not better or worse: it describes what was observed.</p>${CATEGORIES.map((def) => dimensionSection(def, evidence.overall[def.id], srcName))}`)}
-${p.verification === 'official' || p.official_visits.length > 0 ? more('Visits and assessments', visitsSection(p)) : ''}
-${more('Visitor reports', communitySection(p))}
-${more('Facilities and quiet space', facilitiesSection(p))}
-${more('About this information', html`<p>${read ? 'Ratings come from recorded visits, and conditions change. The summary, quiet space and facilities for this place come from the venue\'s own published information, not from our visits.' : 'Descriptions come from recorded visits, not from the venue, and conditions change.'} Our team's visits are two separate assessments by trained assessors; visitor reports are checked by a moderator and are shown separately, never averaged together. <a href="/guide">How ratings work</a></p>
+  ${p.verification === 'official' || p.official_visits.length > 0 ? more('Visits and assessments', visitsSection(p)) : ''}
+  ${more('Visitor reports', communitySection(p))}
+  ${more('Facilities and quiet space', facilitiesSection(p))}
+  ${more('About this information', html`<p>${o.demo ? 'In this demonstration every rating, report and assessment is simulated. The place, its address, summary, quiet space and facilities are real and come from the venue\'s own published information. ' : ''}${read ? 'Ratings come from recorded visits, and conditions change. The summary, quiet space and facilities for this place come from the venue\'s own published information, not from our visits.' : 'Descriptions come from recorded visits, not from the venue, and conditions change.'} Our team's visits are two separate assessments by trained assessors; visitor reports are checked by a moderator and are shown separately, never averaged together. <a href="/guide">How ratings work</a></p>
 <dl class="facts">
   <dt>Last observed</dt><dd>${p.last_observed ? formatDateLong(p.last_observed) : 'No observation date yet'}</dd>
   ${p.official_reviewed_at ? html`<dt>Approved as assessed</dt><dd>${formatDateTimeAsDate(p.official_reviewed_at)}</dd>` : ''}
   <dt>Page updated</dt><dd>${formatDateTimeAsDate(p.last_updated)}</dd>
 </dl>
 <p>${report}</p>`)}
-<p class="disclaimer">This describes what was observed on recorded visits. It is not a promise about what you will find, and it is not advice about what suits you.</p>`;
+  <p class="disclaimer">This describes what was observed on recorded visits. It is not a promise about what you will find, and it is not advice about what suits you.</p>
+</div>
+<aside class="profile-side" aria-label="Quiet space and facilities">
+  ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>Quiet space not confirmed</strong><span class="muted">${p.refuge_note || 'We have not found whether this place has one.'}</span></div></div>`}
+  <section class="sharebox" aria-labelledby="goodtoknow"><h2 id="goodtoknow">Good to know</h2>
+    ${present.length > 0 ? html`<ul class="chipset">${present.map((f) => html`<li>${icon('check', 16)}${FACILITY_LABELS[f.facility]}</li>`)}</ul>` : html`<p>No facilities are confirmed yet.</p>`}
+    ${unconfirmed > 0 ? html`<p class="small">${unconfirmed} not confirmed: that means nobody has checked, not that it is missing. The full list is under More detail.</p>` : ''}
+  </section>
+  <p class="small">${report}</p>
+</aside>`;
 }

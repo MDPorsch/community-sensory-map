@@ -222,6 +222,8 @@ export interface StackOptions {
   secondPublic?: boolean;
   shiftDays?: number;
   extraSql?: string;
+  /** Replace the fixture places with this SQL (the demonstration): it brings its own data, and nothing is shifted or opened after it. */
+  seedSql?: string;
   /** Extra variables for either Worker. */
   pubVars?: Record<string, string>;
   adminVars?: Record<string, string>;
@@ -240,10 +242,10 @@ export async function startStack(opts: StackOptions = {}): Promise<Stack> {
   const dir = mkdtempSync(join(tmpdir(), 'sensory-map-test-'));
   const persist = join(dir, 'state');
   wrangler(['d1', 'migrations', 'apply', 'DB', '--local', '--config', CONFIG, '--persist-to', persist]);
-  const shift = opts.shiftDays ? `UPDATE observations SET visit_date = date(visit_date, '+${Math.trunc(opts.shiftDays)} days');\n` : '';
-  const open = "UPDATE intake_settings SET paused = 0, updated_at = '2026-12-01T00:00:00Z', updated_by = 'local-preview' WHERE id = 1;\n";
+  const shift = opts.seedSql === undefined && opts.shiftDays ? `UPDATE observations SET visit_date = date(visit_date, '+${Math.trunc(opts.shiftDays)} days');\n` : '';
+  const open = opts.seedSql === undefined ? "UPDATE intake_settings SET paused = 0, updated_at = '2026-12-01T00:00:00Z', updated_by = 'local-preview' WHERE id = 1;\n" : '';
   const file = join(dir, 'seed.sql');
-  writeFileSync(file, `${renderSeedSql(fixtureInserts())}\n${opts.extraSql ?? ''}\n${shift}${open}`);
+  writeFileSync(file, `${opts.seedSql ?? renderSeedSql(fixtureInserts())}\n${opts.extraSql ?? ''}\n${shift}${open}`);
   wrangler(['d1', 'execute', 'DB', '--local', '--config', CONFIG, '--persist-to', persist, '--file', file]);
 
   const launch = async (config: string, port: number, vars: Record<string, string>, ready: string): Promise<{ stop: () => void }> => {

@@ -38,7 +38,7 @@ test.describe('the home screen opens straight into the product', () => {
   });
 
   test('a short heading, a prominent search, Map and List, Preferences collapsed, the map, and concise cards', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find a place. See what to expect.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore the city, your way');
     await expect(search(page)).toBeVisible();
     await expect(page.locator('#view-switch')).toBeVisible();
     await expect(page.locator('#view-map')).toHaveAttribute('aria-pressed', 'true');
@@ -150,12 +150,12 @@ test.describe('the map is optional: its failure never blocks the list', () => {
     await page.route('**/', async (route) => {
       if (route.request().resourceType() !== 'document') return route.continue();
       const res = await route.fetch();
-      const html = (await res.text()).replace('data-mode="mock" data-key=""', 'data-mode="maptiler" data-key="TEST-KEY-NOT-REAL"');
+      const html = (await res.text()).replace('data-mode="mock" data-engine="leaflet" data-key=""', 'data-mode="maptiler" data-engine="leaflet" data-key="TEST-KEY-NOT-REAL"');
       const csp = (res.headers()['content-security-policy'] ?? '').replace("img-src 'self' data:", "img-src 'self' data: https://api.maptiler.com");
       await route.fulfill({ response: res, body: html, headers: { ...res.headers(), 'content-security-policy': csp } });
     });
     await page.route('https://api.maptiler.com/**', (route) => {
-      tileRequests.push(route.request().url());
+      if (route.request().url().includes('/maps/')) tileRequests.push(route.request().url()); // the MapTiler logo is requested too: not a tile
       return route.abort();
     });
     await openExplore(page);

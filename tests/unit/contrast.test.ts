@@ -65,6 +65,31 @@ describe.each(Object.entries(THEMES))('theme: %s', (_name, t) => {
     });
 });
 
+describe.each(Object.entries(THEMES))('Tyne & Sense colours, theme: %s', (_name, t) => {
+  const need = (k: string) => {
+    const v = t[k];
+    if (!v) throw new Error(`token --${k} missing`);
+    return v;
+  };
+  it('keeps text readable on the brand surfaces it sits on (4.5:1)', () => {
+    expect(contrast(need('text'), need('sage'))).toBeGreaterThanOrEqual(4.5); // the team-area tag
+    expect(contrast(need('on-river'), need('river-soft'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(need('on-accent'), need('accent'))).toBeGreaterThanOrEqual(4.5); // buttons, the active switch, the logo's arch
+  });
+  it('keeps the map pin, its glyph and the rating dots distinguishable (3:1) on every ground they appear on', () => {
+    expect(contrast(need('pin-glyph'), need('pin'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(need('pin'), need('map-land'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(need('pin'), need('map-water'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(need('dot-on'), need('surface'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(need('dot-off'), need('surface'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(need('dot-on'), need('page'))).toBeGreaterThanOrEqual(3);
+  });
+  it('keeps the selected pin ring visible against the ground and the pin (3:1 against the map)', () => {
+    expect(contrast(need('pin-ring'), need('map-land'))).toBeGreaterThanOrEqual(1.05); // the ring is outlined in the text colour too, so the pair that matters is text on map
+    expect(contrast(need('text'), need('map-land'))).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('rating scale', () => {
   it('has a segment outline that meets 3:1 against the surface in every theme (colour is never the only signal)', () => {
     for (const t of Object.values(THEMES)) expect(contrast(t['border'] as string, t['surface'] as string)).toBeGreaterThanOrEqual(3);

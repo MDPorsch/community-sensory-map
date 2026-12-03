@@ -66,7 +66,7 @@ export function observationView(o: store.ObservationRow & Ratings) {
 // ---------------------------------------------------------------------------------------------
 
 const ATTRIBUTION = (date: string): string =>
-  `Sensory Map data, framework version ${FRAMEWORK_VERSION}, exported ${date}. Descriptions come from recorded visits, not guarantees. Official assessments and community reports are separate evidence sets and must not be combined. If you reuse this data, say where it came from and the date above.`;
+  `Tyne & Sense data, framework version ${FRAMEWORK_VERSION}, exported ${date}. Descriptions come from recorded visits, not guarantees. Official assessments and community reports are separate evidence sets and must not be combined. If you reuse this data, say where it came from and the date above.`;
 
 /** A CSV cell that cannot be read as a spreadsheet formula and is always quoted. */
 export function csvCell(v: unknown): string {

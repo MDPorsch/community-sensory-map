@@ -25,7 +25,7 @@ describe('without a confirmed partner', () => {
     it(`reads ${label} as "no partner" and the pages say so plainly`, () => {
       expect(config(value).partnerName).toBeNull();
       const text = page(value);
-      expect(text).toContain('Sensory Map is a pilot project.');
+      expect(text).toContain('Tyne &amp; Sense is a pilot project.');
       expect(text).toContain('It is a pilot project.');
       expect(text).toContain('will be confirmed before public contributions open.');
       expect(text).not.toMatch(/run with|pilot run with|confirmed by/i);
@@ -39,7 +39,7 @@ describe('without a confirmed partner', () => {
 describe('with a confirmed partner', () => {
   it('names it where it always did', () => {
     const text = page('Example Partner');
-    expect(text).toContain('Sensory Map is run with Example Partner.');
+    expect(text).toContain('Tyne &amp; Sense is run with Example Partner.');
     expect(text).toContain('It is a pilot run with Example Partner.');
     expect(text).toContain('confirmed before public contributions open by Example Partner.');
   });
