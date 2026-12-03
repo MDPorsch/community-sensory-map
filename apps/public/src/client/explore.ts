@@ -181,11 +181,28 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
     view = next;
     split.dataset['view'] = next;
     explore.dataset['view'] = next;
+    remember();
     btnMap?.setAttribute('aria-pressed', String(next === 'map'));
     btnList?.setAttribute('aria-pressed', String(next === 'list'));
     if (next === 'map') {
       map?.invalidate();
       if (map === null) void startMap();
+    }
+  };
+
+  // Coming back from a place page (Back, or a reload) returns to the same view: the chosen place, Map or List and where the map was
+  // looking. It is kept ONLY in this tab's history entry (history.state), so nothing is stored anywhere and nothing identifies anyone.
+  interface Remembered { selected: string | null; view: 'map' | 'list'; map: { lng: number; lat: number; zoom: number } | null }
+  const remembered = (): Remembered | null => {
+    const s = history.state as Partial<Remembered> | null;
+    return s && (s.view === 'map' || s.view === 'list') ? { selected: typeof s.selected === 'string' ? s.selected : null, view: s.view, map: s.map ?? null } : null;
+  };
+  let chosen: string | null = remembered()?.selected ?? null; // kept from the entry we came back to, until the visitor chooses something else
+  const remember = (): void => {
+    try {
+      history.replaceState({ selected: chosen, view, map: map ? map.getView() : (remembered()?.map ?? null) } satisfies Remembered, '');
+    } catch {
+      /* a browser that refuses is fine: the page simply opens fresh */
     }
   };
 
@@ -222,6 +239,8 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       else link?.removeAttribute('aria-current');
     }
     map?.select(id);
+    chosen = id;
+    remember();
     if (!id) {
       closePeek();
       return;
@@ -251,13 +270,23 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
     }
   }
 
+  const webglAvailable = (): boolean => {
+    try {
+      const c = document.createElement('canvas');
+      return c.getContext('webgl2') !== null || c.getContext('webgl') !== null;
+    } catch {
+      return false;
+    }
+  };
+
   let mapStarted = false;
   async function startMap(): Promise<void> {
     if (!mapPane || mapStarted) return;
     mapStarted = true;
     try {
       if (!window.SensoryMap) {
-        const gl = mapPane.dataset['engine'] === 'gl';
+        // The vector map needs WebGL; where a device cannot give it, the raster map (Leaflet) does the same job.
+        const gl = mapPane.dataset['engine'] === 'gl' && webglAvailable();
         await new Promise<void>((resolve, reject) => {
           const link = document.createElement('link');
           link.rel = 'stylesheet';
@@ -299,6 +328,13 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       wireTools(map);
       if (data) syncMap();
       map.invalidate();
+      const back = remembered();
+      if (back?.map) map.setView(back.map); // returning from a place page: look where it was looking
+      let moveTimer: number | undefined;
+      map.onMoved(() => {
+        window.clearTimeout(moveTimer);
+        moveTimer = window.setTimeout(remember, 300);
+      });
     } catch {
       mapStarted = false;
       map = null;
@@ -448,15 +484,18 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
       announceDrift(r);
       run(); // apply anything the browser restored into the form on back/forward
       if (map) syncMap();
+      const back = remembered();
+      if (back?.selected && cards.has(back.selected)) select(back.selected, true); // coming back from a place page: the same place is chosen
     } catch {
       recover(UNAVAILABLE);
     }
   };
 
   // ---- Start: open straight into the map when there is one, otherwise the list --------------------------------------
+  const back = remembered();
   if (mapPane) {
     void viewSwitch; // the switch is part of the server-rendered page, so nothing is revealed (and nothing shifts) when the script runs
-    setView('map');
+    setView(back?.view ?? 'map');
   }
   void load();
 }

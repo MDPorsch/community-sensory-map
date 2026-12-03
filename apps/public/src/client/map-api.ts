@@ -37,6 +37,11 @@ export interface MapApi {
   hillsAvailable: boolean;
   /** Turn the hills view on or off; returns whether it is now on. */
   setHills: (on: boolean) => boolean;
+  /** Where the map is looking, and a way back to it (kept only in this tab's history entry, so Back returns to the same view). */
+  getView: () => { lng: number; lat: number; zoom: number };
+  setView: (v: { lng: number; lat: number; zoom: number }) => void;
+  /** Called after the visitor moves or zooms the map. */
+  onMoved: (cb: () => void) => void;
 }
 
 declare global {

@@ -191,6 +191,16 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
     <p class="fine">The five dots show which levels were recorded, from the lowest on the left to the highest on the right. Several filled dots mean visits differed. The words are the information; the dots only repeat it.</p>
   </section>` : ''}
   ${byBand ? html`<section aria-labelledby="bands"><h2 id="bands" class="section-title">By time of day</h2>${byBand}<p class="fine">Number of ${ev.source === 'official' ? 'visits' : 'reports'} in brackets. A time of day with no ${ev.source === 'official' ? 'visits' : 'reports'} is left out, not assumed to be the same.</p></section>` : ''}
+</div>
+<aside class="profile-side" aria-label="Quiet space and facilities">
+  ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>Quiet space not confirmed</strong><span class="muted">${p.refuge_note || 'We have not found whether this place has one.'}</span></div></div>`}
+  <section class="sharebox" aria-labelledby="goodtoknow"><h2 id="goodtoknow">Good to know</h2>
+    ${present.length > 0 ? html`<ul class="chipset">${present.map((f) => html`<li>${icon('check', 16)}${FACILITY_LABELS[f.facility]}</li>`)}</ul>` : html`<p>No facilities are confirmed yet.</p>`}
+    ${unconfirmed > 0 ? html`<p class="small">${unconfirmed} not confirmed: that means nobody has checked, not that it is missing. The full list is under More detail.</p>` : ''}
+  </section>
+  <p class="small">${report}</p>
+</aside>
+<div class="profile-more">
   <h2 class="visually-hidden">More detail</h2>
   ${more('Scores and ratings', evidence.total_observations === 0
     ? html`<div class="empty"><p>No ratings are shown because nothing has been recorded for this place.</p></div>`
@@ -206,13 +216,5 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
 </dl>
 <p>${report}</p>`)}
   <p class="disclaimer">This describes what was observed on recorded visits. It is not a promise about what you will find, and it is not advice about what suits you.</p>
-</div>
-<aside class="profile-side" aria-label="Quiet space and facilities">
-  ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>Quiet space not confirmed</strong><span class="muted">${p.refuge_note || 'We have not found whether this place has one.'}</span></div></div>`}
-  <section class="sharebox" aria-labelledby="goodtoknow"><h2 id="goodtoknow">Good to know</h2>
-    ${present.length > 0 ? html`<ul class="chipset">${present.map((f) => html`<li>${icon('check', 16)}${FACILITY_LABELS[f.facility]}</li>`)}</ul>` : html`<p>No facilities are confirmed yet.</p>`}
-    ${unconfirmed > 0 ? html`<p class="small">${unconfirmed} not confirmed: that means nobody has checked, not that it is missing. The full list is under More detail.</p>` : ''}
-  </section>
-  <p class="small">${report}</p>
-</aside>`;
+</div>`;
 }

@@ -226,8 +226,16 @@ function create(container: HTMLElement, o: MapOptions): MapApi {
   new MutationObserver(restyle).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', restyle);
 
+  let movedCb: (() => void) | null = null;
+  map.on('moveend', () => movedCb?.());
+
   return {
     hillsAvailable,
+    getView: () => ({ lng: map.getCenter().lng, lat: map.getCenter().lat, zoom: map.getZoom() }),
+    setView: (v) => map.jumpTo({ center: [v.lng, v.lat], zoom: v.zoom }),
+    onMoved: (cb) => {
+      movedCb = cb;
+    },
     setPlaces(next) {
       for (const pin of pins.values()) pin.marker.remove();
       pins.clear();

@@ -234,7 +234,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: var(--s-2); display: flex;
 .prefs .lede { color: var(--muted); margin-bottom: var(--s-4); }
 .prefs details { background: none; border: 0; border-top: 1px solid var(--hair); border-radius: 0; margin: 0; padding: var(--s-2) 0 0; }
 .prefs summary { justify-content: space-between; }
-.prefs-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-2); }
+.prefs-actions { position: sticky; inset-block-end: calc(var(--s-5) * -1); display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: var(--s-2) calc(var(--s-5) * -1) calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); background: var(--surface); border-top: 1px solid var(--hair); }
 .fine { color: var(--muted); font-size: .9375rem; margin-block: var(--s-1) var(--s-4); }
 #result-count { color: var(--muted); margin: 0; font-size: .9375rem; }
 .panel { min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); }
@@ -272,8 +272,9 @@ legend { font-weight: 700; padding: 0; margin-bottom: var(--s-2); display: flex;
 /* Phone and tablet (below the split): view = map shows the map and the preview slot; view = list shows the list. */
 .explore[data-view="map"] .rail { display: none; }
 .explore[data-view="list"] .map-pane, .explore[data-view="list"] .peek-slot { display: none; }
-.explore .map { height: clamp(20rem, 62vh, 44rem); }
-@supports (height: 100dvh) { .explore .map { height: clamp(20rem, 62dvh, 44rem); } }
+/* Below the split the map fills what is left of the screen after the header, the toolbar and the preview slot, so the preview is on screen with the map. */
+.explore .map { height: clamp(18rem, calc(100vh - var(--banner-h) - var(--header-h) - 17.5rem), 44rem); }
+@supports (height: 100dvh) { .explore .map { height: clamp(18rem, calc(100dvh - var(--banner-h) - var(--header-h) - 17.5rem), 44rem); } }
 .map-pane { border-radius: var(--radius); }
 .no-js .map-pane, .no-js .peek-slot { display: none; }
 
@@ -369,7 +370,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: var(--s-2); display: flex;
 .profile-id .cta p { margin: 0; color: var(--muted); font-size: .9375rem; }
 .who { display: inline-flex; align-items: center; gap: var(--s-2); width: fit-content; margin: 0; padding: var(--s-1) var(--s-3); border-radius: var(--radius-xs); background: var(--subtle); color: var(--text); font-size: .9375rem; font-weight: 700; }
 .venue-source { margin: 0; font-size: .875rem; color: var(--muted); }
-.profile-main, .profile-side { grid-column: 1 / -1; display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
+.profile-main, .profile-side, .profile-more { grid-column: 1 / -1; display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
 .section-title { font-size: 1.375rem; margin: 0 0 var(--s-3); }
 .lead { font-size: 1.25rem; max-width: 40rem; margin: 0 0 var(--s-3); }
 .callout { display: flex; gap: var(--s-4); align-items: flex-start; padding: var(--s-4); border-radius: var(--radius); background: var(--subtle); }
@@ -434,9 +435,14 @@ summary { font-weight: 700; cursor: pointer; min-height: var(--target); display:
 @media (min-width: 64rem) {
   .profile-hero { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
   .profile-media { grid-column: 1 / span 7; } .profile-id { grid-column: 8 / span 5; }
-  .profile-main { grid-column: 1 / span 8; } .profile-side { grid-column: 9 / span 4; position: sticky; top: var(--s-4); }
+  .back-row { grid-row: 1; } .profile-hero { grid-row: 2; }
+  .profile-main { grid-column: 1 / span 8; grid-row: 3; } .profile-more { grid-column: 1 / span 8; grid-row: 4; }
+  .profile-side { grid-column: 9 / span 4; grid-row: 3 / span 2; position: sticky; top: var(--s-4); }
 }
-@media (min-width: 40rem) and (max-width: 63.9375rem) { .profile-main { grid-column: 1 / span 5; } .profile-side { grid-column: 6 / span 3; } }
+@media (min-width: 40rem) and (max-width: 63.9375rem) {
+  .back-row { grid-row: 1; } .profile-hero { grid-row: 2; }
+  .profile-main { grid-column: 1 / span 5; grid-row: 3; } .profile-more { grid-column: 1 / span 5; grid-row: 4; } .profile-side { grid-column: 6 / span 3; grid-row: 3 / span 2; }
+}
 
 /* ---- Share an experience, suggest, correct ------------------------------------------------------------------------- */
 .share { display: grid; gap: var(--s-4); align-content: start; }

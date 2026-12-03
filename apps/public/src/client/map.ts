@@ -76,7 +76,8 @@ function create(container: HTMLElement, o: MapOptions): MapApi {
   let failures = 0;
   let tiles: L.GridLayer;
   if (o.mode === 'maptiler') {
-    tiles = L.tileLayer(`https://api.maptiler.com/maps/${encodeURIComponent(o.style)}/{z}/{x}/{y}.png?key=${encodeURIComponent(o.key)}`, {
+    // 256 px tiles: one request unit each on MapTiler's free plan (the default 512 px tiles cost four).
+    tiles = L.tileLayer(`https://api.maptiler.com/maps/${encodeURIComponent(o.style)}/256/{z}/{x}/{y}.png?key=${encodeURIComponent(o.key)}`, {
       tileSize: 256, maxZoom: 18, attribution: MAPTILER_ATTRIBUTION, crossOrigin: 'anonymous',
     });
     tiles.on('tileerror', () => {
@@ -113,7 +114,14 @@ function create(container: HTMLElement, o: MapOptions): MapApi {
     });
   };
 
+  let movedCb: (() => void) | null = null;
+  map.on('moveend', () => movedCb?.());
   return {
+    getView: () => ({ lng: map.getCenter().lng, lat: map.getCenter().lat, zoom: map.getZoom() }),
+    setView: (v) => map.setView([v.lat, v.lng], v.zoom, { animate: false }),
+    onMoved: (cb) => {
+      movedCb = cb;
+    },
     hillsAvailable: false,
     setHills: () => false,
     zoomBy(delta) {

@@ -161,7 +161,7 @@ test.describe('the map is optional: its failure never blocks the list', () => {
     await openExplore(page);
     await expect(page.locator('#map-status')).toContainText('The map pictures could not load. The pins and the list still work.');
     expect(tileRequests.length).toBeGreaterThan(0);
-    expect(tileRequests[0]).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
+    expect(tileRequests[0]).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/256\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
     await expect(page.locator('#map .leaflet-marker-icon')).toHaveCount(10);
     expect(await page.locator('#results > li:not([hidden])').count()).toBe(10);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -341,5 +341,24 @@ test.describe('hostile data is inert text', () => {
     await page.locator('#insufficient > summary').click();
     await expect(page.locator('#insufficient-list')).toContainText('<img src=x onerror=alert(1)>');
     expect(await page.locator('#insufficient-list img').count()).toBe(0);
+  });
+});
+
+test.describe('coming back from a place page', () => {
+  test('returns to the same chosen place, the same view and where the map was looking, with nothing stored', async ({ page }) => {
+    await openExplore(page);
+    const pin = page.locator('#map .leaflet-marker-icon').first();
+    await pin.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#peek .place')).toHaveCount(1);
+    const chosen = await page.locator('#peek .place').getAttribute('data-id');
+    await page.locator('#peek h2 a').click();
+    await expect(page.locator('h1')).not.toHaveText('Explore the city, your way');
+    await page.goBack();
+    await expect(page.locator('#peek .place')).toHaveCount(1);
+    await expect(page.locator('#peek .place')).toHaveAttribute('data-id', chosen ?? '');
+    await expect(page.locator(`#results li.selected[data-id="${chosen}"]`)).toHaveCount(1);
+    const stored = await page.evaluate(() => ({ local: Object.keys(localStorage).filter((k) => k !== 'sm-theme'), session: Object.keys(sessionStorage), cookies: document.cookie }));
+    expect(stored).toEqual({ local: [], session: [], cookies: '' }); // the view is remembered in this tab's history entry only
   });
 });

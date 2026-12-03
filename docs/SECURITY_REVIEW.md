@@ -30,3 +30,19 @@ No critical or high finding open. Three defects found and **fixed** in this pass
 3. **Staff list as a secret** holds personal emails: set only through `npm run staging -- secrets`, from a file outside the repository.
 4. **A browser map key is visible to visitors by design;** it is restricted to the site address in MapTiler (`npm run check:maptiler` proves it).
 5. **No independent review.** Before any public launch: an independent security review, and rotating every staging credential rather than reusing it.
+
+## Local session token exposure (2 Dec 2026): what it was, what was done, what is left
+
+**What happened.** While checking for leftover test processes the agent ran `pgrep -fl <name>`. On macOS that prints each matching process's command line **and environment**, and every process started from a Claude Code session inherits that session's local messaging token (`CLAUDE_CODE_MESSAGING_TOKEN`). The token therefore appeared once in a tool result, in the session transcript on this computer. It is not a Cloudflare, MapTiler, Turnstile or GitHub credential, and none of those was in the listing.
+
+**What the token is.** A random, session-scoped value the Claude Code harness uses to message between the main session and its sub-agents on this machine. It is created when a session starts and is not issued by any service the project uses. It cannot be revoked or rotated from inside the session (there is no command for it).
+
+**Checked.** The token is not in the repository working tree or its git history (searched by value, file names only). No project file or log was written with it.
+
+**Done.**
+- A project guard (`.claude/settings.json` with `.claude/hooks/no-process-env-dump.sh`) now refuses, before they run, Bash commands that print process or shell environments: `pgrep` with `-l`/`-a`, `ps` with `-E`, `eww`/`ww` or `-o args|command`, `printenv`, a bare `env`, `set`, `export -p`, `declare -x`, `/proc/*/environ`, `kern.procargs`. `npm run proc [name]` is the safe alternative (names, ids, CPU and age only). `tests/unit/claude-guard.test.ts` proves what is refused and what stays allowed (32 cases).
+- The staging tooling already keeps secrets out of arguments and environments of child processes it reports (secrets travel on standard input; see the Turnstile and Keychain notes above).
+
+**Left for the owner (cannot be done from the session).** Restart the Claude Code session after this work: a new session has a new token, which retires the exposed one. Optionally remove the session transcript for 2 Dec 2026 (`~/.claude/projects/-Users-md/*.jsonl`), which holds the old value.
+
+**Also noticed.** Wrangler prints the staging Worker's plain-text variables (including the MapTiler key and the project mailbox) in its deploy output. They are public by design and were never written to the repository; the deploy output is not captured to a file by the tooling.

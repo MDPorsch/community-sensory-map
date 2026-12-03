@@ -65,7 +65,7 @@ test.describe('the vector map', () => {
     await expect(page.locator('#map-hills')).toBeHidden();
   });
 
-  test('without WebGL the page says so and shows the complete list', async ({ page }) => {
+  test('without WebGL the same page falls back to the raster map, with the same pins and the same list', async ({ page }) => {
     await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
@@ -74,8 +74,9 @@ test.describe('the vector map', () => {
       } as typeof original;
     });
     await page.goto('/?engine=gl');
-    await expect(page.locator('#map-status')).toContainText('The map could not load. The list shows every place.');
-    await expect(page.locator('#explore')).toHaveAttribute('data-view', 'list');
+    await expect(page.locator('#map.leaflet-container')).toBeVisible();
+    await expect(page.locator('#map .leaflet-marker-icon')).toHaveCount(10);
+    await expect(page.locator('#map-status')).toBeHidden();
     expect(await page.locator('#results > li:not([hidden])').count()).toBe(10);
   });
 

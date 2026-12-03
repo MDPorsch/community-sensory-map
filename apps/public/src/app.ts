@@ -91,7 +91,7 @@ function mapInfo(ctx: Ctx): MapInfo | null {
   // The renderer: Leaflet (raster tiles) or MapLibre GL (vector style, optional hills). MAP_ENGINE picks it; outside production
   // `?engine=gl` or `?engine=leaflet` overrides it so the two can be compared on the same page (docs/MAPPING.md).
   const asked = c.appEnv === 'production' ? null : ctx.url.searchParams.get('engine');
-  const configured = ctx.env['MAP_ENGINE'] === 'gl' ? 'gl' : 'leaflet';
+  const configured = ctx.env['MAP_ENGINE'] === 'leaflet' ? 'leaflet' : 'gl';
   const engine: 'leaflet' | 'gl' = asked === 'gl' || asked === 'leaflet' ? asked : configured;
   if (c.maptilerKey) return { mode: 'maptiler', key: c.maptilerKey, style: c.mapStyleId, bounds, engine };
   if (c.appEnv === 'local' || c.appEnv === 'test') return { mode: 'mock', key: '', style: c.mapStyleId, bounds, engine };

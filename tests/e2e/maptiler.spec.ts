@@ -27,7 +27,7 @@ test('tiles are requested in the configured style with the key, attribution is v
   await page.goto(`${server.base}/`);
   await expect(page.locator('#map .leaflet-tile-pane img').first()).toBeVisible();
   expect(requests.length).toBeGreaterThan(0);
-  for (const url of requests) expect(url).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
+  for (const url of requests) expect(url).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/256\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
   const attribution = page.locator('.leaflet-control-attribution');
   await expect(attribution).toContainText('MapTiler');
   await expect(attribution).toContainText('OpenStreetMap contributors');

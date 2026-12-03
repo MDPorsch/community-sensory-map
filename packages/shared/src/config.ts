@@ -136,7 +136,7 @@ export function parsePublicConfig(env: Record<string, unknown>): ConfigResult {
       privacyEmail,
       turnstileSiteKey: optional(env, 'TURNSTILE_SITE_KEY'),
       maptilerKey: optional(env, 'MAPTILER_KEY'),
-      mapStyleId: optional(env, 'MAP_STYLE_ID') ?? 'streets-v4',
+      mapStyleId: optional(env, 'MAP_STYLE_ID') ?? 'outdoor-v4',
       flags: {
         contributions: flagValues['ENABLE_CONTRIBUTIONS'] as boolean,
         suggestions: flagValues['ENABLE_SUGGESTIONS'] as boolean,
