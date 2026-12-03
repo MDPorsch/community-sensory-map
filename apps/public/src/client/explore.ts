@@ -48,7 +48,7 @@ if (form instanceof HTMLFormElement && list && count && noMatch && insufficient 
   };
   const hooks = (li: HTMLElement): HTMLElement[] => [
     ...Array.from(li.querySelectorAll<HTMLElement>('[data-line]')),
-    ...Array.from(li.querySelectorAll<HTMLElement>('[data-line] .t')),
+    ...Array.from(li.querySelectorAll<HTMLElement>('[data-line] .t, [data-line] .range')),
     ...Array.from(li.querySelectorAll<HTMLElement>('[data-role="note"], [data-role="note"] .t, [data-role="basis"]')),
   ];
   for (const li of originalOrder) {
