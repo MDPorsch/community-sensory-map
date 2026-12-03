@@ -50,13 +50,13 @@ describe('switched off by default (the committed configuration)', () => {
     expect((await fetch(`${closed.base}/contribute`)).status).toBe(404);
     const profile = await (await fetch(`${closed.base}/locations/${lib}`)).text();
     expect(profile).not.toContain('Share your experience');
-    expect(await (await fetch(`${closed.base}/`)).text()).not.toContain('Share an experience');
+    expect(await (await fetch(`${closed.base}/`)).text()).not.toContain('href="/contribute"');
   });
 });
 
 describe('the sharing pages (preview server)', () => {
   it('shows the nav link, the profile action and the form with every question skippable', async () => {
-    expect(await (await fetch(`${open.base}/`)).text()).toContain('Share an experience');
+    expect(await (await fetch(`${open.base}/`)).text()).toContain('href="/contribute"');
     expect(await (await fetch(`${open.base}/locations/${lib}`)).text()).toContain('/contribute/' + lib);
     const res = await fetch(`${open.base}/contribute/${lib}`);
     expect(res.status).toBe(200);

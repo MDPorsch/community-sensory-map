@@ -25,6 +25,7 @@ import { contributePage, contributePlacesPage } from './templates/contribute.ts'
 import { handleContribution, handleCorrection, handleSuggestion } from './intake.ts';
 import { correctionPage, suggestPage } from './templates/requests.ts';
 import { layout } from './templates/layout.ts';
+import type { PageWidth } from './templates/layout.ts';
 import { accessibilityPage, aboutPage, contactPage, guidePage, notFoundPage, privacyPage, unavailablePage } from './templates/pages.ts';
 import { profilePage } from './templates/profile.ts';
 
@@ -41,8 +42,8 @@ interface Ctx {
 /** Public list read model, kept for at most 60 seconds per isolate (see ttl-cache.ts for what it may hold). */
 const LIST_CACHE = new TtlCache<LocationCard[]>();
 
-function page(ctx: Ctx, status: number, title: string, path: string, main: SafeHtml, csp: CspOptions = {}, scripts: readonly string[] = []): Response {
-  const body = layout({ title, config: ctx.config, path, main, scripts });
+function page(ctx: Ctx, status: number, title: string, path: string, main: SafeHtml, csp: CspOptions = {}, scripts: readonly string[] = [], width: PageWidth = 'narrow'): Response {
+  const body = layout({ title, config: ctx.config, path, main, scripts, width });
   const headers = securityHeaders({
     ...csp,
     requestId: ctx.requestId,
@@ -83,11 +84,17 @@ async function listCards(ctx: Ctx): Promise<LocationCard[]> {
 }
 
 /** A real map needs a key; a clearly labelled placeholder map exists only in local and test; anywhere else there is no map. */
-function mapInfo(c: PublicConfig): MapInfo | null {
+function mapInfo(ctx: Ctx): MapInfo | null {
+  const c = ctx.config;
   const b = c.city.bounds;
   const bounds = [b.west, b.south, b.east, b.north] as const;
-  if (c.maptilerKey) return { mode: 'maptiler', key: c.maptilerKey, style: c.mapStyleId, bounds };
-  if (c.appEnv === 'local' || c.appEnv === 'test') return { mode: 'mock', key: '', style: c.mapStyleId, bounds };
+  // The renderer: Leaflet (raster tiles) or MapLibre GL (vector style, optional hills). MAP_ENGINE picks it; outside production
+  // `?engine=gl` or `?engine=leaflet` overrides it so the two can be compared on the same page (docs/MAPPING.md).
+  const asked = c.appEnv === 'production' ? null : ctx.url.searchParams.get('engine');
+  const configured = ctx.env['MAP_ENGINE'] === 'leaflet' ? 'leaflet' : 'gl';
+  const engine: 'leaflet' | 'gl' = asked === 'gl' || asked === 'leaflet' ? asked : configured;
+  if (c.maptilerKey) return { mode: 'maptiler', key: c.maptilerKey, style: c.mapStyleId, bounds, engine };
+  if (c.appEnv === 'local' || c.appEnv === 'test') return { mode: 'mock', key: '', style: c.mapStyleId, bounds, engine };
   return null;
 }
 
@@ -128,8 +135,8 @@ async function handleApi(ctx: Ctx, path: string): Promise<Response> {
 async function handlePage(ctx: Ctx, path: string): Promise<Response> {
   const c = ctx.config;
   if (path === '/') {
-    const map = mapInfo(c);
-    return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), { map, suggest: c.flags.suggestions }), { maptiler: map?.mode === 'maptiler' }, ['/assets/js/explore.js']);
+    const map = mapInfo(ctx);
+    return page(ctx, 200, 'Explore places', path, explorePage(await listCards(ctx), { map, suggest: c.flags.suggestions, demo: c.demo }), { maptiler: map?.mode === 'maptiler', glMap: map?.engine === 'gl' }, ['/assets/js/explore.js'], 'workspace');
   }
   if (path === '/contribute') {
     if (!c.flags.contributions) return page(ctx, 404, 'Page not found', path, notFoundPage());
@@ -143,7 +150,7 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
     if (!place) return page(ctx, 404, 'Page not found', path, notFoundPage());
     const day = today(c);
     const verification = c.turnstileSiteKey ? ({ mode: 'widget', siteKey: c.turnstileSiteKey } as const) : ({ mode: 'test' } as const);
-    return page(ctx, 200, 'Share your experience', path, contributePage({ place: { id, name: place.name }, today: day, yesterday: addDays(day, -1), verification }), { turnstile: verification.mode === 'widget' }, ['/assets/js/contribute.js']);
+    return page(ctx, 200, 'Share your experience', path, contributePage({ place: { id, name: place.name }, today: day, yesterday: addDays(day, -1), verification }), { turnstile: verification.mode === 'widget' }, ['/assets/js/contribute.js'], 'narrow');
   }
   if (path === '/suggest') {
     if (!c.flags.suggestions) return page(ctx, 404, 'Page not found', path, notFoundPage());
@@ -170,7 +177,7 @@ async function handlePage(ctx: Ctx, path: string): Promise<Response> {
     const data = isUuid(id) ? await loadProfileData(ctx.db, id, today(c)) : null;
     const profile = data ? buildProfile(data, today(c)) : null;
     if (!profile) return page(ctx, 404, 'Page not found', path, notFoundPage());
-    return page(ctx, 200, profile.name, path, profilePage(profile, { supportEmail: c.supportEmail, sharing: c.flags.contributions, corrections: c.flags.corrections }));
+    return page(ctx, 200, profile.name, path, profilePage(profile, { supportEmail: c.supportEmail, sharing: c.flags.contributions, corrections: c.flags.corrections, demo: c.demo }), {}, [], 'grid');
   }
   // Routes that arrive in later phases (map, forms, downloads) and anything unknown: neutral 404, no fake content.
   return page(ctx, 404, 'Page not found', path, notFoundPage());

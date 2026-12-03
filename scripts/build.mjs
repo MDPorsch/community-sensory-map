@@ -22,12 +22,19 @@ mkdirSync(at('dist/public/assets/vendor/leaflet'), { recursive: true });
 cpSync(at('node_modules/leaflet/dist/leaflet.css'), at('dist/public/assets/vendor/leaflet/leaflet.css'));
 cpSync(at('node_modules/leaflet/dist/images'), at('dist/public/assets/vendor/leaflet/images'), { recursive: true });
 
+// MapLibre's stylesheet and its worker (a separate file: the policy allows scripts and workers from this site only, never blobs),
+// self-hosted and loaded only when the vector map is opened.
+mkdirSync(at('dist/public/assets/vendor/maplibre'), { recursive: true });
+cpSync(at('node_modules/maplibre-gl/dist/maplibre-gl.css'), at('dist/public/assets/vendor/maplibre/maplibre-gl.css'));
+cpSync(at('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'), at('dist/public/assets/vendor/maplibre/maplibre-gl-worker.mjs'));
+
 await build({
   entryPoints: {
     theme: at('apps/public/src/client/theme.ts'),
     menu: at('apps/public/src/client/menu.ts'),
     explore: at('apps/public/src/client/explore.ts'),
     map: at('apps/public/src/client/map.ts'),
+    'map-gl': at('apps/public/src/client/map-gl.ts'),
     contribute: at('apps/public/src/client/contribute.ts'),
     request: at('apps/public/src/client/request.ts'),
   },

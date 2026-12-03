@@ -4,9 +4,7 @@
 // is required to use the product, and a tile failure only produces a message and a retry.
 import L from 'leaflet';
 import type { MapApi, MapOptions, MapPlace } from './map-api.ts';
-
-const PIN_SVG =
-  '<span class="pin-dot"><svg viewBox="-18 -40 36 42" aria-hidden="true" focusable="false"><path d="M0 0c-6-8-17-15-17-27a17 17 0 0 1 34 0c0 12-11 19-17 27z"/><circle cy="-27" r="6.5"/></svg></span>';
+import { pinElement } from './pins.ts';
 
 const css = (name: string, fallback: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
@@ -70,14 +68,16 @@ const MAPTILER_ATTRIBUTION =
 function create(container: HTMLElement, o: MapOptions): MapApi {
   const [west, south, east, north] = o.bounds;
   const bounds = L.latLngBounds([south, west], [north, east]);
-  const map = L.map(container, { minZoom: 8, maxZoom: 18, maxBounds: bounds.pad(0.5), maxBoundsViscosity: 1, keyboard: true, attributionControl: false });
+  const map = L.map(container, { minZoom: 8, maxZoom: 18, maxBounds: bounds.pad(0.5), maxBoundsViscosity: 1, keyboard: true, attributionControl: false, zoomControl: false });
   L.control.attribution({ prefix: false }).addTo(map);
   map.fitBounds(bounds);
+  document.getElementById('map-loading')?.setAttribute('hidden', ''); // Leaflet draws at once: nothing to wait for
 
   let failures = 0;
   let tiles: L.GridLayer;
   if (o.mode === 'maptiler') {
-    tiles = L.tileLayer(`https://api.maptiler.com/maps/${encodeURIComponent(o.style)}/{z}/{x}/{y}.png?key=${encodeURIComponent(o.key)}`, {
+    // 256 px tiles: one request unit each on MapTiler's free plan (the default 512 px tiles cost four).
+    tiles = L.tileLayer(`https://api.maptiler.com/maps/${encodeURIComponent(o.style)}/256/{z}/{x}/{y}.png?key=${encodeURIComponent(o.key)}`, {
       tileSize: 256, maxZoom: 18, attribution: MAPTILER_ATTRIBUTION, crossOrigin: 'anonymous',
     });
     tiles.on('tileerror', () => {
@@ -114,12 +114,29 @@ function create(container: HTMLElement, o: MapOptions): MapApi {
     });
   };
 
+  let movedCb: (() => void) | null = null;
+  map.on('moveend', () => movedCb?.());
   return {
+    getView: () => ({ lng: map.getCenter().lng, lat: map.getCenter().lat, zoom: map.getZoom() }),
+    setView: (v) => map.setView([v.lat, v.lng], v.zoom, { animate: false }),
+    onMoved: (cb) => {
+      movedCb = cb;
+    },
+    hillsAvailable: false,
+    setHills: () => false,
+    zoomBy(delta) {
+      map.setZoom(map.getZoom() + delta);
+    },
+    fit() {
+      const ids = [...markers.keys()].filter((id) => layer.hasLayer(markers.get(id) as L.Marker));
+      const pts = ids.map((id) => (markers.get(id) as L.Marker).getLatLng());
+      map.fitBounds(pts.length > 0 ? L.latLngBounds(pts) : bounds, { padding: [48, 48], maxZoom: 16 });
+    },
     setPlaces(places) {
       layer.clearLayers();
       markers.clear();
       for (const p of places) {
-        const m = L.marker([p.latitude, p.longitude], { icon: L.divIcon({ className: 'pin', html: PIN_SVG, iconSize: [28, 36], iconAnchor: [14, 34] }), keyboard: true, title: p.name, riseOnHover: true });
+        const m = L.marker([p.latitude, p.longitude], { icon: L.divIcon({ className: 'pin', html: pinElement(p.category), iconSize: [32, 40], iconAnchor: [16, 38] }), keyboard: true, title: p.name, riseOnHover: true });
         m.on('click', () => o.onSelect(p.id));
         m.addTo(layer);
         label(m, p);

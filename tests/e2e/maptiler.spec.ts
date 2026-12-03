@@ -21,13 +21,13 @@ test.afterAll(async () => {
 test('tiles are requested in the configured style with the key, attribution is visible, pins work, and axe is clean', async ({ page }) => {
   const requests: string[] = [];
   await page.route('https://api.maptiler.com/**', (route) => {
-    requests.push(route.request().url());
+    if (route.request().url().includes('/maps/')) requests.push(route.request().url()); // the MapTiler logo is requested too: not a tile
     return route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } });
   });
   await page.goto(`${server.base}/`);
   await expect(page.locator('#map .leaflet-tile-pane img').first()).toBeVisible();
   expect(requests.length).toBeGreaterThan(0);
-  for (const url of requests) expect(url).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
+  for (const url of requests) expect(url).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/256\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
   const attribution = page.locator('.leaflet-control-attribution');
   await expect(attribution).toContainText('MapTiler');
   await expect(attribution).toContainText('OpenStreetMap contributors');

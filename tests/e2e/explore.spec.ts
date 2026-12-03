@@ -38,7 +38,7 @@ test.describe('the home screen opens straight into the product', () => {
   });
 
   test('a short heading, a prominent search, Map and List, Preferences collapsed, the map, and concise cards', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Find a place. See what to expect.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore the city, your way');
     await expect(search(page)).toBeVisible();
     await expect(page.locator('#view-switch')).toBeVisible();
     await expect(page.locator('#view-map')).toHaveAttribute('aria-pressed', 'true');
@@ -150,18 +150,18 @@ test.describe('the map is optional: its failure never blocks the list', () => {
     await page.route('**/', async (route) => {
       if (route.request().resourceType() !== 'document') return route.continue();
       const res = await route.fetch();
-      const html = (await res.text()).replace('data-mode="mock" data-key=""', 'data-mode="maptiler" data-key="TEST-KEY-NOT-REAL"');
+      const html = (await res.text()).replace('data-mode="mock" data-engine="leaflet" data-key=""', 'data-mode="maptiler" data-engine="leaflet" data-key="TEST-KEY-NOT-REAL"');
       const csp = (res.headers()['content-security-policy'] ?? '').replace("img-src 'self' data:", "img-src 'self' data: https://api.maptiler.com");
       await route.fulfill({ response: res, body: html, headers: { ...res.headers(), 'content-security-policy': csp } });
     });
     await page.route('https://api.maptiler.com/**', (route) => {
-      tileRequests.push(route.request().url());
+      if (route.request().url().includes('/maps/')) tileRequests.push(route.request().url()); // the MapTiler logo is requested too: not a tile
       return route.abort();
     });
     await openExplore(page);
     await expect(page.locator('#map-status')).toContainText('The map pictures could not load. The pins and the list still work.');
     expect(tileRequests.length).toBeGreaterThan(0);
-    expect(tileRequests[0]).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
+    expect(tileRequests[0]).toMatch(/^https:\/\/api\.maptiler\.com\/maps\/streets-v4\/256\/\d+\/\d+\/\d+\.png\?key=TEST-KEY-NOT-REAL$/);
     await expect(page.locator('#map .leaflet-marker-icon')).toHaveCount(10);
     expect(await page.locator('#results > li:not([hidden])').count()).toBe(10);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -341,5 +341,24 @@ test.describe('hostile data is inert text', () => {
     await page.locator('#insufficient > summary').click();
     await expect(page.locator('#insufficient-list')).toContainText('<img src=x onerror=alert(1)>');
     expect(await page.locator('#insufficient-list img').count()).toBe(0);
+  });
+});
+
+test.describe('coming back from a place page', () => {
+  test('returns to the same chosen place, the same view and where the map was looking, with nothing stored', async ({ page }) => {
+    await openExplore(page);
+    const pin = page.locator('#map .leaflet-marker-icon').first();
+    await pin.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#peek .place')).toHaveCount(1);
+    const chosen = await page.locator('#peek .place').getAttribute('data-id');
+    await page.locator('#peek h2 a').click();
+    await expect(page.locator('h1')).not.toHaveText('Explore the city, your way');
+    await page.goBack();
+    await expect(page.locator('#peek .place')).toHaveCount(1);
+    await expect(page.locator('#peek .place')).toHaveAttribute('data-id', chosen ?? '');
+    await expect(page.locator(`#results li.selected[data-id="${chosen}"]`)).toHaveCount(1);
+    const stored = await page.evaluate(() => ({ local: Object.keys(localStorage).filter((k) => k !== 'sm-theme'), session: Object.keys(sessionStorage), cookies: document.cookie }));
+    expect(stored).toEqual({ local: [], session: [], cookies: '' }); // the view is remembered in this tab's history entry only
   });
 });

@@ -14,7 +14,7 @@ test.describe('what to expect comes first, in words', () => {
     await expect(page.locator('.lead')).toHaveText('Fictional summary: a large reading room and a smaller children area.');
     await expect(page.locator('.who')).toHaveText('Based on 2 visits by our team');
     await expect(page.locator('.callout', { hasText: 'Quiet space available' })).toBeVisible();
-    expect(await page.locator('.tile h3').allTextContents()).toEqual(['Sound', 'Sound pattern', 'Light', 'Light quality', 'Crowds', 'Smell', 'Visual activity', 'Leaving']);
+    expect(await page.locator('.row h3').allTextContents()).toEqual(['Sound', 'Light', 'Crowds', 'Sound pattern', 'Light quality', 'Smell', 'Visual activity', 'Leaving']); // the three main ones first, then the rest, each row with its five dots
     const expect_ = await page.locator('section[aria-labelledby="expect"]').innerText();
     expect(expect_).not.toMatch(/\bof 5\b|\d\.\d/); // no numbers in the first view
   });
@@ -40,8 +40,8 @@ test.describe('significant things are discoverable without reading a rating', ()
     const worth = page.locator('.callout.note');
     await expect(worth).toContainText('Worth knowing');
     expect(await worth.locator('li').allTextContents()).toEqual(['Unpredictable sounds recorded', 'Can be hard to leave recorded']);
-    await expect(page.locator('.tile', { hasText: 'Leaving' })).toContainText('Recorded as hard to leave quickly');
-    await expect(page.locator('.tile', { hasText: 'Smell' })).toContainText('noticeably scented');
+    await expect(page.locator('.row', { hasText: 'Leaving' })).toContainText('Recorded as hard to leave quickly');
+    await expect(page.locator('.row', { hasText: 'Smell' })).toContainText('noticeably scented');
   });
   test('nothing is called out where nothing significant was recorded', async ({ page }) => {
     await page.goto(profile('library'));
@@ -77,13 +77,14 @@ test.describe('detail lives in labelled, collapsed sections', () => {
   });
 });
 
-test.describe('one primary action, no photograph yet, unknown stays unknown', () => {
-  test('Share your experience is the only primary action; no image or placeholder is drawn', async ({ page }) => {
+test.describe('one primary action, honest pictures, unknown stays unknown', () => {
+  test('Share your experience is the only primary action; a place with no photograph shows a drawing that says it is a drawing', async ({ page }) => {
     await page.goto(profile('library'));
     await expect(page.locator('main .btn')).toHaveCount(1);
     await expect(page.locator('main .btn')).toHaveText('Share your experience');
-    expect(await page.locator('main img').count()).toBe(0);
-    await expect(page.getByText(/photo/i)).toHaveCount(0);
+    expect(await page.locator('main img').count()).toBe(0); // no photograph is licensed for a made-up place
+    await expect(page.locator('.profile-media svg.art')).toHaveCount(1);
+    await expect(page.locator('.profile-media figcaption')).toHaveText('A drawing of a kind of place, not a photograph of this venue.');
   });
   test('a place with no recorded information says so plainly and shows no ratings', async ({ page }) => {
     await page.goto(profile('leisure'));

@@ -32,7 +32,7 @@ ${CATEGORIES.map((def) => html`<section aria-labelledby="g-${def.id}"><h3 id="g-
 export function aboutPage(c: PublicConfig): SafeHtml {
   return html`<div class="prose">
 <h1>About</h1>
-<p>Sensory Map helps people anticipate sensory conditions such as sound, light and crowds before they visit a public place in ${c.city.name}. ${c.partnerName ? html`It is a pilot run with ${c.partnerName}.` : 'It is a pilot project.'}</p>
+<p>Tyne &amp; Sense helps people anticipate sensory conditions such as sound, light and crowds before they visit a public place in ${c.city.name}. ${c.partnerName ? html`It is a pilot run with ${c.partnerName}.` : 'It is a pilot project.'}</p>
 ${notice('Pilot status', 'This is a read-only pilot. Public contributions are not open yet, and nothing here has been independently audited.')}
 <h2>Method</h2>
 <p>Places are described with an eight-category framework. Official assessments need two visits on different days and at different times of day. See <a href="/guide">How ratings work</a>.</p>

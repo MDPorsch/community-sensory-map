@@ -33,20 +33,20 @@ export function signInPage(env: Record<string, unknown>, requestId: string): Res
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preview sign-in | Sensory Map team area</title>
+<title>Preview sign-in | Tyne &amp; Sense team area</title>
 <meta name="robots" content="noindex, nofollow">
 <style>
-:root { color-scheme: light dark; --page: #FBF7EE; --surface: #FFFDF8; --text: #25302A; --muted: #4B5950; --accent: #2F5D48; --on-accent: #fff; --border: #738577; --focus: #1B4F91; }
-@media (prefers-color-scheme: dark) { :root { --page: #161B17; --surface: #1F2621; --text: #E9EFE5; --muted: #B7C4BA; --accent: #9CC7A9; --on-accent: #14201A; --border: #7E9084; --focus: #8DB8F0; } }
+:root { color-scheme: light dark; --page: #F5F3EC; --surface: #FCFBF7; --text: #243630; --muted: #475A53; --accent: #214C46; --on-accent: #FCFBF7; --border: #6C7F77; --focus: #1B4F91; }
+@media (prefers-color-scheme: dark) { :root { --page: #0F1A17; --surface: #16231F; --text: #E7EEE9; --muted: #A9BBB2; --accent: #A9C8B7; --on-accent: #0F1A17; --border: #7F968C; --focus: #8DB8F0; } }
 body { margin: 0; background: var(--page); color: var(--text); font: 1.125rem/1.6 "Atkinson Hyperlegible", system-ui, sans-serif; }
 main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
 h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .75rem; }
 p { margin: 0 0 1rem; }
-.note { border: 2px solid var(--border); border-radius: 14px; padding: .75rem 1rem; background: var(--surface); }
+.note { border: 2px solid var(--border); border-radius: 10px; padding: .75rem 1rem; background: var(--surface); }
 ul { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .75rem; }
-li { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1rem 1.25rem; }
+li { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem; }
 li p { margin: 0 0 .75rem; color: var(--muted); font-size: 1rem; }
-button { font: inherit; font-weight: 700; min-height: 3rem; padding: .5rem 1.5rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+button { font: inherit; font-weight: 700; min-height: 3rem; padding: .5rem 1.5rem; border-radius: 10px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 </style>
 </head>

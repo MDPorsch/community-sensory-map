@@ -1,4 +1,4 @@
-/* Staff area additions to the Sensory Map design system (styles.css supplies tokens, type, buttons, chips, tables).
+/* Team area additions to the Tyne & Sense design system (styles.css supplies tokens, type, buttons, chips, tables).
    Same calm palette and generous space; plain words; nothing here relies on colour alone. */
 
 .staff-tag { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 .75rem; border-radius: 999px; background: var(--sage); color: var(--text); font-size: .875rem; font-weight: 700; }

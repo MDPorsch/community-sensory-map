@@ -29,7 +29,7 @@ for (const route of ROUTES) {
     test('has sound page structure', async ({ page }) => {
       await page.goto(route.path);
       expect(await page.locator('html').getAttribute('lang')).toBe('en-GB');
-      expect(await page.title()).toMatch(/ \| Sensory Map$/);
+      expect(await page.title()).toMatch(/ \| Tyne & Sense$/);
       expect(await page.locator('h1').count()).toBe(1);
       expect(await page.locator('main').count()).toBe(1);
       expect(await page.locator('header').count()).toBe(1);
@@ -90,7 +90,7 @@ test.describe('keyboard', () => {
       if (!info.shown) invisible.push(info.text);
     }
     expect(order[0]).toBe('Skip to main content');
-    expect(order.slice(1, 4)).toEqual(['Sensory Map', 'Explore', 'How it works']);
+    expect(order.slice(1, 4)).toEqual(['Tyne & Sense', 'Explore', 'How it works']);
     expect(invisible).toEqual([]); // no focus stops on invisible controls
   });
 

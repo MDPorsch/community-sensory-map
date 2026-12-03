@@ -279,6 +279,24 @@ test.describe('SM-003: failure recovery restores the complete server-rendered li
     });
   }
 
+  test('a failure after the evidence source changed puts back the range wording of every line, not only the main wording', async ({ page }) => {
+    await page.addInitScript(failOnce.writingTheCount);
+    await open(page);
+    const ranges = () => card(page, 'library').locator('[data-line] .range').allTextContents();
+    const before = await original(page);
+    const rangesBefore = await ranges();
+    expect(rangesBefore.some((r) => r !== '')).toBe(true); // the card shows a plain-language range to start with
+
+    // Choosing visitor reports re-describes the card, and the range wording changes with it.
+    await useSource(page, 'Visitor reports');
+    await expect.poll(ranges).not.toEqual(rangesBefore);
+
+    await page.evaluate(() => ((window as unknown as { __fail: string }).__fail = 'count'));
+    await search(page).fill('e');
+    await expectOriginalListRestored(page, before, /Filtering stopped working, so the full list of places is shown again below\./);
+    expect(await ranges()).toEqual(rangesBefore);
+  });
+
   test('without JavaScript the same full list is served (the baseline every recovery returns to)', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
     const page = await context.newPage();

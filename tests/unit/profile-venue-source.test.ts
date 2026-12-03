@@ -49,10 +49,10 @@ describe('the profile page', () => {
     expect(html).toContain('Facilities are checked by the project team');
     expect(html).toContain('Nothing has been recorded for this place yet.');
   });
-  it('draws no "No ... information yet" tiles for a place with nothing recorded, one calm line instead', () => {
+  it('draws no "No ... information yet" rows for a place with nothing recorded, one calm line instead', () => {
     for (const extras of [{ venue_url: null, venue_checked_on: null }, { venue_url: 'https://example.org/', venue_checked_on: '2026-12-01' }]) {
       const html = render(extras);
-      expect(html).not.toContain('class="tile');
+      expect(html).not.toContain('class="row');
       expect(html).not.toContain('No sound information yet');
       expect(html).toContain('Not yet assessed');
       expect((html.match(/No ratings are shown because nothing has been recorded/g) ?? []).length).toBe(1); // said once, inside the collapsed detail
@@ -60,6 +60,6 @@ describe('the profile page', () => {
   });
   it('still draws the tiles for a place with recorded evidence', () => {
     const html = render({ venue_url: null, venue_checked_on: null }, 'library');
-    expect(html).toContain('class="tile');
+    expect(html).toContain('class="row');
   });
 });

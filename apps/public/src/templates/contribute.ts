@@ -8,7 +8,7 @@ import { icon } from '../../../../packages/shared/src/icons.ts';
 import type { IconName } from '../../../../packages/shared/src/icons.ts';
 import { CATEGORIES, FRAMEWORK_VERSION } from '../../../../packages/shared/src/framework.ts';
 import type { CategoryId } from '../../../../packages/shared/src/framework.ts';
-import { disc } from './components.ts';
+import { disc, dots } from './components.ts';
 import { chevron } from './components.ts';
 
 interface Question {
@@ -35,8 +35,8 @@ function question(q: Question): SafeHtml {
   const def = CATEGORIES.find((c) => c.id === q.id);
   return html`<fieldset class="q" data-q="${q.id}"><legend>${disc(q.icon, 18)}${q.title}</legend>
   <div class="chips">
-    ${q.labels.map((label, i) => html`<label class="chip"><input type="radio" name="${q.id}" value="${String(i + 1)}" data-desc="${def?.anchors[(i + 1) as 1] ?? ''}"><span>${icon('check', 16, 'tick')}${label}</span></label>`)}
-    <label class="chip opt-skip"><input type="radio" name="${q.id}" value="" data-desc="" checked><span>${icon('check', 16, 'tick')}Not sure</span></label>
+    ${q.labels.map((label, i) => html`<label class="chip"><input type="radio" name="${q.id}" value="${String(i + 1)}" data-desc="${def?.anchors[(i + 1) as 1] ?? ''}"><span>${icon('check', 16, 'tick')}<span class="lbl">${label}</span>${dots(1 << i)}</span></label>`)}
+    <label class="chip opt-skip"><input type="radio" name="${q.id}" value="" data-desc="" checked><span>${icon('check', 16, 'tick')}<span class="lbl">Not sure</span></span></label>
   </div>
   <p class="help" data-help="${q.id}" aria-live="polite"></p>
 </fieldset>`;
@@ -54,7 +54,8 @@ export function contributePage(o: ContributeOptions): SafeHtml {
   return html`<div class="share">
 <a class="back" href="/locations/${o.place.id}">${icon('arrow-right', 18)}Back to ${o.place.name}</a>
 <h1>Share your experience of ${o.place.name}</h1>
-<p class="hint">A few quick questions about what it was like when you were there. Skip any you are not sure about. Nothing you share appears until a person has checked it.</p>
+<p class="hint">A few quick questions about what it was like when you were there. Skip any you are not sure about.</p>
+<ul class="steps" aria-label="What to expect"><li>${icon('clock', 16)} About a minute</li><li>${icon('check', 16)} Every question is optional</li><li>${icon('info', 16)} A person checks it before it appears</li></ul>
 <p class="no-js-only notice">Sharing needs JavaScript. If it is switched off, please <a href="/contact">contact us</a> instead.</p>
 <form id="share-form" class="js-only" novalidate data-location="${o.place.id}" data-today="${o.today}" data-yesterday="${o.yesterday}" data-framework="${FRAMEWORK_VERSION}" data-verify="${o.verification.mode}" data-sitekey="${o.verification.mode === 'widget' ? o.verification.siteKey : ''}">
   ${MAIN.map(question)}
@@ -84,7 +85,8 @@ export function contributePage(o: ContributeOptions): SafeHtml {
 </form>
 <div id="sent" class="sent" role="status" hidden tabindex="-1">
   <h2>Thank you</h2>
-  <p>Your experience has been sent. A person will check it before it appears, and it may take a little while.</p>
+  <p>Your experience has been sent.</p>
+  <ol class="progress" aria-label="What happens next"><li class="done"><span class="step-mark">${icon('check', 14)}</span><span><strong>Sent.</strong> We have it.</span></li><li><span class="step-mark">2</span><span><strong>A person checks it.</strong> This may take a little while.</span></li><li><span class="step-mark">3</span><span><strong>It appears on the place page</strong> once it has been checked, mixed in with other reports, never on its own.</span></li></ol>
   <p class="muted">Reference: <strong id="receipt"></strong> (it does not identify you).</p>
   <p><a class="btn secondary" href="/locations/${o.place.id}">Back to ${o.place.name}</a></p>
 </div>

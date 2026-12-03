@@ -20,6 +20,8 @@ export interface PublicConfig {
   maptilerKey: string | null;
   mapStyleId: string;
   flags: { contributions: boolean; suggestions: boolean; corrections: boolean; communityLocations: boolean };
+  /** A demonstration deployment: real places with SIMULATED observations. Never allowed in production (see parsePublicConfig). */
+  demo: boolean;
 }
 
 export type ConfigResult = { ok: true; config: PublicConfig } | { ok: false; problems: string[] };
@@ -105,6 +107,13 @@ export function parsePublicConfig(env: Record<string, unknown>): ConfigResult {
     flagValues[key] = f ?? false;
   }
 
+  // Demonstration mode shows simulated sensory observations on real places: it is refused outright in production, and anything
+  // other than the literal "true" or "false" is an error rather than a guess.
+  const demoRaw = env['DEMO_MODE'];
+  const demo = demoRaw === undefined || demoRaw === '' ? false : parseBooleanFlag(demoRaw);
+  if (demo === null) problems.push('DEMO_MODE must be the literal string "true" or "false"');
+  if (demo === true && appEnv === 'production') problems.push('DEMO_MODE cannot be switched on in production');
+
   const supportEmail = email(env, 'SUPPORT_EMAIL', problems);
   const privacyEmail = email(env, 'PRIVACY_EMAIL', problems);
 
@@ -127,13 +136,14 @@ export function parsePublicConfig(env: Record<string, unknown>): ConfigResult {
       privacyEmail,
       turnstileSiteKey: optional(env, 'TURNSTILE_SITE_KEY'),
       maptilerKey: optional(env, 'MAPTILER_KEY'),
-      mapStyleId: optional(env, 'MAP_STYLE_ID') ?? 'streets-v4',
+      mapStyleId: optional(env, 'MAP_STYLE_ID') ?? 'outdoor-v4',
       flags: {
         contributions: flagValues['ENABLE_CONTRIBUTIONS'] as boolean,
         suggestions: flagValues['ENABLE_SUGGESTIONS'] as boolean,
         corrections: flagValues['ENABLE_CORRECTIONS'] as boolean,
         communityLocations: flagValues['ENABLE_COMMUNITY_LOCATIONS'] as boolean,
       },
+      demo: demo === true,
     },
   };
 }
@@ -175,6 +185,8 @@ export interface AdminConfig {
    * the private key that signs the fictional staff). Refused outside local and test, where the real Access is required.
    */
   testAccess: { jwks: string; privateJwk: string | null } | null;
+  /** A demonstration deployment (simulated observations on real places): refused in production, as for the public Worker. */
+  demo: boolean;
 }
 
 export type AdminConfigResult = { ok: true; config: AdminConfig } | { ok: false; problems: string[] };
@@ -202,6 +214,11 @@ export function parseAdminConfig(env: Record<string, unknown>): AdminConfigResul
     if (f === null) problems.push(`${key} must be the literal string "true" or "false"`);
     flagValues[key] = f ?? false;
   }
+
+  const demoRaw = env['DEMO_MODE'];
+  const demo = demoRaw === undefined || demoRaw === '' ? false : parseBooleanFlag(demoRaw);
+  if (demo === null) problems.push('DEMO_MODE must be the literal string "true" or "false"');
+  if (demo === true && appEnv === 'production') problems.push('DEMO_MODE cannot be switched on in production');
 
   const issuer = optional(env, 'ACCESS_ISSUER') ?? '';
   const audience = optional(env, 'ACCESS_AUD') ?? '';
@@ -231,6 +248,7 @@ export function parseAdminConfig(env: Record<string, unknown>): AdminConfigResul
       },
       access: { issuer: issuer === '' ? 'https://test-access.invalid' : issuer, audience: audience === '' ? 'test-audience' : audience },
       testAccess: local && testJwks !== null ? { jwks: testJwks, privateJwk: testPrivate } : null,
+      demo: demo === true,
     },
   };
 }

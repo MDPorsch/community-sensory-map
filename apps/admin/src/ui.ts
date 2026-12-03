@@ -2,7 +2,8 @@
 // Plain words throughout. Every value is escaped by the html template; no inline script.
 import { html, raw } from '../../../packages/shared/src/html.ts';
 import type { SafeHtml } from '../../../packages/shared/src/html.ts';
-import { icon } from '../../../packages/shared/src/icons.ts';
+import { BRAND_NAME } from '../../../packages/shared/src/brand.ts';
+import { envBanner, headLinks, siteHeader } from '../../../packages/shared/src/chrome.ts';
 import { hasRole } from '../../../packages/shared/src/staff.ts';
 import type { Staff } from '../../../packages/shared/src/staff.ts';
 import type { AdminConfig } from '../../../packages/shared/src/config.ts';
@@ -40,52 +41,33 @@ const roleWords = (s: Staff): string => (hasRole(s, 'moderator') && hasRole(s, '
 
 export function shell(o: Shell): string {
   const testSignIn = o.config.testAccess !== null;
+  const banner = envBanner(o.config.appEnv, o.config.demo, 'team');
   const doc = html`<!doctype html>
 <html lang="en-GB" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${o.title} | Sensory Map team area</title>
+<title>${o.title} | ${BRAND_NAME} team area</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+${headLinks()}
 <link rel="stylesheet" href="/assets/css/styles.css">
 <link rel="stylesheet" href="/assets/css/admin.css">
 <script src="/assets/js/theme-init.js"></script>
 </head>
-<body>
+<body${banner ? ' class="has-banner"' : ''}>
 <a class="skip-link" href="#main">Skip to main content</a>
-${o.config.appEnv === 'staging' ? html`<p class="env-banner" role="note">Test version: this is the test team area, not the live service.</p>` : ''}
-<header class="site-header" id="site-header">
-  <div class="container">
-    <a class="brand" href="/"><span class="ico">${icon('leaf', 22)}</span><span>Sensory Map</span></a>
-    <span class="staff-tag">Team area</span>
-    <button type="button" class="btn secondary menu-toggle js-only" id="menu-toggle" aria-expanded="false" aria-controls="site-menu">${icon('menu', 20)}<span>Menu</span></button>
-    <div class="site-menu" id="site-menu">
-      <nav class="site-nav" aria-label="Main">
-        <ul>${navFor(o.staff).map((n) => raw(`<li><a href="${n.href}"${n.match(o.path) ? ' aria-current="page"' : ''}>${n.label}</a></li>`))}</ul>
-      </nav>
-      <div class="appearance js-only">
-        <label for="theme">Appearance</label>
-        <select id="theme" name="theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-          <option value="contrast">High contrast</option>
-        </select>
-      </div>
-    </div>
-  </div>
-</header>
+${banner ?? ''}
+${siteHeader(navFor(o.staff).map((n) => ({ href: n.href, label: n.label, current: n.match(o.path) })), 'Team area')}
 <main id="main" tabindex="-1">
-  <div class="container">
+  <div class="wrap">
 <noscript><div class="notice warn"><strong>This area needs JavaScript.</strong><p>Turn it on for this site to approve, save or publish anything. You can still read everything.</p></div></noscript>
 ${o.main}
   </div>
 </main>
 <footer class="site-footer">
-  <div class="container">
+  <div class="wrap">
     <div class="signed-in">Signed in as ${o.staff.email} (${roleWords(o.staff)}). ${testSignIn ? html`<form method="post" action="/__test/logout"><button class="linklike" type="submit">Sign out of this preview</button></form>` : html`<a href="/cdn-cgi/access/logout">Sign out</a>`}</div>
-    <p>This area is for the Sensory Map team. Nothing here is visible to the public until you publish it. Take care with anything personal: you only need what is shown on screen.</p>
+    <p>This area is for the Tyne & Sense team. Nothing here is visible to the public until you publish it. Take care with anything personal: you only need what is shown on screen.</p>
   </div>
 </footer>
 <script src="/assets/js/theme.js" defer></script>

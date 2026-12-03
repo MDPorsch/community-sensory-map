@@ -28,19 +28,25 @@
     "dev:admin": "npm run build --silent && wrangler dev --config apps/admin/wrangler.jsonc --persist-to .wrangler/state --port 8788",
     "test:e2e": "playwright test tests/e2e",
     "test:a11y": "playwright test tests/accessibility",
+    "test:visual": "VISUAL=1 playwright test tests/visual --project=chromium",
     "check:browser": "npm run test:e2e && npm run test:a11y",
     "docs:traceability": "node scripts/traceability.mjs --write",
     "docs:check": "node scripts/traceability.mjs",
     "docs:screenshots": "node scripts/screenshots.ts",
     "docs:screenshots:admin": "node scripts/screenshots-admin.ts",
+    "docs:screenshots:redesign": "node scripts/screenshots-redesign.mjs",
     "measure:d1": "node scripts/measure-d1.ts",
     "measure:cpu": "node scripts/measure-cpu.ts",
     "measure:payload": "node scripts/measure-payload.ts",
     "preview": "node scripts/preview.ts",
+    "demo": "node scripts/demo.ts",
     "staging": "node scripts/staging.ts",
     "staging:turnstile": "node scripts/staging-turnstile.ts",
     "staging:seed": "node scripts/staging-seed.ts",
     "pilot:inventory": "node scripts/pilot-inventory.ts",
+    "photos": "node scripts/photos.ts",
+    "proc": "bash scripts/proc.sh",
+    "measure:map": "node scripts/measure-map.mjs",
     "check:maptiler": "node scripts/check-maptiler.ts",
     "check:staging": "node scripts/check-staging.ts",
     "staging:cpu": "node scripts/summarise-tail.ts"
@@ -58,7 +64,8 @@
   },
   "dependencies": {
     "jose": "6.2.19",
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "maplibre-gl": "6.20.0"
   },
   "overrides": {
     "ws": "8.23.1"

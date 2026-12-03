@@ -12,7 +12,8 @@ const read = (p: string) => JSON.parse(readFileSync(resolve(import.meta.dirname,
 };
 
 /** Spec 02 runtime libraries (leaflet and jose are added when the map and admin auth are built). */
-const RUNTIME_ALLOWED = new Set(['zod', 'leaflet', 'jose']);
+// maplibre-gl: the vector map and the optional hills view (docs/MAPPING.md measures it against Leaflet; ADR-0008 records the decision).
+const RUNTIME_ALLOWED = new Set(['zod', 'leaflet', 'jose', 'maplibre-gl']);
 /** Spec 02 dev tools plus ADR-0005 additions (coverage, Node types) and spec 06's Playwright/axe. */
 const DEV_ALLOWED = new Set(['typescript', 'esbuild', 'wrangler', 'vitest', '@vitest/coverage-v8', '@types/node', '@types/leaflet', '@playwright/test', '@axe-core/playwright']);
 const FORBIDDEN = ['react', 'react-dom', 'next', 'vue', 'svelte', 'angular', '@angular/core', 'django', 'prisma', '@prisma/client', 'typeorm', 'sequelize', 'drizzle-orm', 'redis', 'ioredis', 'express', 'axios', 'google-analytics', '@vercel/analytics', 'posthog-js', 'stripe'];

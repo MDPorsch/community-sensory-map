@@ -36,6 +36,10 @@ export interface PlainLine {
   varies: boolean;
   /** For the three-band characteristics: which band, when it does not vary. Used to prove a match is shown truthfully. */
   bucket: Bucket | null;
+  /** The levels recorded, as a bitmask (bit r-1 for rating r): the five dots are drawn from this, never from an average. */
+  mask: number;
+  /** When the recorded levels differ, the range in words ("from quiet to loud"); otherwise null. */
+  range: string | null;
 }
 
 interface Lexicon {
@@ -82,17 +86,17 @@ export function describeMask(id: CategoryId, mask: number, tone: Tone): PlainLin
   const first = values[0];
   const last = values[values.length - 1];
   if (first === undefined || last === undefined) {
-    return { id, icon: lex.icon, label: lex.label, text: lex.none, known: false, tone: null, tentative: false, varies: false, bucket: null };
+    return { id, icon: lex.icon, label: lex.label, text: lex.none, known: false, tone: null, tentative: false, varies: false, bucket: null, mask: 0, range: null };
   }
   const base = { id, icon: lex.icon, label: lex.label, known: true, tone, tentative: tone === 'reported' };
   if (lex.levels) {
-    if (first === last) return { ...base, text: `${PREFIX[tone]}${lex.levels[first - 1]}`, varies: false, bucket: null };
-    return { ...base, text: lex.varies, varies: true, bucket: null };
+    if (first === last) return { ...base, text: `${PREFIX[tone]}${lex.levels[first - 1]}`, varies: false, bucket: null, mask, range: null };
+    return { ...base, text: lex.varies, varies: true, bucket: null, mask, range: `from ${lex.levels[first - 1]} to ${lex.levels[last - 1]}` };
   }
   const adj = lex.adj as Record<Bucket, string>;
   const varies = last - first >= 2 || bucketOf(first) !== bucketOf(last);
-  if (varies) return { ...base, text: lex.varies, varies: true, bucket: null };
-  return { ...base, text: `${PREFIX[tone]}${adj[bucketOf(first)]}`, varies: false, bucket: bucketOf(first) };
+  if (varies) return { ...base, text: lex.varies, varies: true, bucket: null, mask, range: `from ${adj[bucketOf(first)]} to ${adj[bucketOf(last)]}` };
+  return { ...base, text: `${PREFIX[tone]}${adj[bucketOf(first)]}`, varies: false, bucket: bucketOf(first), mask, range: null };
 }
 
 export interface ChosenEvidence {
@@ -153,8 +157,13 @@ export const bandWord = (b: Exclude<TimeBand, 'unknown'>): string => BAND_WORD[b
 export const bandName = (b: TimeBand): string => TIME_BAND_LABELS[b].split(' (')[0] as string;
 
 /** The one short line saying where the words come from; official and community are always named apart. */
-export function basisText(source: Source, observations: number, band: Exclude<TimeBand, 'unknown'> | null = null): string {
+export function basisText(source: Source, observations: number, band: Exclude<TimeBand, 'unknown'> | null = null, demo = false): string {
   if (observations === 0) return band ? `No ${source === 'official' ? 'visits by our team' : 'visitor reports'} for the ${bandWord(band)} yet` : 'Not yet assessed';
+  // In a demonstration deployment every observation is simulated, and the line says so in plain words.
+  if (demo) {
+    const sim = source === 'official' ? `Based on ${observations} simulated ${observations === 1 ? 'assessment' : 'assessments'}` : `Based on ${observations} simulated visitor ${observations === 1 ? 'report' : 'reports'}`;
+    return band ? `${sim}, ${bandWord(band)} only` : sim;
+  }
   const base = source === 'official' ? `Based on ${observations} ${observations === 1 ? 'visit' : 'visits'} by our team` : `Based on ${observations} visitor ${observations === 1 ? 'report' : 'reports'}`;
   return band ? `${base}, ${bandWord(band)} only` : base;
 }

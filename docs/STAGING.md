@@ -1,7 +1,7 @@
 # Staging: exact steps
 
 **Live now (2 Dec 2026):**
-- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 **real places** across Newcastle and Gateshead (the venues' own published information, nothing assessed; see [PILOT_PLACES.md](PILOT_PLACES.md)) on a **real map** (MapTiler *Dataviz Light*, a calm greyscale basemap; the key is restricted to this address), "Test version" banner, not indexed, visitor sending **off**.
+- **Public site:** `https://sensory-map-staging.<your-subdomain>.workers.dev`. 15 **real places** across Newcastle and Gateshead (the venues' own published information, nothing assessed; see [PILOT_PLACES.md](PILOT_PLACES.md)) on a **real map** (MapTiler *Outdoor v4* drawn by MapLibre, with an optional hills view; the key is restricted to this address; see [MAPPING.md](MAPPING.md)), the **Tyne & Sense** design ([DESIGN.md](DESIGN.md), [BRAND.md](BRAND.md)), licensed venue photographs ([PHOTOS.md](PHOTOS.md)), "Test version" banner, not indexed, visitor sending **off**.
 - **Team area:** `https://sensory-map-admin-staging.<your-subdomain>.workers.dev`, deployed but **dark**: without its Cloudflare Access values it refuses every request (503 "not configured", tested). Nothing is exposed while it waits.
 - In your Cloudflare account, and nothing else: the D1 database `sensory-map-staging`, the two Workers (free plan, workers.dev, no preview URLs) and the Turnstile widget `sensory-map-staging`. Production does not exist.
 
