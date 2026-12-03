@@ -54,16 +54,25 @@ const post = (path: string, body: unknown) => fetch(`${s.pub.base}${path}`, { me
 describe('the demonstration as a visitor sees it', () => {
   it('says what it is on every page, is not indexable, and shows the fifteen real places', async () => {
     const home = await (await fetch(`${s.pub.base}/`)).text();
-    expect(home).toContain('<strong>Demonstration.</strong> Real places, simulated sensory observations.');
+    expect(home).toContain('<strong>Demonstration version</strong> — real locations, simulated ratings and visitor experiences.');
     expect(home).toContain('noindex');
     expect((home.match(/<li class="place"/g) ?? []).length).toBe(15);
     expect(home).toContain('simulated');
     const profile = await (await fetch(`${s.pub.base}/locations/${baltic}`)).text();
-    expect(profile).toContain('<strong>Demonstration.</strong>');
+    expect(profile).toContain('<strong>Demonstration version</strong>');
     expect(profile).toMatch(/Based on \d+ simulated (assessments|visitor reports)/);
     expect(profile).toContain('Information from the venue, checked');
+    // Wherever evidence is shown (summary, time of day, each rating's source, the visits and the reports) it says simulated.
+    expect(profile).toContain('Simulated assessments');
+    expect(profile).toContain('Simulated visitor reports');
+    expect(profile).toContain('By time of day (simulated)');
+    expect(profile).toContain('nobody carried them out');
+    expect(profile).not.toMatch(/by a trained assessor\. Two visits/);
+    expect(profile).not.toMatch(/>Visitor reports: \d+ ratings?/);
+    expect(profile).not.toMatch(/officially verified|Officially verified/);
+    expect(profile).not.toContain('Official and visitor information');
     const team = await (await fetch(`${s.admin.base}/`, { headers: { 'cf-access-jwt-assertion': await s.signer.token(STAFF.moderator) } })).text();
-    expect(team).toContain('<strong>Demonstration.</strong>');
+    expect(team).toContain('<strong>Demonstration version</strong>');
     expect(team).toContain('This is the team area.');
   });
   it('is computed by the real aggregation: two structured assessments and a realistic spread of reports per place, never marked official', async () => {

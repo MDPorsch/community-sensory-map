@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORY_IDS } from '../../packages/shared/src/framework.ts';
 import { parseAdminConfig, parsePublicConfig } from '../../packages/shared/src/config.ts';
 import { DEMO_ID_PREFIX, DEMO_REQUEST_PREFIX, DEMO_STAFF_PREFIX, demoEvidence } from '../../scripts/lib/demo-evidence.ts';
-import { DEMO_DB_NAME, DEMO_GUARD_SQL, DEMO_SENTINEL, demoFixtures, demoResetBlockers, demoResetSql, demoSeedSql } from '../../scripts/lib/demo-seed.ts';
+import { DEMO_DB_NAME, DEMO_GUARD_SQL, DEMO_SENTINEL, STAGING_DB_NAME, STAGING_DEMO_GUARD_SQL, demoFixtures, demoResetBlockers, demoResetSql, demoSeedSql, stagingDemoBlockers, stagingDemoRemoveSql, stagingDemoSql } from '../../scripts/lib/demo-seed.ts';
 import { PILOT_ID_PREFIX, PILOT_PLACES, pilotFixtures, pilotId } from '../../scripts/lib/pilot-places.ts';
 
 const TODAY = '2026-12-03';
@@ -139,7 +139,7 @@ describe('the demonstration can only be reset where it is a demonstration', () =
     const reset = cli.slice(cli.indexOf("command === 'audit' || command === 'reset'"));
     expect(reset.slice(reset.indexOf('} else {'))).not.toMatch(/sensory-map-staging|sensory-map-prod/); // the reset branch never names another database
   });
-  it('is invisible to the staging command: staging can load only the real places', () => {
+  it('is invisible to the generic staging command: it can load only the real places (simulated rows go in only through `npm run demo -- staging`, guarded)', () => {
     const staging = read('scripts/staging.ts');
     expect(staging).not.toMatch(/demo/i);
   });
@@ -165,6 +165,56 @@ describe('a demonstration can never be switched on in production', () => {
     expect(p.ok && p.config.demo).toBe(false);
   });
   it('has no demonstration switch in any committed deployment configuration', () => {
+    for (const f of ['apps/public/wrangler.jsonc', 'apps/admin/wrangler.jsonc']) expect(read(f)).not.toMatch(/DEMO_MODE/);
+  });
+});
+
+describe('the hosted demonstration on the staging address (owner decision, 3 Dec 2026)', () => {
+  const sql = stagingDemoSql(TODAY);
+  const insertTables = [...sql.matchAll(/^INSERT INTO ([a-z_]+) /gm)].map((m) => m[1]);
+  it('adds approved observations only: the real places and their facts are never written, and nothing is left waiting in a moderation queue', () => {
+    expect(new Set(insertTables)).toEqual(new Set(['observations']));
+    expect(insertTables.length).toBe(ev.observations.filter((o) => o['status'] === 'approved').length);
+    expect(sql).not.toMatch(/INSERT INTO (locations|facilities|suggestions|corrections|moderation_log|intake_settings)/);
+    expect(sql).not.toMatch(/\bpending\b/);
+    expect(sql).not.toMatch(/DROP |ALTER |DELETE FROM (locations|facilities|intake_settings|moderation_log|rate_counters)/);
+  });
+  it('says it is simulated and staging-only, tags every row, and holds no contact detail', () => {
+    expect(sql).toMatch(/^-- SIMULATED RATINGS for the hosted demonstration/);
+    expect(sql).not.toMatch(/@[a-z0-9.-]+\.[a-z]{2,}/i);
+    const ids = [...sql.matchAll(/^INSERT INTO observations \([^)]*\) VALUES \('([^']+)'/gm)].map((m) => m[1] as string);
+    expect(ids.length).toBeGreaterThan(100);
+    expect(ids.every((i) => i.startsWith(DEMO_ID_PREFIX))).toBe(true);
+  });
+  it('can be run again (it first removes its own rows) and removed again, touching exactly the reserved prefix and nothing else', () => {
+    expect(sql.indexOf(stagingDemoRemoveSql())).toBeGreaterThan(0);
+    expect(sql.indexOf(stagingDemoRemoveSql())).toBeLessThan(sql.indexOf('INSERT INTO observations'));
+    const remove = stagingDemoRemoveSql();
+    expect(remove.split('\n')).toHaveLength(3);
+    for (const line of remove.split('\n')) expect(line).toMatch(new RegExp(`^DELETE FROM (observations|suggestions|corrections) WHERE id LIKE '${DEMO_ID_PREFIX}%';$`));
+  });
+  it('refuses unless the 15 real places are there and nothing genuine would be mixed with simulated rows', () => {
+    const ok = { pilot_places: 15, other_places: 0, other_observations: 0, other_suggestions: 0, other_corrections: 0 };
+    expect(stagingDemoBlockers(ok)).toEqual([]);
+    expect(stagingDemoBlockers({ ...ok, pilot_places: 14 })).toHaveLength(1);
+    expect(stagingDemoBlockers({ ...ok, other_places: 1 })).toHaveLength(1);
+    expect(stagingDemoBlockers({ ...ok, other_observations: 1, other_suggestions: 2, other_corrections: 3 })).toHaveLength(3);
+    expect(stagingDemoBlockers(undefined)).toEqual(['the database could not be read']);
+    expect(STAGING_DEMO_GUARD_SQL).toContain(PILOT_ID_PREFIX);
+    expect(STAGING_DEMO_GUARD_SQL).toContain(DEMO_ID_PREFIX);
+  });
+  it('is wired to the staging database only, after a backup, and only when the page will say simulated', () => {
+    expect(STAGING_DB_NAME).toBe('sensory-map-staging');
+    const cli = read('scripts/demo.ts');
+    const start = cli.indexOf("command === 'staging' || command === 'staging-remove'");
+    const branch = cli.slice(start, cli.indexOf("command === 'audit' || command === 'reset'"));
+    expect(branch).not.toMatch(/sensory-map-prod|DEMO_DB_NAME/);
+    expect(branch.indexOf("'d1', 'export'")).toBeGreaterThan(0);
+    expect(branch.indexOf("'d1', 'export'")).toBeLessThan(branch.indexOf('--file'));
+    expect(branch).toMatch(/DEMO_MODE=true is not set in staging\.env/);
+    expect(branch).toMatch(/refuseUnsafe\(\)/);
+  });
+  it('is switched on from staging.env only, for the generated staging configuration: no committed file has it, production can never get it', () => {
     for (const f of ['apps/public/wrangler.jsonc', 'apps/admin/wrangler.jsonc']) expect(read(f)).not.toMatch(/DEMO_MODE/);
   });
 });

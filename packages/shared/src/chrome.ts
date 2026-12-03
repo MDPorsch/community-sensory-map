@@ -10,7 +10,7 @@ export type EnvKind = 'production' | 'staging' | 'local' | 'test';
 /** One short line where the content is not the finished product. Null in production, and on a local or test run that is not a demonstration. */
 export function envBanner(env: EnvKind, demo: boolean, area: 'public' | 'team'): SafeHtml | null {
   const where = area === 'team' ? ' This is the team area.' : '';
-  if (demo) return html`<p class="env-banner" role="note">${icon('info', 16)}<span><strong>Demonstration.</strong> Real places, simulated sensory observations.${where}</span></p>`;
+  if (demo) return html`<p class="env-banner" role="note">${icon('info', 16)}<span><strong>Demonstration version</strong> — real locations, simulated ratings and visitor experiences.${where}</span></p>`;
   if (env === 'staging') {
     return area === 'team'
       ? html`<p class="env-banner" role="note">${icon('info', 16)}<span><strong>Test version.</strong> This is the test team area, not the live service.</span></p>`

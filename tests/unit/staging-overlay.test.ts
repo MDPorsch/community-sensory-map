@@ -111,6 +111,19 @@ describe('deploying the team area before its Access values exist', () => {
 });
 
 describe('laying the values over the configuration', () => {
+  it('switches the hosted demonstration on from staging.env only, in the generated staging block, never in production or the committed file', () => {
+    const vars = (c: Record<string, Json>, name: string) => (((c['env'] as Record<string, Json>)[name] as Record<string, Json>)['vars'] as Record<string, string>);
+    for (const which of ['public', 'admin'] as const) {
+      expect(vars(overlay(configs[which], full), 'staging')['DEMO_MODE']).toBeUndefined();
+      const on = overlay(configs[which], { ...full, DEMO_MODE: 'true' });
+      expect(vars(on, 'staging')['DEMO_MODE']).toBe('true');
+      expect(vars(on, 'staging')['APP_ENV']).toBe('staging');
+      expect(vars(on, 'production')['DEMO_MODE']).toBeUndefined();
+      expect(JSON.stringify(configs[which])).not.toMatch(/DEMO_MODE/);
+    }
+    expect(problems({ DEMO_MODE: 'true' })).toBe('');
+    expect(problems({ DEMO_MODE: 'yes' })).toMatch(/DEMO_MODE: must be exactly "true" or "false"/);
+  });
   it('fills the staging blocks of a COPY: the committed configuration is untouched', () => {
     const before = JSON.stringify(configs.public);
     const filled = overlay(configs.public, full);

@@ -34,24 +34,31 @@ type Profile = {
   midday: number;
   /** Share of reports that differ sharply from the usual picture (an event, a school group, quiet hours). */
   conflict: number;
+  /**
+   * A place whose visits agree: every report is detailed (all eight characteristics rated) and each rating stays inside the range
+   * (low 1-2, middle 3, high 4-5) of its usual level, though it still moves within that range across times and days. The product's
+   * filters only match a place when EVERY report agrees, so consistent places are what the preference filters can find; the others
+   * ("varies") are deliberately mixed and are, correctly, never matched by a narrow choice.
+   */
+  consistent?: boolean;
 };
 
 const PROFILES: Record<string, Profile> = {
-  'city-library': { base: B(2, 2, 2, 2, 2, 1, 2, 2), reports: 12, bands: [3, 4, 4, 1, 0], midday: 0.7, conflict: 0.08 },
-  laing: { base: B(2, 2, 2, 2, 2, 1, 3, 2), reports: 10, bands: [3, 4, 3, 0, 0], midday: 0.5, conflict: 0.1 },
-  'great-north-museum': { base: B(3, 3, 3, 3, 3, 1, 4, 3), reports: 11, bands: [2, 5, 3, 0, 0], midday: 1.1, conflict: 0.25 },
-  'discovery-museum': { base: B(3, 2, 3, 3, 3, 2, 4, 3), reports: 8, bands: [2, 4, 3, 0, 0], midday: 0.9, conflict: 0.2 },
+  'city-library': { base: B(2, 2, 2, 2, 2, 1, 2, 2), reports: 12, bands: [3, 4, 4, 1, 0], midday: 0.7, conflict: 0, consistent: true },
+  laing: { base: B(2, 2, 2, 2, 2, 1, 3, 2), reports: 10, bands: [3, 4, 3, 0, 0], midday: 0.5, conflict: 0, consistent: true },
+  'great-north-museum': { base: B(3, 3, 3, 3, 3, 1, 4, 3), reports: 11, bands: [2, 5, 3, 0, 0], midday: 1.1, conflict: 0.5 },
+  'discovery-museum': { base: B(3, 2, 3, 3, 3, 2, 4, 3), reports: 8, bands: [2, 4, 3, 0, 0], midday: 0.9, conflict: 0, consistent: true },
   'eldon-square': { base: B(4, 4, 4, 4, 4, 3, 4, 3), reports: 18, bands: [3, 5, 5, 2, 0], midday: 0.9, conflict: 0.3 },
   'grainger-market': { base: B(4, 3, 4, 3, 3, 4, 4, 3), reports: 16, bands: [3, 6, 4, 0, 0], midday: 0.8, conflict: 0.2 },
-  'central-station': { base: B(4, 4, 4, 5, 4, 3, 4, 3), reports: 20, bands: [4, 4, 4, 4, 1], midday: 0.5, conflict: 0.2 },
-  'exhibition-park': { base: B(2, 5, 2, 3, 1, 1, 2, 1), reports: 9, bands: [3, 3, 4, 1, 0], midday: 0.6, conflict: 0.3 },
-  'life-science-centre': { base: B(3, 3, 3, 3, 3, 1, 4, 3), reports: 6, bands: [1, 3, 2, 0, 0], midday: 1.0, conflict: 0.3 },
-  baltic: { base: B(2, 4, 2, 2, 4, 1, 3, 2), reports: 10, bands: [2, 4, 3, 1, 0], midday: 0.6, conflict: 0.1 },
-  glasshouse: { base: B(3, 3, 3, 3, 2, 1, 3, 3), reports: 8, bands: [1, 2, 2, 4, 1], midday: 0.3, conflict: 0.4 },
-  'gateshead-central-library': { base: B(2, 3, 1, 2, 3, 1, 2, 2), reports: 5, bands: [2, 2, 1, 0, 0], midday: 0.4, conflict: 0.05 },
-  'saltwell-park': { base: B(2, 5, 2, 3, 1, 1, 2, 1), reports: 9, bands: [3, 3, 4, 1, 0], midday: 0.6, conflict: 0.3 },
-  'gateshead-interchange': { base: B(4, 3, 4, 5, 4, 3, 3, 3), reports: 4, bands: [2, 1, 1, 0, 0], midday: 0.4, conflict: 0.25 },
-  shipley: { base: B(1, 2, 1, 1, 2, 1, 2, 1), reports: 4, bands: [1, 2, 1, 0, 0], midday: 0.2, conflict: 0 },
+  'central-station': { base: B(4, 4, 4, 5, 4, 3, 4, 3), reports: 20, bands: [4, 4, 4, 4, 1], midday: 0.5, conflict: 0, consistent: true },
+  'exhibition-park': { base: B(2, 5, 2, 3, 1, 1, 2, 1), reports: 9, bands: [3, 3, 4, 1, 0], midday: 0.6, conflict: 0, consistent: true },
+  'life-science-centre': { base: B(3, 3, 3, 3, 3, 1, 4, 4), reports: 6, bands: [1, 3, 2, 0, 0], midday: 1.0, conflict: 0, consistent: true },
+  baltic: { base: B(2, 4, 2, 2, 4, 1, 3, 2), reports: 10, bands: [2, 4, 3, 1, 0], midday: 0.6, conflict: 0, consistent: true },
+  glasshouse: { base: B(3, 3, 3, 3, 2, 1, 3, 3), reports: 8, bands: [1, 2, 2, 4, 1], midday: 0.9, conflict: 1.0 },
+  'gateshead-central-library': { base: B(2, 3, 1, 2, 3, 1, 2, 2), reports: 5, bands: [2, 2, 1, 0, 0], midday: 0.4, conflict: 0, consistent: true },
+  'saltwell-park': { base: B(2, 5, 2, 3, 1, 1, 2, 1), reports: 9, bands: [3, 3, 4, 1, 0], midday: 0.6, conflict: 0.6 },
+  'gateshead-interchange': { base: B(4, 3, 4, 5, 4, 4, 3, 3), reports: 5, bands: [2, 1, 1, 0, 0], midday: 0.4, conflict: 0, consistent: true },
+  shipley: { base: B(1, 2, 1, 1, 2, 1, 2, 1), reports: 4, bands: [1, 2, 1, 0, 0], midday: 0.2, conflict: 0, consistent: true },
 };
 
 const BAND_ORDER = ['morning', 'midday', 'afternoon', 'evening', 'late'] as const;
@@ -86,18 +93,28 @@ export function demoEvidence(today: string): FixtureSet {
   const names: Record<string, string> = {};
   const stamp = (date: string, hhmm = '11:00'): string => `${date}T${hhmm}:00Z`;
 
-  const ratingsFor = (p: Profile, band: TimeBand, r: () => number, detailed: boolean, spread: number): Record<Dim, RatingOrNull> => {
+  const ratingsFor = (p: Profile, band: TimeBand, r: () => number, detailed: boolean, spread: number, event: 'low' | 'high' | null = null): Record<Dim, RatingOrNull> => {
     const mid = band === 'midday' || band === 'afternoon' ? p.midday : band === 'morning' ? -p.midday * 0.5 : band === 'evening' ? p.midday * 0.3 : -0.2;
-    const sharp = r() < p.conflict * 0.6; // an event, a school group, a quiet hour: the opposite end of the usual picture
+    // An event, a school group, a quiet hour: the opposite end of the usual picture. A place with conflicts always has some, at fixed
+    // positions, so the demonstration never depends on chance for them; the rest are random.
+    const rolled = r() < p.conflict * 0.6;
+    const sharp: 'low' | 'high' | null = event ?? (rolled ? (p.base.sound >= 3 ? 'low' : 'high') : null);
     const out = {} as Record<Dim, RatingOrNull>;
     CATEGORY_IDS.forEach((c: CategoryId) => {
       const base = BASE_OF[c](p.base);
-      const timey = c === 'sound_level' || c === 'crowd_level' ? mid : c === 'sound_predictability' ? mid * 0.3 : 0;
+      // A consistent place keeps to one range (low, middle or high) but moves clearly inside it as the day goes on.
+      const amp = p.consistent === true ? 2 : 1;
+      const timey = (c === 'sound_level' || c === 'crowd_level' ? mid : c === 'sound_predictability' ? mid * 0.3 : 0) * amp;
       const subjective = c === 'lighting_quality' || c === 'smell' || c === 'visual_stimulation' ? 0.35 : 0;
       const noise = (r() + r() - 1) * (spread + subjective);
       let v = base + timey + noise;
-      if (sharp && (c === 'sound_level' || c === 'crowd_level')) v = base >= 3 ? 1.4 + r() : 4.4 + r() * 0.6;
-      out[c] = clamp(v);
+      if (sharp !== null && (c === 'sound_level' || c === 'crowd_level')) v = sharp === 'low' ? 1 + r() * 0.4 : 4.6 + r() * 0.4;
+      if (p.consistent === true) {
+        // stay inside the range of the usual level (low 1-2, middle 3, high 4-5)
+        const lo = base <= 2 ? 1 : base === 3 ? 3 : 4;
+        const hi = base <= 2 ? 2 : base === 3 ? 3 : 5;
+        out[c] = clamp(Math.max(lo, Math.min(hi, Math.round(v))));
+      } else out[c] = clamp(v);
     });
     if (detailed) return out;
     // A quick report answers the four main questions and may skip any of them.
@@ -150,8 +167,9 @@ export function demoEvidence(today: string): FixtureSet {
         }
       }
       const date = addDays(today, -(3 + Math.floor(r() * 190)));
-      const detailed = r() < 0.35;
-      const row = baseRow(locationId, date, band, ratingsFor(p, band, r, detailed, 0.4));
+      const detailed = r() < 0.35 || p.consistent === true;
+      const event = p.conflict > 0 ? (k % 10 === 1 ? 'low' : k % 10 === 6 ? 'high' : null) : null;
+      const row = baseRow(locationId, date, band, ratingsFor(p, band, r, detailed, 0.4, event));
       Object.assign(row, {
         source: 'community', mode: detailed ? 'detailed' : 'quick', status: 'approved', assessor_id: null, reviewer_id: `${DEMO_STAFF_PREFIX}reviewer-${1 + (k % 2)}`,
         reviewed_at: stamp(addDays(date, 1 + Math.floor(r() * 3))), review_reason: 'valid_observation',
