@@ -157,3 +157,17 @@ The 100 KB list budget holds raw up to about 150 places and compressed (how it i
 | Live site, desktop and phone | list shows exactly the 15 real places and no made-up one; 15 labelled markers, all inside the opening map view; real MapTiler tiles all loaded (9 of 9 desktop, 13 of 13 phone); attribution "MapTiler, OpenStreetMap contributors"; choosing each marker by keyboard selects its own place (15 of 15); no console errors; every profile loads with "Not yet assessed", no "No ... information yet" tiles, its own summary and the right venue line (date and link for 12, link only for 2, none for Saltwell Park) |
 | `npm run check:staging` | all 17 checks pass (the banner now says the information comes from the venues and nothing has been assessed) |
 | Found and fixed on the way | the "Test version" banner still said the places were made up; one request just after the deploy was answered by the previous version (edge propagation) and read "No information yet" |
+
+## Redesign (Tyne & Sense) and the demonstration (3 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Unit tests | 927 pass (new: demonstration evidence and its guards, collision grouping, colour contrast for the new palette in every appearance, photographs and brand assets, the process-environment guard with 32 cases) |
+| Integration tests | 223 pass in 19 files, including `demo-lifecycle`: the real stack with the demonstration data, a visitor's experience through the real endpoint (pending, then approved by a moderator and on the public page at once, with an audit row), a suggestion and a correction, the guarded reset restoring the demonstration exactly |
+| Browser tests | 926 pass on Chromium, Firefox and WebKit (end-to-end and axe): includes 21 geometry assertions (`layout.spec.ts`: list and map top and bottom edges within 1 px, the 24 px gap, a third to two thirds, shared header, gutter and footer edges on nine pages at nine widths, no sideways overflow, no overlapping controls, preferences moving nothing, the map not resizing with results) and 6 vector-map tests (Chromium) |
+| Visual regression | 15 baselines (`npm run test:visual`, Chromium on macOS, over the deterministic placeholder map), stable on a second run; compared only where a baseline exists |
+| Static checks | typecheck, lint (350 files), `verify-config`, traceability (253 requirements) and `npm audit` (0 vulnerabilities) pass |
+| Live, staging (deployed) | `npm run check:staging` 17 of 17; 43 live checks in real Chromium at desktop, tablet and phone sizes: the vector Outdoor v4 map, every one of the 15 places on it (own pin or inside a numbered group), pins plus group counts equal 15, groups open on request until the places stand alone, all MapTiler requests succeeded, attribution and logo shown, no console errors, and all 15 profiles load with their photograph, credit and source link (14) or a drawing labelled as one (Eldon Square) |
+| Demonstration audit | `npm run demo -- audit`: the staging database holds no demonstration row |
+| Measured (staging, real Chromium) | MapTiler request units a first load, desktop / phone: raster 512 px 140 / 60, vector 20 / 20; see docs/MAPPING.md for time, memory and the hills view |
+| Not done (needs people) | human co-design, screen-reader and real-phone testing, cognitive-accessibility review (docs/DESIGN.md, BLOCKERS B-23) |
