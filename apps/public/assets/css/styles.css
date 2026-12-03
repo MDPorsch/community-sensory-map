@@ -488,7 +488,8 @@ summary { font-weight: 700; cursor: pointer; min-height: var(--target); display:
   .chip input:checked + span, .switch button[aria-pressed="true"] { outline: 2px solid Highlight; }
   :focus-visible { outline-color: Highlight; }
   .btn, .btn.secondary { forced-color-adjust: none; background: ButtonFace; color: ButtonText; border-color: ButtonText; }
-  .prefs-btn .count, .switch button[aria-pressed="true"], .map-tools .tool[aria-pressed="true"], .skip-link, .progress li.done .step-mark { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  /* A chosen state is an inverted pair (text colour as the fill, page colour as the text): it always has the maximum contrast the person's palette allows, which a Highlight pair does not (WebKit's default Highlight with white text is only 3.77:1). The Highlight outline above still marks it. */
+  .prefs-btn .count, .switch button[aria-pressed="true"], .map-tools .tool[aria-pressed="true"], .skip-link, .progress li.done .step-mark { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
   .cluster-dot { forced-color-adjust: none; background: Canvas; color: CanvasText; border-color: CanvasText; }
   .pin-body { forced-color-adjust: none; fill: Highlight; stroke: Canvas; } .pin-glyph { forced-color-adjust: none; stroke: HighlightText; }
   .mark-tile { fill: Canvas; stroke: CanvasText; } .mark-arch, .mark-arch2, .mark-river { stroke: CanvasText; } .mark-dot { fill: Highlight; }
