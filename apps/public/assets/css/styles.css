@@ -531,3 +531,13 @@ svg.art .a-sun { fill: var(--sand); }
 .maplibregl-ctrl-bottom-right { z-index: 3; }
 .leaflet-control-attribution { background: var(--surface) !important; color: var(--muted) !important; font-size: .75rem; }
 .leaflet-control-attribution a { color: var(--accent) !important; }
+
+/* The narrowest phones (320 px): the brand and the Menu button share one row, and the two toolbar controls fit side by side. */
+@media (max-width: 22.5rem) {
+  .brand { gap: var(--s-2); }
+  .brand .word { font-size: 1.0625rem; }
+  .site-header .menu-toggle { padding-inline: var(--s-3); gap: var(--s-1); }
+  .switch button { padding-inline: var(--s-2); }
+  .prefs-btn { padding-inline: var(--s-2); gap: var(--s-1); }
+  .prefs-btn .chev { display: none; }
+}
