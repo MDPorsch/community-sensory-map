@@ -42,7 +42,7 @@ function ratingsTable(visitRatings: LocationProfile['official_visits'][number]['
   })}</tbody></table></div>`;
 }
 
-function visitsSection(p: LocationProfile): SafeHtml {
+function visitsSection(p: LocationProfile, demo = false): SafeHtml {
   if (p.verification !== 'official' && p.official_visits.length === 0) return html``;
   const current = p.official_visits.filter((v) => !v.historical);
   const historical = p.official_visits.filter((v) => v.historical);
@@ -55,19 +55,19 @@ function visitsSection(p: LocationProfile): SafeHtml {
     ${ratingsTable(v.ratings)}
   </article>`;
   };
-  return html`<p>Each visit is a separate dated observation by a trained assessor. Two visits show what was seen on those days; they do not show a trend or the best time to go.</p>
+  return html`<p>${demo ? 'Simulated: the assessments below were made up for this demonstration and nobody carried them out. Each is a separate dated observation. Two visits show what would have been seen on those days; they do not show a trend or the best time to go.' : 'Each visit is a separate dated observation by a trained assessor. Two visits show what was seen on those days; they do not show a trend or the best time to go.'}</p>
   ${p.official_visits_total > p.official_visits.length ? html`<p>Showing ${p.official_visits.length} of ${p.official_visits_total} visits.</p>` : ''}
   ${current.length > 0 ? html`<div>${current.map((v) => visit(v, 3))}</div>` : html`<div class="empty"><p>No visits by our team in the last 365 days.</p></div>`}
   ${historical.length > 0 ? html`<h3>Earlier visits (history, not current evidence)</h3><div>${historical.map((v) => visit(v, 4))}</div>` : ''}`;
 }
 
-function communitySection(p: LocationProfile): SafeHtml {
+function communitySection(p: LocationProfile, demo = false): SafeHtml {
   const c = p.community;
   if (c.total_observations === 0) return html`<div class="empty"><p>No approved visitor reports in the last 365 days.</p></div>`;
   const bandsWithData = TIME_BANDS.filter((b) => p.community_by_band[b].total > 0);
-  return html`<p>${pluralize(c.total_observations, 'approved report', 'approved reports')} in the last 365 days; newest visit ${c.latest_observed ? formatDateLong(c.latest_observed) : 'unknown'}. ${EVIDENCE_VOLUME_TEXT[evidenceVolume(c.total_observations)]}. This describes the amount of information, not how reliable it is. A report is one visit, not one person.</p>
+  return html`<p>${demo ? 'Simulated: ' : ''}${pluralize(c.total_observations, 'approved report', 'approved reports')} in the last 365 days; newest visit ${c.latest_observed ? formatDateLong(c.latest_observed) : 'unknown'}. ${EVIDENCE_VOLUME_TEXT[evidenceVolume(c.total_observations)]}. This describes the amount of information, not how reliable it is. A report is one visit, not one person.</p>
   <div class="table-scroll"><table>
-    <caption>How reports rated each category (number of reports giving each rating)</caption>
+    <caption>How ${demo ? 'simulated ' : ''}reports rated each category (number of reports giving each rating)</caption>
     <thead><tr><th scope="col">Category</th><th scope="col">Rated</th><th scope="col">Not assessed</th><th scope="col">Middle</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th></tr></thead>
     <tbody>${CATEGORIES.map((def) => {
       const d = c.overall[def.id];
@@ -145,6 +145,7 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
   const ev = chooseEvidence(p, DEFAULT_CHOICE);
   const evidence = ev.source === 'official' ? p.official : p.community;
   const srcName = ev.source === 'official' ? 'Our team' : 'Visitor reports';
+  const srcLabel = o.demo === true ? (ev.source === 'official' ? 'Simulated assessments' : 'Simulated visitor reports') : srcName;
   const lines = plainLines(ev, PLAIN_IDS);
   const notes = significantNotes(ev);
   const refuge = refugeLine(p);
@@ -190,7 +191,7 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
     ${others.some((l) => l.known) ? html`<h3 class="small muted">And also</h3><ul class="rows quiet">${others.filter((l) => l.known).map(senseRow)}</ul>` : ''}
     <p class="fine">The five dots show which levels were recorded, from the lowest on the left to the highest on the right. Several filled dots mean visits differed. The words are the information; the dots only repeat it.</p>
   </section>` : ''}
-  ${byBand ? html`<section aria-labelledby="bands"><h2 id="bands" class="section-title">By time of day</h2>${byBand}<p class="fine">Number of ${ev.source === 'official' ? 'visits' : 'reports'} in brackets. A time of day with no ${ev.source === 'official' ? 'visits' : 'reports'} is left out, not assumed to be the same.</p></section>` : ''}
+  ${byBand ? html`<section aria-labelledby="bands"><h2 id="bands" class="section-title">By time of day${o.demo === true ? ' (simulated)' : ''}</h2>${byBand}<p class="fine">Number of ${ev.source === 'official' ? 'visits' : 'reports'} in brackets. A time of day with no ${ev.source === 'official' ? 'visits' : 'reports'} is left out, not assumed to be the same.</p></section>` : ''}
 </div>
 <aside class="profile-side" aria-label="Quiet space and facilities">
   ${refuge ? html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>${refuge}</strong>${p.refuge_note ? html`<span class="muted">${p.refuge_note}</span>` : ''}</div></div>` : html`<div class="callout"><span class="ico">${icon('leaf', 22)}</span><div><strong>Quiet space not confirmed</strong><span class="muted">${p.refuge_note || 'We have not found whether this place has one.'}</span></div></div>`}
@@ -204,9 +205,9 @@ export function profilePage(p: LocationProfile, o: ProfileOptions): SafeHtml {
   <h2 class="visually-hidden">More detail</h2>
   ${more('Scores and ratings', evidence.total_observations === 0
     ? html`<div class="empty"><p>No ratings are shown because nothing has been recorded for this place.</p></div>`
-    : html`<p class="muted small">These summaries use ${srcName === 'Our team' ? 'visits by our team' : 'visitor reports'} from the last 365 days. Official and visitor information are never combined. A higher or lower number is not better or worse: it describes what was observed.</p>${CATEGORIES.map((def) => dimensionSection(def, evidence.overall[def.id], srcName))}`)}
-  ${p.verification === 'official' || p.official_visits.length > 0 ? more('Visits and assessments', visitsSection(p)) : ''}
-  ${more('Visitor reports', communitySection(p))}
+    : html`<p class="muted small">These summaries use ${o.demo === true ? 'simulated ' : ''}${srcName === 'Our team' ? 'visits by our team' : 'visitor reports'} from the last 365 days. ${o.demo === true ? 'Simulated team assessments and simulated visitor reports are never combined.' : 'Official and visitor information are never combined.'} A higher or lower number is not better or worse: it describes what was observed.</p>${CATEGORIES.map((def) => dimensionSection(def, evidence.overall[def.id], srcLabel))}`)}
+  ${p.verification === 'official' || p.official_visits.length > 0 ? more(o.demo === true ? 'Simulated assessments' : 'Visits and assessments', visitsSection(p, o.demo === true)) : ''}
+  ${more(o.demo === true ? 'Simulated visitor reports' : 'Visitor reports', communitySection(p, o.demo === true))}
   ${more('Facilities and quiet space', facilitiesSection(p))}
   ${more('About this information', html`<p>${o.demo ? 'In this demonstration every rating, report and assessment is simulated. The place, its address, summary, quiet space and facilities are real and come from the venue\'s own published information. ' : ''}${read ? 'Ratings come from recorded visits, and conditions change. The summary, quiet space and facilities for this place come from the venue\'s own published information, not from our visits.' : 'Descriptions come from recorded visits, not from the venue, and conditions change.'} Our team's visits are two separate assessments by trained assessors; visitor reports are checked by a moderator and are shown separately, never averaged together. <a href="/guide">How ratings work</a></p>
 <dl class="facts">

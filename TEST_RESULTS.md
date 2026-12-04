@@ -171,3 +171,18 @@ The 100 KB list budget holds raw up to about 150 places and compressed (how it i
 | Demonstration audit | `npm run demo -- audit`: the staging database holds no demonstration row |
 | Measured (staging, real Chromium) | MapTiler request units a first load, desktop / phone: raster 512 px 140 / 60, vector 20 / 20; see docs/MAPPING.md for time, memory and the hills view |
 | Not done (needs people) | human co-design, screen-reader and real-phone testing, cognitive-accessibility review (docs/DESIGN.md, BLOCKERS B-23) |
+
+## Hosted demonstration on the staging address (3 Dec 2026, branch `feat/hosted-demo`)
+
+Simulated ratings on the 15 real places, published on the existing public staging address by the owner's decision (ADR-0009). Everything below was run against the deployed site, except the gates.
+
+| What | How | Result |
+|---|---|---|
+| Gates | `npm run check` (config, lint, docs, typecheck, unit with coverage, integration) | exit 0: 934 unit, 223 integration |
+| Staging checks | `npm run check:staging` | 18 of 18 (adds: the profile says "simulated" and carries the demonstration banner); team area 503 for every signed-out request; the contribution endpoint refuses (sending off) |
+| Live browser run, desktop 1440, tablet 768, phone 390 | a script against the deployed site, in Chromium, WebKit and Firefox | **126 of 126 in each engine**: the exact notice is visible; the vector Outdoor map is the engine and every MapTiler request succeeded; 15 places listed and 15 pins (pins plus group counts); every card shows ratings from the database and says "simulated" (15 of 15; 11 different evidence lines); search narrows list and pins together; every sound, light, crowd, sound-pattern, light-quality, smell, visual-activity and leaving choice used returns a non-empty, smaller set and the pins agree (counts differ: 1 to 6 of 15); source and time-of-day choices change the evidence wording to "simulated visitor reports" or "simulated assessments"; no console errors |
+| Profiles, all 15 | the same run, in a 390 px browser | eight characteristics, the banner, "Simulated assessments", "Simulated visitor reports", "By time of day (simulated)", nothing claims official verification |
+| Sharing | the same run | the share page answers 404 and there is no Share link while live submissions are off |
+| Worker CPU on staging | `wrangler tail` while requesting every page, paced (51 events captured of 54 requests) | median 4 ms, 95th percentile 6 ms; places 4 ms median, highest 9 ms; list API median 1 ms; the home page median 6 ms with one cold first request at 24 ms. 1 of 51 over the free plan's 10 ms limit, none failed. An earlier unpaced run captured only 11 events (tail samples fast bursts): median 3 ms, highest 5 ms |
+
+Not done, and not claimable from automation: human testing with assistive technology, real devices, and any cognitive-accessibility review. Screenshots from the deployed site: `docs/screenshots/hosted-demo/`.

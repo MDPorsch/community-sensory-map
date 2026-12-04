@@ -7,6 +7,9 @@
 
 **Still to come (you, when ready):** the Access issuer and AUD, the staff list, and an Access application on the public staging address for invited testers. Until the team area is configured, places and reviews cannot be changed (there is nobody to sign in), so testers see the venue-published information and no assessments. Visitor sending stays off until the public address is behind Access and `npm run check:staging` has verified it (the tooling refuses otherwise).
 
+## The hosted demonstration (simulated ratings, owner decision 3 Dec 2026)
+The public staging address shows the 15 real places with **simulated** ratings, labelled on every page (ADR-0009, docs/DEMO.md). It needs `DEMO_MODE=true` in `staging.env`, then `npm run staging -- deploy public --yes` and `npm run demo -- staging --yes` (guarded, backs up first). `npm run demo -- staging-remove --yes` takes it away again. The team area stays dark and live submissions stay off.
+
 ## Giving the team area its Access values (when you have them)
 
 1. Put `ACCESS_ISSUER=https://<team>.cloudflareaccess.com` and `ACCESS_AUD=<the application's audience tag>` in `staging.env`.

@@ -35,7 +35,7 @@ export function parseEnvFile(text: string): Record<string, string> {
 export function checkValues(values: Record<string, string>, configs: Record<Which, Record<string, Json>>, mayBeEmpty: readonly string[] = []): Issue[] {
   const issues: Issue[] = [];
   const add = (key: string, message: string): void => void issues.push({ where: 'staging.env', message: `${key}: ${message}` });
-  const known = new Set<string>(ACCOUNT_KEYS);
+  const known = new Set<string>([...ACCOUNT_KEYS, 'DEMO_MODE']); // DEMO_MODE exists only here, never in a committed file (see overlay)
   for (const which of ['public', 'admin'] as const) for (const k of Object.keys(obj(obj(obj(configs[which]['env'])['staging'])['vars']))) known.add(k);
   for (const [k, v] of Object.entries(values)) {
     if (SECRET_KEY.test(k)) add(k, 'looks like a secret. Secrets never go in this file: set them with `wrangler secret put`.');
@@ -43,7 +43,7 @@ export function checkValues(values: Record<string, string>, configs: Record<Whic
     else if (!known.has(k)) add(k, 'is not a setting of either staging Worker.');
     if (v === '' && !['TURNSTILE_SITE_KEY', 'MAPTILER_KEY', 'SUPPORT_EMAIL', 'PRIVACY_EMAIL', 'PARTNER_NAME', ...mayBeEmpty].includes(k)) add(k, 'is empty.');
   }
-  for (const f of [...FLAGS, 'PUBLIC_ACCESS_RESTRICTED']) if (f in values && values[f] !== 'true' && values[f] !== 'false') add(f, 'must be exactly "true" or "false".');
+  for (const f of [...FLAGS, 'PUBLIC_ACCESS_RESTRICTED', 'DEMO_MODE']) if (f in values && values[f] !== 'true' && values[f] !== 'false') add(f, 'must be exactly "true" or "false".');
   const id = values['CLOUDFLARE_ACCOUNT_ID'];
   if (id !== undefined && !/^[0-9a-f]{32}$/.test(id)) add('CLOUDFLARE_ACCOUNT_ID', 'must be 32 hexadecimal characters.');
   const db = values['STAGING_D1_ID'];
@@ -82,6 +82,9 @@ export function overlay(config: Record<string, Json>, values: Record<string, str
   const block = obj(obj(copy['env'])['staging']);
   const vars = obj(block['vars']);
   for (const k of Object.keys(vars)) if (k in values && !ACCOUNT_KEYS.includes(k as never)) vars[k] = values[k] as string;
+  // The hosted demonstration (owner decision, 3 Dec 2026) is switched on from staging.env only. No committed file contains it, so
+  // production can never inherit it (and both Workers refuse it when APP_ENV is production).
+  if (values['DEMO_MODE'] === 'true') vars['DEMO_MODE'] = 'true';
   const dbs = block['d1_databases'];
   if (Array.isArray(dbs) && values['STAGING_D1_ID']) for (const d of dbs) obj(d)['database_id'] = values['STAGING_D1_ID'];
   return copy;

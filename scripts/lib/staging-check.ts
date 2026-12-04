@@ -53,12 +53,14 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
       probes.push(/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\//i.test(to) ? pass('Signed out, visitors are sent to the Cloudflare Access sign-in', 'redirect to cloudflareaccess.com') : fail('Signed out, visitors are sent to the Cloudflare Access sign-in', 'the redirect does not go to cloudflareaccess.com'));
     }
   } else {
+  let demoBanner = false;
   const home = await get(`${pub}/`);
   if (home instanceof Error) probes.push(fail('The public site answers', `Could not reach ${pub}: ${home.message}`));
   else {
     const html = await home.text();
     probes.push(home.status === 200 ? pass('The public site answers', 'HTTP 200') : fail('The public site answers', `HTTP ${home.status}`));
-    probes.push(html.includes('Test version') ? pass('It says it is a test version', 'The banner is shown') : fail('It says it is a test version', 'No "Test version" banner: is APP_ENV "staging"?'));
+    demoBanner = html.includes('Demonstration version');
+    probes.push(html.includes('Test version') || demoBanner ? pass('It says it is a test version', demoBanner ? 'The demonstration banner is shown' : 'The banner is shown') : fail('It says it is a test version', 'No "Test version" or "Demonstration version" banner: is APP_ENV "staging"?'));
     probes.push(!html.includes('data-mode="mock"') && !html.includes('Placeholder map') ? pass('No placeholder map', 'The page does not use the local placeholder map') : fail('No placeholder map', 'The page is using the local placeholder map: it must not reach staging.'));
     probes.push(html.includes('noindex') ? pass('Search engines are told to stay away', 'noindex is present') : fail('Search engines are told to stay away', 'No noindex on a staging page.'));
     probes.push(/max-age=\d+/.test(home.headers.get('strict-transport-security') ?? '') ? pass('HTTPS only (HSTS)', home.headers.get('strict-transport-security') ?? '') : fail('HTTPS only (HSTS)', 'No Strict-Transport-Security header.'));
@@ -80,6 +82,15 @@ export async function checkStaging(o: CheckOptions): Promise<Probe[]> {
       placeId = (JSON.parse(await lib.text()) as { data?: { locations?: { id: string }[] } }).data?.locations?.[0]?.id ?? '';
     } catch {
       placeId = '';
+    }
+  }
+  if (demoBanner && placeId !== '') {
+    // A demonstration publishes simulated ratings on real places: each profile must say so wherever it shows them.
+    const profile = await get(`${pub}/locations/${placeId}`);
+    if (profile instanceof Error) probes.push(fail('Simulated ratings are labelled as simulated', profile.message));
+    else {
+      const body = await profile.text();
+      probes.push(/simulated/i.test(body) && body.includes('Demonstration version') ? pass('Simulated ratings are labelled as simulated', 'The profile says "simulated" and carries the demonstration banner') : fail('Simulated ratings are labelled as simulated', 'A demonstration profile does not say its ratings are simulated.'));
     }
   }
   if (placeId !== '') {

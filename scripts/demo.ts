@@ -6,14 +6,16 @@
 //   local            start the demonstration on this computer (default)
 //   sql [file]       write the demonstration seed as SQL you can read
 //   plan             what a hosted demonstration needs (it needs Cloudflare Access first: see docs/DEMO.md)
-//   audit            read-only: prove the staging database holds no demonstration row (and production, when it exists)
+//   staging --yes    load the SIMULATED ratings onto the hosted STAGING site (owner decision 3 Dec 2026), after a backup; guarded
+//   staging-remove --yes   remove exactly those simulated rows again (the real places and their facts are never touched)
+//   audit            read-only: production must hold no demonstration row; staging may, and says how many
 //   reset --yes      empty and re-seed the hosted DEMONSTRATION database, and nothing else (guarded)
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { DEMO_DB_NAME, DEMO_GUARD_SQL, demoResetBlockers, demoResetSql, demoSeedSql } from './lib/demo-seed.ts';
+import { DEMO_DB_NAME, DEMO_GUARD_SQL, STAGING_DB_NAME, STAGING_DEMO_GUARD_SQL, demoResetBlockers, demoResetSql, demoSeedSql, stagingDemoBlockers, stagingDemoRemoveSql, stagingDemoSql } from './lib/demo-seed.ts';
 import { DEMO_ID_PREFIX, DEMO_REQUEST_PREFIX } from './lib/demo-evidence.ts';
-import { values } from './lib/staging-cli.ts';
+import { assertAccount, refuseUnsafe, values, wrangler } from './lib/staging-cli.ts';
 
 const [command = 'local', arg] = process.argv.slice(2);
 const today = new Date().toISOString().slice(0, 10);
@@ -62,6 +64,42 @@ if (command === 'sql') {
   process.on('SIGINT', () => void stop());
   process.on('SIGTERM', () => void stop());
   setInterval(() => undefined, 1 << 30);
+} else if (command === 'staging' || command === 'staging-remove') {
+  // The hosted demonstration on the staging address. It only ever touches the database named sensory-map-staging, only adds or removes
+  // rows carrying the demonstration prefix, and refuses unless the page will say "simulated" (DEMO_MODE) and nothing genuine is mixed in.
+  refuseUnsafe();
+  const v = values();
+  assertAccount(v);
+  const yes = process.argv.slice(2).includes('--yes');
+  if (!yes) die(command === 'staging' ? 'This writes SIMULATED ratings into the staging database (after a backup). Add --yes.' : 'This removes the simulated ratings from the staging database. Add --yes.');
+  const read = (sql: string): Record<string, unknown> | undefined => {
+    const r = wrangler(['d1', 'execute', STAGING_DB_NAME, '--remote', '--json', '--command', sql], v, { capture: true });
+    try {
+      return (JSON.parse(r.out.slice(r.out.indexOf('['))) as { results?: Record<string, unknown>[] }[])[0]?.results?.[0];
+    } catch {
+      return undefined;
+    }
+  };
+  const count = `SELECT (SELECT COUNT(*) FROM observations WHERE id LIKE '${DEMO_ID_PREFIX}%') AS observations`;
+  mkdirSync(resolve('.wrangler'), { recursive: true });
+  if (command === 'staging') {
+    if (v['DEMO_MODE'] !== 'true') die('Refusing: DEMO_MODE=true is not set in staging.env. Deploy the public Worker with it first, so every simulated rating is labelled on the page from the moment it exists.');
+    const blockers = stagingDemoBlockers(read(STAGING_DEMO_GUARD_SQL));
+    if (blockers.length > 0) die(`Refusing, so nothing is written: ${blockers.join('; ')}.`);
+    const backup = resolve('.wrangler', `staging-backup-before-demo-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`);
+    const exported = wrangler(['d1', 'export', STAGING_DB_NAME, '--remote', '--output', backup], v, { capture: true });
+    if (exported.status !== 0 || statSync(backup).size < 5000) die('Refusing: the backup of the staging database could not be made, so nothing was written.');
+    process.stdout.write(`Backed up the staging database first (${statSync(backup).size.toLocaleString('en-GB')} bytes, git-ignored): ${backup}\n`);
+    const file = resolve('.wrangler/staging-demo.sql');
+    writeFileSync(file, stagingDemoSql(today));
+    const applied = wrangler(['d1', 'execute', STAGING_DB_NAME, '--remote', '--file', file], v, { capture: true });
+    if (applied.status !== 0) die('The load failed; nothing else was changed. The backup above restores the database.');
+  } else {
+    const removed = wrangler(['d1', 'execute', STAGING_DB_NAME, '--remote', '--command', stagingDemoRemoveSql().replace(/\n/g, ' ')], v, { capture: true });
+    if (removed.status !== 0) die('The removal failed.');
+  }
+  const after = read(count);
+  process.stdout.write(`${command === 'staging' ? 'Loaded' : 'Removed'}: the staging database now holds ${String(after?.['observations'] ?? '?')} simulated observations.\n`);
 } else if (command === 'audit' || command === 'reset') {
   const v = values();
   const account = v['CLOUDFLARE_ACCOUNT_ID'] ?? die('Set CLOUDFLARE_ACCOUNT_ID in staging.env.');
@@ -78,15 +116,20 @@ if (command === 'sql') {
   if (command === 'audit') {
     const sql = `SELECT (SELECT COUNT(*) FROM observations WHERE id LIKE '${DEMO_ID_PREFIX}%' OR request_id LIKE '${DEMO_REQUEST_PREFIX}%' OR assessor_id LIKE 'demo-%' OR reviewer_id LIKE 'demo-%') AS observations, (SELECT COUNT(*) FROM suggestions WHERE id LIKE '${DEMO_ID_PREFIX}%' OR request_id LIKE '${DEMO_REQUEST_PREFIX}%') AS suggestions, (SELECT COUNT(*) FROM corrections WHERE id LIKE '${DEMO_ID_PREFIX}%' OR request_id LIKE '${DEMO_REQUEST_PREFIX}%') AS corrections, (SELECT COUNT(*) FROM intake_settings WHERE updated_by = 'demo-setup') AS sentinel`;
     let bad = 0;
-    for (const database of ['sensory-map-staging', 'sensory-map-prod']) {
+    for (const database of [STAGING_DB_NAME, 'sensory-map-prod']) {
       const row = query(database, sql);
       if (!row) {
         process.stdout.write(`SKIP  ${database}: not readable (it may not exist)\n`);
         continue;
       }
       const n = Object.values(row).reduce<number>((s, x) => s + Number(x), 0);
-      process.stdout.write(`${n === 0 ? 'PASS' : 'FAIL'}  ${database}: ${n === 0 ? 'no demonstration row' : `${n} demonstration row(s): ${JSON.stringify(row)}`}\n`);
-      if (n !== 0) bad += 1;
+      if (database === STAGING_DB_NAME) {
+        // Staging holds the hosted demonstration by the owner's decision (3 Dec 2026): that is expected, and it is counted, not hidden.
+        process.stdout.write(`INFO  ${database}: ${n} simulated row(s) (the hosted demonstration; every one carries the reserved prefix)\n`);
+      } else {
+        process.stdout.write(`${n === 0 ? 'PASS' : 'FAIL'}  ${database}: ${n === 0 ? 'no demonstration row' : `${n} demonstration row(s): ${JSON.stringify(row)}`}\n`);
+        if (n !== 0) bad += 1;
+      }
     }
     process.exit(bad === 0 ? 0 : 1);
   } else {
@@ -101,4 +144,4 @@ if (command === 'sql') {
     const r = spawnSync('npx', ['wrangler', 'd1', 'execute', name, '--remote', '--file', file], { stdio: 'inherit', env });
     process.exit(r.status ?? 1);
   }
-} else die('Usage: npm run demo -- local | sql | plan | audit | reset --yes');
+} else die('Usage: npm run demo -- local | sql | plan | staging --yes | staging-remove --yes | audit | reset --yes');
